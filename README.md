@@ -3,7 +3,7 @@
 A web-based personal finance tracker built with PHP, MySQL, PDO, and vanilla JavaScript.
 
 ## Live Demo
-- [https://trackexpenses.org/](https://trackexpenses.org/)
+- Main demo: [https://trackexpenses.org/](https://trackexpenses.org/)
 
 ## Features
 - User registration, login, logout, and forgot-password flow
@@ -12,8 +12,32 @@ A web-based personal finance tracker built with PHP, MySQL, PDO, and vanilla Jav
 - Expense management with add, edit, delete, category filters, date filters, and paid / not paid status
 - Income management with add, edit, delete, and date filtering
 - Default and custom categories
-- User settings for profile, password, theme, notifications, and preferred currency
+- User settings for profile, password, theme, and preferred currency
 - Currency-aware formatting across the app
+
+## Planned Features
+- Notification preferences and delivery flow
+
+## How the System Works
+1. **Authentication & session flow**
+   - Users register or log in through server-rendered auth pages.
+   - Passwords are hashed with `password_hash()` and verified with `password_verify()`.
+   - Forgot password uses Brevo email OTP (send OTP → verify OTP → reset password).
+2. **Data layer**
+   - PHP uses PDO prepared statements for all database operations.
+   - Data is stored in MySQL tables for users, expenses, income, categories, remember tokens, and reset OTPs.
+3. **Business logic**
+   - Shared helper functions in `includes/functions.php` handle validation, balance sync, auth/session helpers, and common CRUD behavior.
+4. **UI flow**
+   - Pages are server-rendered PHP templates with a shared layout.
+   - Vanilla JavaScript adds interactive behavior (forms, toggles, charts, theme interactions).
+
+## Design Benefits
+- **Simple architecture:** no heavy framework, easy to read and maintain for small-to-medium projects.
+- **Fast setup:** works quickly with XAMPP or Docker and minimal dependencies.
+- **Consistent UX:** shared layout/components and reusable form patterns across pages.
+- **Security-first defaults:** CSRF protection, escaped output, hashed passwords, and prepared statements.
+- **Extendable structure:** clear separation between pages, API endpoints, and shared helpers makes feature additions straightforward.
 
 ## Requirements
 - XAMPP with Apache and MySQL running, or Docker
@@ -80,6 +104,7 @@ docker run -p 8080:80 expense-tracker
 You still need a reachable MySQL database and correct DB environment variables.
 
 ## Demo Account
+Use this account for local testing after importing the sample database:
 - Email: `demo@example.com`
 - Password: `password`
 

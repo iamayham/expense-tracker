@@ -419,6 +419,74 @@ function validateEmail(string $email): bool
     return (bool) filter_var($email, FILTER_VALIDATE_EMAIL);
 }
 
+function sendBrevoTransactionalEmail(string $toEmail, string $toName, string $subject, string $htmlContent): bool
+{
+    $apiKey = trim((string) (getenv('BREVO_API_KEY') ?: ''));
+    $senderEmail = trim((string) (getenv('BREVO_SENDER_EMAIL') ?: 'noreply@trackexpenses.org'));
+    $senderName = trim((string) (getenv('BREVO_SENDER_NAME') ?: appName()));
+
+    if ($apiKey === '' || !function_exists('curl_init') || !validateEmail($toEmail) || !validateEmail($senderEmail)) {
+        return false;
+    }
+
+    $payload = [
+        'sender' => ['name' => $senderName, 'email' => $senderEmail],
+        'to' => [['name' => $toName !== '' ? $toName : $toEmail, 'email' => $toEmail]],
+        'subject' => $subject,
+        'htmlContent' => $htmlContent,
+    ];
+
+    $ch = curl_init('https://api.brevo.com/v3/smtp/email');
+    if ($ch === false) {
+        return false;
+    }
+
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 15,
+        CURLOPT_HTTPHEADER => [
+            'accept: application/json',
+            'content-type: application/json',
+            'api-key: ' . $apiKey,
+        ],
+        CURLOPT_POSTFIELDS => json_encode($payload, JSON_THROW_ON_ERROR),
+    ]);
+
+    $response = curl_exec($ch);
+    $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlError = curl_errno($ch);
+    curl_close($ch);
+
+    if ($curlError !== 0) {
+        return false;
+    }
+
+    if ($response === false) {
+        return false;
+    }
+
+    return $httpCode >= 200 && $httpCode < 300;
+}
+
+function sendPasswordResetOtpEmail(string $email, string $name, string $otpCode): bool
+{
+    $safeAppName = e(appName());
+    $safeOtp = e($otpCode);
+    $safeName = e($name !== '' ? $name : 'there');
+    $subject = appName() . ' Password Reset OTP';
+    $html = '<div style="font-family:Arial,sans-serif;line-height:1.5;color:#111827;">'
+        . '<h2 style="margin:0 0 12px;">Password reset verification</h2>'
+        . '<p style="margin:0 0 12px;">Hi ' . $safeName . ',</p>'
+        . '<p style="margin:0 0 12px;">Use this one-time code to reset your ' . $safeAppName . ' password:</p>'
+        . '<p style="font-size:28px;letter-spacing:6px;font-weight:700;margin:0 0 12px;">' . $safeOtp . '</p>'
+        . '<p style="margin:0 0 12px;">This code expires in 10 minutes.</p>'
+        . '<p style="margin:0;">If you did not request a password reset, you can ignore this email.</p>'
+        . '</div>';
+
+    return sendBrevoTransactionalEmail($email, $name, $subject, $html);
+}
+
 function validateAmount($amount): bool
 {
     return is_numeric($amount) && (float) $amount >= 0;

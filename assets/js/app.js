@@ -850,7 +850,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const isPassword = input.getAttribute('type') === 'password';
             input.setAttribute('type', isPassword ? 'text' : 'password');
-            button.textContent = isPassword ? 'Hide' : 'Show';
+            button.classList.toggle('is-visible', isPassword);
+            button.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+            button.setAttribute('title', isPassword ? 'Hide password' : 'Show password');
         });
     });
 

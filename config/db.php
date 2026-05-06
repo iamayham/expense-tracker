@@ -1,6 +1,48 @@
 <?php
 declare(strict_types=1);
 
+if (!function_exists('loadLocalEnvFile')) {
+    function loadLocalEnvFile(string $path): void
+    {
+        if (!is_readable($path)) {
+            return;
+        }
+
+        $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        if ($lines === false) {
+            return;
+        }
+
+        foreach ($lines as $line) {
+            $trimmed = trim($line);
+            if ($trimmed === '' || str_starts_with($trimmed, '#') || !str_contains($trimmed, '=')) {
+                continue;
+            }
+
+            [$key, $value] = explode('=', $trimmed, 2);
+            $key = trim($key);
+            $value = trim($value);
+
+            if ($key === '' || getenv($key) !== false) {
+                continue;
+            }
+
+            if (
+                (str_starts_with($value, '"') && str_ends_with($value, '"')) ||
+                (str_starts_with($value, "'") && str_ends_with($value, "'"))
+            ) {
+                $value = substr($value, 1, -1);
+            }
+
+            putenv($key . '=' . $value);
+            $_ENV[$key] = $value;
+            $_SERVER[$key] = $value;
+        }
+    }
+}
+
+loadLocalEnvFile(dirname(__DIR__) . '/.env');
+
 $dbHost = getenv('DB_HOST') ?: getenv('MYSQLHOST') ?: 'localhost';
 $dbPort = getenv('DB_PORT') ?: getenv('MYSQLPORT') ?: '3306';
 $dbName = getenv('DB_NAME') ?: getenv('MYSQLDATABASE') ?: 'expense_tracker';
@@ -48,6 +90,23 @@ try {
                 UNIQUE KEY unique_remember_selector (selector),
                 KEY idx_remember_user (user_id),
                 KEY idx_remember_expires (expires_at)
+            ) ENGINE=InnoDB"
+        );
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS password_reset_otps (
+                id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                user_id INT UNSIGNED NOT NULL,
+                otp_hash CHAR(64) NOT NULL,
+                expires_at DATETIME NOT NULL,
+                verified_at DATETIME NULL,
+                used_at DATETIME NULL,
+                attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                CONSTRAINT fk_password_reset_otps_user
+                    FOREIGN KEY (user_id) REFERENCES users(id)
+                    ON DELETE CASCADE,
+                KEY idx_password_reset_otps_user (user_id),
+                KEY idx_password_reset_otps_expires (expires_at)
             ) ENGINE=InnoDB"
         );
 

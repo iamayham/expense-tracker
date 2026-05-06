@@ -6,38 +6,126 @@ require_once __DIR__ . '/../includes/functions.php';
 requireGuest();
 
 $errors = [];
-$verifiedEmail = '';
+$emailInFlow = '';
+$otpVerified = false;
 
 if (isset($_SESSION['password_reset_email']) && validateEmail((string) $_SESSION['password_reset_email'])) {
-    $verifiedEmail = (string) $_SESSION['password_reset_email'];
+    $emailInFlow = (string) $_SESSION['password_reset_email'];
+}
+
+if (isset($_SESSION['password_reset_otp_verified']) && $_SESSION['password_reset_otp_verified'] === true) {
+    $otpVerified = true;
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verifyCsrf();
 
     $email = strtolower(trim($_POST['email'] ?? ''));
+    $otpCode = trim((string) ($_POST['otp_code'] ?? ''));
     $password = (string) ($_POST['password'] ?? '');
     $confirmPassword = (string) ($_POST['confirm_password'] ?? '');
-    $action = (string) ($_POST['action'] ?? 'verify');
+    $action = (string) ($_POST['action'] ?? 'send_otp');
 
     if (!validateEmail($email)) {
         $errors[] = 'Please enter a valid email address.';
     }
 
     if (!$errors) {
-        $statement = db()->prepare('SELECT id FROM users WHERE email = :email LIMIT 1');
+        $statement = db()->prepare('SELECT id, name, email FROM users WHERE email = :email LIMIT 1');
         $statement->execute(['email' => $email]);
-        $userId = (int) $statement->fetchColumn();
+        $user = $statement->fetch();
+        $userId = (int) ($user['id'] ?? 0);
 
         if ($userId <= 0) {
-            unset($_SESSION['password_reset_email']);
+            unset($_SESSION['password_reset_email'], $_SESSION['password_reset_otp_verified']);
             $errors[] = 'No account was found for that email address.';
-        } elseif ($action === 'verify') {
-            $_SESSION['password_reset_email'] = $email;
-            $verifiedEmail = $email;
-        } else {
-            if ($verifiedEmail === '' || $verifiedEmail !== $email) {
-                $errors[] = 'Please verify your email before resetting the password.';
+        } elseif ($action === 'send_otp') {
+            $otpCodeToSend = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            $otpHash = hash('sha256', $otpCodeToSend);
+
+            $deleteExisting = db()->prepare('DELETE FROM password_reset_otps WHERE user_id = :user_id OR expires_at < NOW()');
+            $deleteExisting->execute(['user_id' => $userId]);
+
+            $insertOtp = db()->prepare(
+                'INSERT INTO password_reset_otps (user_id, otp_hash, expires_at, created_at)
+                 VALUES (:user_id, :otp_hash, DATE_ADD(NOW(), INTERVAL 10 MINUTE), NOW())'
+            );
+            $insertOtp->execute([
+                'user_id' => $userId,
+                'otp_hash' => $otpHash,
+            ]);
+
+            if (!sendPasswordResetOtpEmail((string) $user['email'], (string) ($user['name'] ?? ''), $otpCodeToSend)) {
+                $rollbackOtp = db()->prepare('DELETE FROM password_reset_otps WHERE user_id = :user_id AND used_at IS NULL');
+                $rollbackOtp->execute(['user_id' => $userId]);
+                $errors[] = 'Unable to send OTP email right now. Please check Brevo API settings and try again.';
+            } else {
+                $_SESSION['password_reset_email'] = $email;
+                $_SESSION['password_reset_otp_verified'] = false;
+                setFlash('success', 'A 6-digit OTP has been sent to your email.');
+                redirect('auth/forgot-password.php');
+            }
+        } elseif ($action === 'verify_otp') {
+            if ($emailInFlow === '' || $emailInFlow !== $email) {
+                $errors[] = 'Please request a new OTP for this email address.';
+            }
+
+            if (!preg_match('/^\d{6}$/', $otpCode)) {
+                $errors[] = 'OTP must be a 6-digit number.';
+            }
+
+            if (!$errors) {
+                $otpStatement = db()->prepare(
+                    'SELECT id, otp_hash, attempts
+                     FROM password_reset_otps
+                     WHERE user_id = :user_id
+                       AND used_at IS NULL
+                       AND verified_at IS NULL
+                       AND expires_at >= NOW()
+                     ORDER BY id DESC'
+                );
+                $otpStatement->execute(['user_id' => $userId]);
+                $otpRecords = $otpStatement->fetchAll();
+
+                if (!$otpRecords) {
+                    $errors[] = 'OTP is invalid or expired. Please request a new one.';
+                } else {
+                    $matchedOtpId = 0;
+                    $latestRecord = $otpRecords[0];
+                    $latestAttempts = (int) ($latestRecord['attempts'] ?? 0);
+
+                    if ($latestAttempts >= 5) {
+                        $errors[] = 'Too many invalid attempts. Please request a new OTP.';
+                    } else {
+                        $submittedHash = hash('sha256', $otpCode);
+
+                        foreach ($otpRecords as $otpRecord) {
+                            if (hash_equals((string) $otpRecord['otp_hash'], $submittedHash)) {
+                                $matchedOtpId = (int) $otpRecord['id'];
+                                break;
+                            }
+                        }
+
+                        if ($matchedOtpId <= 0) {
+                            $increment = db()->prepare('UPDATE password_reset_otps SET attempts = attempts + 1 WHERE id = :id');
+                            $increment->execute(['id' => (int) $latestRecord['id']]);
+                            $errors[] = 'Invalid OTP. Please try again.';
+                        }
+                    }
+
+                    if (!$errors && $matchedOtpId > 0) {
+                        $verifyOtp = db()->prepare('UPDATE password_reset_otps SET verified_at = NOW() WHERE id = :id');
+                        $verifyOtp->execute(['id' => $matchedOtpId]);
+                        $_SESSION['password_reset_email'] = $email;
+                        $_SESSION['password_reset_otp_verified'] = true;
+                        $emailInFlow = $email;
+                        $otpVerified = true;
+                    }
+                }
+            }
+        } elseif ($action === 'reset_password') {
+            if (!$otpVerified || $emailInFlow === '' || $emailInFlow !== $email) {
+                $errors[] = 'Please verify OTP before resetting your password.';
             }
 
             if (strlen($password) < 8) {
@@ -47,22 +135,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($password !== $confirmPassword) {
                 $errors[] = 'Password confirmation does not match.';
             }
-        }
 
-        if (!$errors && $action === 'reset') {
-            $update = db()->prepare(
-                'UPDATE users
-                 SET password_hash = :password_hash, updated_at = NOW()
-                 WHERE id = :id'
-            );
-            $update->execute([
-                'password_hash' => password_hash($password, PASSWORD_DEFAULT),
-                'id' => $userId,
-            ]);
+            if (!$errors) {
+                $otpStatement = db()->prepare(
+                    'SELECT id
+                     FROM password_reset_otps
+                     WHERE user_id = :user_id
+                       AND used_at IS NULL
+                       AND verified_at IS NOT NULL
+                       AND expires_at >= NOW()
+                     ORDER BY id DESC
+                     LIMIT 1'
+                );
+                $otpStatement->execute(['user_id' => $userId]);
+                $verifiedOtp = $otpStatement->fetch();
 
-            unset($_SESSION['password_reset_email']);
-            setFlash('success', 'Password reset successful. You can log in now.');
-            redirect('auth/login.php');
+                if (!$verifiedOtp) {
+                    $errors[] = 'OTP session expired. Please request and verify a new OTP.';
+                } else {
+                    $update = db()->prepare(
+                        'UPDATE users
+                         SET password_hash = :password_hash, updated_at = NOW()
+                         WHERE id = :id'
+                    );
+                    $update->execute([
+                        'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+                        'id' => $userId,
+                    ]);
+
+                    $markUsed = db()->prepare('UPDATE password_reset_otps SET used_at = NOW() WHERE id = :id');
+                    $markUsed->execute(['id' => (int) $verifiedOtp['id']]);
+
+                    unset($_SESSION['password_reset_email'], $_SESSION['password_reset_otp_verified']);
+                    setFlash('success', 'Password reset successful. You can log in now.');
+                    redirect('auth/login.php');
+                }
+            }
         }
     }
 }
@@ -88,7 +196,7 @@ require_once __DIR__ . '/../includes/header.php';
     <div class="auth-header">
         <div>
             <h1 class="auth-title">Reset Password</h1>
-            <p class="auth-subtitle">Enter your account email and choose a new password to regain access.</p>
+            <p class="auth-subtitle">Enter your email, verify the OTP sent to you, then choose a new password.</p>
         </div>
     </div>
 
@@ -107,29 +215,51 @@ require_once __DIR__ . '/../includes/header.php';
                     id="email"
                     type="email"
                     name="email"
-                    value="<?= e($verifiedEmail !== '' ? $verifiedEmail : old('email')); ?>"
-                    <?= $verifiedEmail !== '' ? 'readonly' : '' ?>
+                    value="<?= e($emailInFlow !== '' ? $emailInFlow : old('email')); ?>"
+                    <?= $emailInFlow !== '' ? 'readonly' : '' ?>
                     required
                 >
             </div>
-            <?php if ($verifiedEmail !== ''): ?>
+            <?php if ($emailInFlow !== '' && !$otpVerified): ?>
+                <div class="field full">
+                    <label for="otp_code">OTP Code</label>
+                    <input id="otp_code" type="text" name="otp_code" pattern="\d{6}" inputmode="numeric" maxlength="6" required>
+                </div>
+            <?php endif; ?>
+            <?php if ($otpVerified): ?>
                 <div class="field full">
                     <label for="password">New Password</label>
-                    <input id="password" type="password" name="password" required>
+                    <div class="password-field">
+                        <input id="password" type="password" name="password" required data-password-input>
+                        <button class="password-toggle" type="button" data-password-toggle aria-label="Show password" title="Show password"></button>
+                    </div>
                 </div>
                 <div class="field full">
                     <label for="confirm_password">Confirm New Password</label>
-                    <input id="confirm_password" type="password" name="confirm_password" required>
+                    <div class="password-field">
+                        <input id="confirm_password" type="password" name="confirm_password" required data-password-input>
+                        <button class="password-toggle" type="button" data-password-toggle aria-label="Show password" title="Show password"></button>
+                    </div>
                 </div>
             <?php endif; ?>
         </div>
-        <?php if ($verifiedEmail !== ''): ?>
-            <input type="hidden" name="action" value="reset">
+        <?php if ($otpVerified): ?>
+            <input type="hidden" name="action" value="reset_password">
+        <?php elseif ($emailInFlow !== ''): ?>
+            <input type="hidden" name="action" value="verify_otp">
         <?php else: ?>
-            <input type="hidden" name="action" value="verify">
+            <input type="hidden" name="action" value="send_otp">
         <?php endif; ?>
         <p class="auth-link muted"><a href="<?= e(url('auth/login.php')); ?>">Back to login</a></p>
-        <button class="auth-submit" type="submit"><?= $verifiedEmail !== '' ? 'Reset Password' : 'Verify Account'; ?></button>
+        <button class="auth-submit" type="submit"><?= $otpVerified ? 'Reset Password' : ($emailInFlow !== '' ? 'Verify OTP' : 'Send OTP'); ?></button>
     </form>
+    <?php if ($emailInFlow !== '' && !$otpVerified): ?>
+        <form method="post" style="margin-top:12px;">
+            <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
+            <input type="hidden" name="email" value="<?= e($emailInFlow); ?>">
+            <input type="hidden" name="action" value="send_otp">
+            <button class="auth-submit" type="submit">Request New OTP</button>
+        </form>
+    <?php endif; ?>
 </div>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

@@ -51,6 +51,19 @@ MYSQLUSER=root
 MYSQLPASSWORD=
 ```
 
+You can also create a local `.env` file in the project root (see `.env.example`). The app loads it automatically.
+
+### Brevo OTP Email Config (Forgot Password)
+To send password-reset OTP codes via Brevo, set:
+
+```env
+BREVO_API_KEY=your_brevo_api_key
+BREVO_SENDER_EMAIL=noreply@trackexpenses.org
+BREVO_SENDER_NAME=Expense Tracker
+```
+
+If `BREVO_API_KEY` is missing, OTP delivery will fail.
+
 ## Docker
 Build:
 

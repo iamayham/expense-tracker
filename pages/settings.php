@@ -191,7 +191,7 @@ require_once __DIR__ . '/../includes/header.php';
                     <label for="settings-password">New Password</label>
                     <div class="password-field">
                         <input id="settings-password" type="password" name="password" minlength="8" required data-password-input>
-                        <button class="password-toggle" type="button" data-password-toggle>Show</button>
+                        <button class="password-toggle" type="button" data-password-toggle aria-label="Show password" title="Show password"></button>
                     </div>
                     <small class="field-note">Use at least 8 characters.</small>
                 </div>
@@ -199,7 +199,7 @@ require_once __DIR__ . '/../includes/header.php';
                     <label for="settings-confirm-password">Confirm Password</label>
                     <div class="password-field">
                         <input id="settings-confirm-password" type="password" name="confirm_password" minlength="8" required data-password-input>
-                        <button class="password-toggle" type="button" data-password-toggle>Show</button>
+                        <button class="password-toggle" type="button" data-password-toggle aria-label="Show password" title="Show password"></button>
                     </div>
                 </div>
             </div>
@@ -320,7 +320,7 @@ require_once __DIR__ . '/../includes/header.php';
                     <label for="delete-password">Current Password</label>
                     <div class="password-field">
                         <input id="delete-password" type="password" name="current_password" required data-password-input>
-                        <button class="password-toggle" type="button" data-password-toggle>Show</button>
+                        <button class="password-toggle" type="button" data-password-toggle aria-label="Show password" title="Show password"></button>
                     </div>
                 </div>
             </div>

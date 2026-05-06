@@ -79,7 +79,10 @@ require_once __DIR__ . '/../includes/header.php';
             </div>
             <div class="field full">
                 <label for="password">Password</label>
-                <input id="password" type="password" name="password" required>
+                <div class="password-field">
+                    <input id="password" type="password" name="password" required data-password-input>
+                    <button class="password-toggle" type="button" data-password-toggle aria-label="Show password" title="Show password"></button>
+                </div>
             </div>
             <div class="field full">
                 <label class="remember-checkbox" for="remember_me">

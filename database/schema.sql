@@ -5,6 +5,7 @@ DROP TABLE IF EXISTS income;
 DROP TABLE IF EXISTS expenses;
 DROP TABLE IF EXISTS categories;
 DROP TABLE IF EXISTS remember_tokens;
+DROP TABLE IF EXISTS password_reset_otps;
 DROP TABLE IF EXISTS users;
 
 CREATE TABLE users (
@@ -83,6 +84,22 @@ CREATE TABLE remember_tokens (
     UNIQUE KEY unique_remember_selector (selector),
     KEY idx_remember_user (user_id),
     KEY idx_remember_expires (expires_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE password_reset_otps (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id INT UNSIGNED NOT NULL,
+    otp_hash CHAR(64) NOT NULL,
+    expires_at DATETIME NOT NULL,
+    verified_at DATETIME NULL,
+    used_at DATETIME NULL,
+    attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_password_reset_otps_user
+        FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE,
+    KEY idx_password_reset_otps_user (user_id),
+    KEY idx_password_reset_otps_expires (expires_at)
 ) ENGINE=InnoDB;
 
 INSERT INTO users (id, name, email, avatar_url, password_hash, preferred_currency, theme_preference, balance, notify_reminders, notify_updates) VALUES

@@ -235,6 +235,15 @@ require_once __DIR__ . '/../includes/header.php';
                     </select>
                 </div>
                 <div class="field">
+                    <label for="settings-language">Language</label>
+                    <select id="settings-language" name="language" disabled>
+                        <option value="en">English (Default)</option>
+                        <option value="ar">Arabic (Soon)</option>
+                        <option value="es">Spanish (Soon)</option>
+                    </select>
+                    <small class="field-note">Language switching is planned for an upcoming release.</small>
+                </div>
+                <div class="field">
                     <label>Theme</label>
                     <div class="radio-group">
                         <label class="radio-pill">
@@ -253,6 +262,9 @@ require_once __DIR__ . '/../includes/header.php';
                 <button class="button" type="submit" data-loading-button data-loading-text="Saving...">Save Preferences</button>
             </div>
         </form>
+        <div class="settings-actions" style="margin-top:0.5rem;">
+            <a class="button secondary" href="<?= e(url('api/export.php')); ?>">Export Data</a>
+        </div>
     </section>
 
     <section class="card settings-card">

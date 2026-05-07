@@ -897,8 +897,9 @@ function listExpensesForUser(int $userId, array $filters = []): array
     $filterCategory = (int) ($filters['category_id'] ?? 0);
     $filterFrom = (string) ($filters['from_date'] ?? '');
     $filterTo = (string) ($filters['to_date'] ?? '');
+    $filterSearch = normalizeText((string) ($filters['search'] ?? ''));
 
-    $query = 'SELECT e.id, e.title, e.amount, e.expense_date, e.payment_status, c.name AS category_name
+    $query = 'SELECT e.id, e.category_id, e.title, e.amount, e.expense_date, e.payment_status, c.name AS category_name
               FROM expenses e
               LEFT JOIN categories c ON c.id = e.category_id
               WHERE e.user_id = :user_id';
@@ -917,6 +918,11 @@ function listExpensesForUser(int $userId, array $filters = []): array
     if ($filterTo !== '' && validateDate($filterTo)) {
         $query .= ' AND e.expense_date <= :to_date';
         $params['to_date'] = $filterTo;
+    }
+
+    if ($filterSearch !== '') {
+        $query .= ' AND (e.title LIKE :search OR c.name LIKE :search)';
+        $params['search'] = '%' . $filterSearch . '%';
     }
 
     $query .= ' ORDER BY e.expense_date DESC, e.id DESC';

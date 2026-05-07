@@ -25,7 +25,43 @@ document.addEventListener('DOMContentLoaded', function () {
     const confirmDeleteAccountButton = document.getElementById('confirmDeleteAccount');
     const deleteAccountModal = document.getElementById('deleteAccountModal');
     const deleteAccountForm = document.getElementById('deleteAccountForm');
+    const expenseEditModal = document.getElementById('expenseEditModal');
+    const expenseEditForm = document.querySelector('[data-expense-edit-form]');
+    const quickAddModal = document.getElementById('quickAddModal');
+    const openQuickAddButton = document.querySelector('[data-open-quick-add-modal]');
     let pendingDeleteForm = null;
+
+    const bindSwipeCards = function () {
+        document.querySelectorAll('[data-swipe-card]').forEach(function (card) {
+            let startX = 0;
+            let moved = false;
+
+            card.addEventListener('touchstart', function (event) {
+                startX = event.touches[0].clientX;
+                moved = false;
+            }, { passive: true });
+
+            card.addEventListener('touchmove', function (event) {
+                const delta = event.touches[0].clientX - startX;
+                if (Math.abs(delta) < 10) {
+                    return;
+                }
+
+                moved = true;
+                if (delta < -20) {
+                    card.classList.add('swiped');
+                } else if (delta > 20) {
+                    card.classList.remove('swiped');
+                }
+            }, { passive: true });
+
+            card.addEventListener('touchend', function () {
+                if (!moved) {
+                    card.classList.toggle('swiped');
+                }
+            });
+        });
+    };
 
     const closeSidebar = function () {
         if (!sidebar) {
@@ -74,6 +110,24 @@ document.addEventListener('DOMContentLoaded', function () {
                     closeSidebar();
                 }
             });
+        });
+    }
+
+    document.querySelectorAll('.mobile-bottom-nav a, .mobile-fab-add').forEach(function (link) {
+        link.addEventListener('click', function () {
+            document.body.classList.add('screen-transitioning');
+        });
+    });
+
+    if (openQuickAddButton && quickAddModal) {
+        openQuickAddButton.addEventListener('click', function () {
+            openModal(quickAddModal);
+            const firstInput = quickAddModal.querySelector('input, select, textarea');
+            if (firstInput) {
+                window.setTimeout(function () {
+                    firstInput.focus();
+                }, 80);
+            }
         });
     }
 
@@ -400,7 +454,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    [editModal, deleteModal, deleteAccountModal].forEach(function (modal) {
+    [editModal, deleteModal, deleteAccountModal, quickAddModal, expenseEditModal].forEach(function (modal) {
         if (!modal) {
             return;
         }
@@ -418,6 +472,8 @@ document.addEventListener('DOMContentLoaded', function () {
             closeModal(editModal);
             closeModal(deleteModal);
             closeModal(deleteAccountModal);
+            closeModal(quickAddModal);
+            closeModal(expenseEditModal);
         }
     });
 
@@ -677,10 +733,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const renderExpenses = function (expenses, summary) {
         const tbody = document.querySelector('[data-expenses-tbody]');
+        const mobileList = document.querySelector('[data-expense-mobile-list]');
         const totalSummary = document.querySelector('[data-expense-summary="total"]');
         const monthlySummary = document.querySelector('[data-expense-summary="monthly"]');
         const upcomingSummary = document.querySelector('[data-expense-summary="upcoming"]');
-        const editBaseUrl = expensesPage ? expensesPage.dataset.baseEditUrl || '' : '';
 
         if (totalSummary) {
             totalSummary.textContent = formatCurrency(summary.total_expenses || 0);
@@ -695,15 +751,12 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         if (!tbody) {
-            return;
+            if (!mobileList) {
+                return;
+            }
         }
 
-        if (!expenses.length) {
-            tbody.innerHTML = '<tr><td colspan="4" class="muted">No expenses found for the selected filters.</td></tr>';
-            return;
-        }
-
-        tbody.innerHTML = expenses.map(function (expense) {
+        const rowsHtml = expenses.map(function (expense) {
             const isPaid = String(expense.payment_status) === 'paid';
             const safeTitle = escapeHtml(expense.title);
             const safeCategory = escapeHtml(expense.category_name || 'Uncategorized');
@@ -711,24 +764,89 @@ document.addEventListener('DOMContentLoaded', function () {
             const safeId = escapeHtml(expense.id);
 
             return '<tr>'
-                + '<td><strong>' + safeTitle + '</strong><div class="table-meta">' + (isPaid
+                + '<td data-label="Title"><strong>' + safeTitle + '</strong><div class="table-meta">' + (isPaid
                     ? '<span class="badge badge-success">Paid</span>'
                     : '<span class="badge badge-warning">Not Paid</span>') + '</div></td>'
-                + '<td>' + safeCategory + '</td>'
-                + '<td>' + safeDate + '</td>'
-                + '<td class="' + (isPaid ? 'amount-positive' : 'amount-negative') + '">'
+                + '<td data-label="Category">' + safeCategory + '</td>'
+                + '<td data-label="Date">' + safeDate + '</td>'
+                + '<td data-label="Amount" class="' + (isPaid ? 'amount-positive' : 'amount-negative') + '">'
                 + formatCurrency(expense.amount || 0)
                 + '<div class="table-actions-inline">'
-                + '<a class="button secondary" href="' + editBaseUrl + safeId + '">Edit</a>'
+                + '<button class="button secondary" type="button" data-expense-edit data-expense-id="' + safeId + '" data-expense-title="' + safeTitle + '" data-expense-amount="' + escapeHtml(expense.amount || 0) + '" data-expense-date="' + safeDate + '" data-expense-category-id="' + escapeHtml(expense.category_id || '') + '" data-expense-payment-status="' + escapeHtml(expense.payment_status || 'pending') + '">Edit</button>'
                 + '<form method="post" class="inline-form" data-expense-delete-form><input type="hidden" name="csrf_token" value="' + escapeHtml(document.querySelector('input[name="csrf_token"]').value) + '"><input type="hidden" name="action" value="delete"><input type="hidden" name="expense_id" value="' + safeId + '"><button class="danger" type="submit" data-loading-button data-loading-text="Deleting...">Delete</button></form>'
                 + '</div></td></tr>';
         }).join('');
+
+        if (tbody) {
+            tbody.innerHTML = rowsHtml || '<tr><td colspan="4" class="muted">No expenses found for the selected filters.</td></tr>';
+        }
+
+        if (mobileList) {
+            mobileList.innerHTML = expenses.map(function (expense) {
+                const safeTitle = escapeHtml(expense.title);
+                const safeCategory = escapeHtml(expense.category_name || 'Uncategorized');
+                const safeDate = escapeHtml(expense.expense_date);
+                const safeId = escapeHtml(expense.id);
+                const isPaid = String(expense.payment_status) === 'paid';
+
+                return '<article class="expense-mobile-card" data-swipe-card>'
+                    + '<div class="expense-mobile-main">'
+                    + '<strong>' + safeTitle + '</strong>'
+                    + '<span class="muted">' + safeCategory + ' • ' + safeDate + '</span>'
+                    + '<div class="' + (isPaid ? 'amount-positive' : 'amount-negative') + '">' + formatCurrency(expense.amount || 0) + '</div>'
+                    + '</div>'
+                    + '<div class="expense-mobile-actions">'
+                    + '<button class="button secondary button-sm" type="button" data-expense-edit data-expense-id="' + safeId + '" data-expense-title="' + safeTitle + '" data-expense-amount="' + escapeHtml(expense.amount || 0) + '" data-expense-date="' + safeDate + '" data-expense-category-id="' + escapeHtml(expense.category_id || '') + '" data-expense-payment-status="' + escapeHtml(expense.payment_status || 'pending') + '">Edit</button>'
+                    + '<form method="post" class="inline-form" data-expense-delete-form>'
+                    + '<input type="hidden" name="csrf_token" value="' + escapeHtml(document.querySelector('input[name="csrf_token"]').value) + '">'
+                    + '<input type="hidden" name="action" value="delete">'
+                    + '<input type="hidden" name="expense_id" value="' + safeId + '">'
+                    + '<button class="danger button-sm" type="submit" data-loading-button data-loading-text="Deleting...">Delete</button>'
+                    + '</form>'
+                    + '</div>'
+                    + '</article>';
+            }).join('');
+            bindSwipeCards();
+        }
     };
 
     if (expensesPage) {
         const expensesApiUrl = expensesPage.dataset.apiUrl;
         const expenseForm = document.querySelector('[data-expense-form]');
         const expenseFilterForm = document.querySelector('[data-expense-filter-form]');
+
+        const openExpenseEditModal = function (button) {
+            if (!expenseEditModal || !expenseEditForm) {
+                return;
+            }
+
+            const idInput = expenseEditForm.querySelector('[data-edit-expense-id]');
+            const titleInput = expenseEditForm.querySelector('input[name="title"]');
+            const amountInput = expenseEditForm.querySelector('input[name="amount"]');
+            const dateInput = expenseEditForm.querySelector('input[name="expense_date"]');
+            const categoryInput = expenseEditForm.querySelector('select[name="category_id"]');
+            const paidInput = expenseEditForm.querySelector('input[name="payment_status"][value="paid"]');
+            const pendingInput = expenseEditForm.querySelector('input[name="payment_status"][value="pending"]');
+            const paymentStatus = button.dataset.expensePaymentStatus || 'pending';
+
+            if (!idInput || !titleInput || !amountInput || !dateInput || !categoryInput || !paidInput || !pendingInput) {
+                return;
+            }
+
+            idInput.value = button.dataset.expenseId || '0';
+            titleInput.value = button.dataset.expenseTitle || '';
+            amountInput.value = button.dataset.expenseAmount || '';
+            dateInput.value = button.dataset.expenseDate || '';
+            categoryInput.value = button.dataset.expenseCategoryId || '';
+            paidInput.checked = paymentStatus === 'paid';
+            pendingInput.checked = paymentStatus !== 'paid';
+
+            openModal(expenseEditModal);
+            window.setTimeout(function () {
+                titleInput.focus();
+                titleInput.select();
+            }, 60);
+        };
 
         const refreshExpenses = async function (queryString) {
             const payload = await fetchJson(expensesApiUrl + (queryString ? '?' + queryString : ''));
@@ -808,6 +926,51 @@ document.addEventListener('DOMContentLoaded', function () {
                 clearLoadingSubmitButtons(form);
             }
         });
+
+        document.addEventListener('click', function (event) {
+            const target = event.target;
+            if (!(target instanceof Element)) {
+                return;
+            }
+
+            const editButton = target.closest('[data-expense-edit]');
+            if (!editButton) {
+                return;
+            }
+
+            openExpenseEditModal(editButton);
+        });
+
+        if (expenseEditForm) {
+            expenseEditForm.addEventListener('submit', async function (event) {
+                event.preventDefault();
+                bindLoadingSubmitButtons(expenseEditForm);
+                const editedExpenseId = Number((expenseEditForm.querySelector('[data-edit-expense-id]') || {}).value || 0);
+
+                try {
+                    await submitApiForm(expensesApiUrl, expenseEditForm);
+                    showToast('Expense successfully edited.', 'success');
+                    closeModal(expenseEditModal);
+                    const activeQuery = expenseFilterForm ? new URLSearchParams(new FormData(expenseFilterForm)).toString() : '';
+                    const payload = await fetchJson(expensesApiUrl + (activeQuery ? '?' + activeQuery : ''));
+                    renderExpenses(payload.data.expenses || [], payload.data.summary || {});
+
+                    const updatedStillVisible = (payload.data.expenses || []).some(function (expense) {
+                        return Number(expense.id || 0) === editedExpenseId;
+                    });
+
+                    if (!updatedStillVisible && expenseFilterForm) {
+                        expenseFilterForm.reset();
+                        await refreshExpenses('');
+                        showToast('Expense updated. Filters were reset so you can see it.', 'warning');
+                    }
+                } catch (error) {
+                    showToast(error.message, 'error');
+                } finally {
+                    clearLoadingSubmitButtons(expenseEditForm);
+                }
+            });
+        }
     }
 
     const setTheme = function (theme) {
@@ -973,6 +1136,34 @@ document.addEventListener('DOMContentLoaded', function () {
                     showToast(error.message, 'error');
                     setLoadingState(confirmDeleteAccountButton, false);
                 });
+        });
+    }
+
+    bindSwipeCards();
+
+    document.querySelectorAll('.mobile-tab, .mobile-fab-add, .button').forEach(function (item) {
+        item.addEventListener('touchstart', function () {
+            item.style.transform = 'scale(0.98)';
+        }, { passive: true });
+        item.addEventListener('touchend', function () {
+            item.style.transform = '';
+        }, { passive: true });
+    });
+
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.querySelectorAll('.card, .expense-mobile-card').forEach(function (element, index) {
+            element.animate(
+                [
+                    { opacity: 0, transform: 'translateY(12px)' },
+                    { opacity: 1, transform: 'translateY(0)' },
+                ],
+                {
+                    duration: 260,
+                    easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                    delay: Math.min(index * 35, 280),
+                    fill: 'both',
+                }
+            );
         });
     }
 

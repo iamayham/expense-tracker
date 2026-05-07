@@ -8,9 +8,14 @@ $loggedIn = isLoggedIn();
 $pageActions = $pageActions ?? '';
 $useToastFlash = $useToastFlash ?? false;
 $showInstallBanner = $showInstallBanner ?? false;
+$currentRoute = currentRoute();
 $bodyThemeClass = $loggedIn ? 'theme-' . currentUserThemePreference() : 'theme-light';
 $bodyCurrency = $loggedIn ? currentUserCurrency() : 'USD';
 $avatarUrl = $loggedIn ? currentUserAvatarUrl() : '';
+$mobileGreeting = $loggedIn ? ('Hi, ' . currentUserName()) : '';
+$mobileDateLabel = date('D, d');
+$mobileMonthLabel = date('F Y');
+$quickAddCategories = $loggedIn ? getUserCategories(currentUserId()) : [];
 $cssVersion = (string) (filemtime(__DIR__ . '/../assets/css/style.css') ?: time());
 ?>
 <!DOCTYPE html>
@@ -29,7 +34,7 @@ $cssVersion = (string) (filemtime(__DIR__ . '/../assets/css/style.css') ?: time(
     <link rel="icon" type="image/png" href="<?= e(url('assets/icons/icon-192.png')); ?>">
     <link rel="stylesheet" href="<?= e(url('assets/css/style.css?v=' . $cssVersion)); ?>">
 </head>
-<body class="<?= e($bodyThemeClass); ?>" data-user-currency="<?= e($bodyCurrency); ?>" data-install-banner-enabled="<?= $showInstallBanner ? '1' : '0'; ?>">
+<body class="<?= e($bodyThemeClass); ?>" data-user-currency="<?= e($bodyCurrency); ?>" data-install-banner-enabled="<?= $showInstallBanner ? '1' : '0'; ?>" data-route="<?= e($currentRoute); ?>">
 <div class="app-shell">
     <?php if ($loggedIn): ?>
         <aside class="sidebar" id="sidebar">
@@ -68,6 +73,22 @@ $cssVersion = (string) (filemtime(__DIR__ . '/../assets/css/style.css') ?: time(
                     </span>
                     <span>Expenses</span>
                 </a>
+                <a class="nav-item <?= routeIs('pages/add.php') ? 'active' : ''; ?>" href="<?= e(url('pages/add.php')); ?>">
+                    <span class="nav-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none">
+                            <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </span>
+                    <span>Add</span>
+                </a>
+                <a class="nav-item <?= routeIs('pages/analytics.php') ? 'active' : ''; ?>" href="<?= e(url('pages/analytics.php')); ?>">
+                    <span class="nav-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none">
+                            <path d="M4 18h16M7 14l3-3 3 2 4-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </span>
+                    <span>Analytics</span>
+                </a>
                 <a class="nav-item <?= routeIs('pages/income.php') ? 'active' : ''; ?>" href="<?= e(url('pages/income.php')); ?>">
                     <span class="nav-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none">
@@ -76,15 +97,6 @@ $cssVersion = (string) (filemtime(__DIR__ . '/../assets/css/style.css') ?: time(
                     </span>
                     <span>Income</span>
                 </a>
-                <span class="nav-item disabled">
-                    <span class="nav-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none">
-                            <path d="M6 7.5A2.5 2.5 0 0 1 8.5 5H18v12.5A2.5 2.5 0 0 0 15.5 15H6V7.5Zm0 0A2.5 2.5 0 0 0 3.5 10v7.5A2.5 2.5 0 0 1 6 15m4-5h5m-5 3h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                    </span>
-                    <span>Subscriptions</span>
-                    <small>Soon</small>
-                </span>
                 <a class="nav-item <?= routeIs('pages/categories.php') ? 'active' : ''; ?>" href="<?= e(url('pages/categories.php')); ?>">
                     <span class="nav-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none">
@@ -146,6 +158,100 @@ $cssVersion = (string) (filemtime(__DIR__ . '/../assets/css/style.css') ?: time(
                     </div>
                 </div>
             </header>
+        <?php endif; ?>
+        <?php if ($loggedIn): ?>
+            <header class="mobile-sticky-header">
+                <div class="mobile-sticky-header-main">
+                    <div>
+                        <p class="mobile-header-date"><?= e($mobileDateLabel); ?></p>
+                        <p class="mobile-header-month"><?= e($mobileMonthLabel); ?></p>
+                        <p class="mobile-header-greeting"><?= e($mobileGreeting); ?></p>
+                    </div>
+                    <div class="mobile-profile-avatar">
+                        <?php if ($avatarUrl !== ''): ?>
+                            <img class="profile-avatar" src="<?= e($avatarUrl); ?>" alt="<?= e(currentUserName()); ?>" loading="lazy" decoding="async">
+                        <?php else: ?>
+                            <span class="profile-avatar"><?= e(strtoupper(substr(currentUserName(), 0, 1))); ?></span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </header>
+            <button class="mobile-fab-add" type="button" data-open-quick-add-modal aria-label="Add Expense">+</button>
+            <nav class="mobile-bottom-nav" aria-label="Bottom navigation">
+                <a class="mobile-tab <?= routeIs('') || routeIs('index.php') ? 'active' : ''; ?>" href="<?= e(url('')); ?>">
+                    <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 13.5h6.5V20H4v-6.5Zm9.5-9.5H20V20h-6.5V4ZM4 4h6.5v6.5H4V4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+                    <span class="mobile-tab-label">Dashboard</span>
+                </a>
+                <a class="mobile-tab <?= routeIs('pages/expenses.php') ? 'active' : ''; ?>" href="<?= e(url('pages/expenses.php')); ?>">
+                    <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M7 4h10l3 3v13H4V4h3Zm0 0v4h10V4M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="mobile-tab-label">Expenses</span>
+                </a>
+                <a class="mobile-tab <?= routeIs('pages/add.php') ? 'active' : ''; ?>" href="<?= e(url('pages/add.php')); ?>">
+                    <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="mobile-tab-label">Add</span>
+                </a>
+                <a class="mobile-tab <?= routeIs('pages/analytics.php') ? 'active' : ''; ?>" href="<?= e(url('pages/analytics.php')); ?>">
+                    <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18h16M7 14l3-3 3 2 4-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="mobile-tab-label">Analytics</span>
+                </a>
+                <a class="mobile-tab <?= routeIs('pages/settings.php') ? 'active' : ''; ?>" href="<?= e(url('pages/settings.php')); ?>">
+                    <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 4v3m0 10v3m8-8h-3M7 12H4m13.657 5.657-2.121-2.121M8.464 8.464 6.343 6.343m11.314 0-2.121 2.121M8.464 15.536l-2.121 2.121M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="mobile-tab-label">Settings</span>
+                </a>
+            </nav>
+            <div class="modal-backdrop quick-add-sheet" id="quickAddModal" hidden>
+                <div class="modal-card" role="dialog" aria-modal="true" aria-label="Quick Add Expense">
+                    <div class="modal-header">
+                        <div>
+                            <h3>Quick Add Expense</h3>
+                            <p class="muted">Fast add in a mobile bottom sheet.</p>
+                        </div>
+                        <button class="modal-close" type="button" data-modal-close aria-label="Close">&times;</button>
+                    </div>
+                    <form method="post" action="<?= e(url('pages/add.php')); ?>">
+                        <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
+                        <div class="form-grid">
+                            <div class="field full">
+                                <label for="quickAddTitle">Title</label>
+                                <input id="quickAddTitle" type="text" name="title" required>
+                            </div>
+                            <div class="field">
+                                <label for="quickAddAmount">Amount</label>
+                                <input id="quickAddAmount" type="number" step="0.01" min="0.01" name="amount" required>
+                            </div>
+                            <div class="field">
+                                <label for="quickAddDate">Date</label>
+                                <input id="quickAddDate" type="date" name="expense_date" value="<?= e(date('Y-m-d')); ?>" required>
+                            </div>
+                            <div class="field full">
+                                <label for="quickAddCategory">Category</label>
+                                <select id="quickAddCategory" name="category_id" required>
+                                    <option value="">Select category</option>
+                                    <?php foreach ($quickAddCategories as $category): ?>
+                                        <option value="<?= e((string) $category['id']); ?>"><?= e($category['name']); ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="field full">
+                                <label>Payment Status</label>
+                                <div class="radio-group">
+                                    <label class="radio-pill">
+                                        <input type="radio" name="payment_status" value="paid">
+                                        <span>Paid</span>
+                                    </label>
+                                    <label class="radio-pill">
+                                        <input type="radio" name="payment_status" value="pending" checked>
+                                        <span>Pending</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="actions" style="margin-top: 0.85rem;">
+                            <button class="button-lg" type="submit">Save Expense</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         <?php endif; ?>
 
         <main class="container <?= $loggedIn ? '' : 'guest-container'; ?>">

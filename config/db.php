@@ -168,7 +168,7 @@ try {
         $userSettingsColumns = [
             "SHOW COLUMNS FROM users LIKE 'avatar_url'" => "ALTER TABLE users ADD COLUMN avatar_url VARCHAR(255) NULL AFTER email",
             "SHOW COLUMNS FROM users LIKE 'preferred_currency'" => "ALTER TABLE users ADD COLUMN preferred_currency VARCHAR(10) NOT NULL DEFAULT 'USD' AFTER password_hash",
-            "SHOW COLUMNS FROM users LIKE 'theme_preference'" => "ALTER TABLE users ADD COLUMN theme_preference VARCHAR(10) NOT NULL DEFAULT 'light' AFTER preferred_currency",
+            "SHOW COLUMNS FROM users LIKE 'theme_preference'" => "ALTER TABLE users ADD COLUMN theme_preference VARCHAR(10) NOT NULL DEFAULT 'system' AFTER preferred_currency",
             "SHOW COLUMNS FROM users LIKE 'notify_reminders'" => "ALTER TABLE users ADD COLUMN notify_reminders TINYINT(1) NOT NULL DEFAULT 1 AFTER theme_preference",
             "SHOW COLUMNS FROM users LIKE 'notify_updates'" => "ALTER TABLE users ADD COLUMN notify_updates TINYINT(1) NOT NULL DEFAULT 1 AFTER notify_reminders",
             "SHOW COLUMNS FROM users LIKE 'balance'" => "ALTER TABLE users ADD COLUMN balance DECIMAL(10,2) NOT NULL DEFAULT 0.00 AFTER theme_preference",
@@ -181,6 +181,16 @@ try {
             if ($columnCheck !== false && $columnCheck->fetch() === false) {
                 $pdo->exec($alterQuery);
             }
+        }
+
+        // Theme follows the phone by default. The old default was "light", so move
+        // those accounts to "system" once; anyone who picked dark keeps dark.
+        $themeColumn = $pdo->query("SHOW COLUMNS FROM users LIKE 'theme_preference'");
+        $themeInfo = $themeColumn !== false ? $themeColumn->fetch() : false;
+
+        if (is_array($themeInfo) && (string) ($themeInfo['Default'] ?? '') === 'light') {
+            $pdo->exec("UPDATE users SET theme_preference = 'system' WHERE theme_preference = 'light'");
+            $pdo->exec("ALTER TABLE users MODIFY COLUMN theme_preference VARCHAR(10) NOT NULL DEFAULT 'system'");
         }
 
         $pdo->exec(

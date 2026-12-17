@@ -56,7 +56,7 @@ if ($action === 'preferences') {
     $result = updatePreferencesForUser(
         $userId,
         (string) ($_POST['preferred_currency'] ?? 'USD'),
-        (string) ($_POST['theme_preference'] ?? 'light')
+        (string) ($_POST['theme_preference'] ?? 'system')
     );
 
     if (!$result['success']) {

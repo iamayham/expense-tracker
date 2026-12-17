@@ -75,9 +75,9 @@ function currentUserAvatarUrl(): string
 
 function currentUserThemePreference(): string
 {
-    $theme = (string) ($_SESSION['user_theme_preference'] ?? 'light');
+    $theme = (string) ($_SESSION['user_theme_preference'] ?? 'system');
 
-    return in_array($theme, ['light', 'dark'], true) ? $theme : 'light';
+    return in_array($theme, ['light', 'dark', 'system'], true) ? $theme : 'system';
 }
 
 function currentUserCurrency(): string
@@ -189,7 +189,7 @@ function hydrateUserSession(array $user): void
     $_SESSION['user_email'] = (string) $user['email'];
     $_SESSION['user_avatar_url'] = (string) ($user['avatar_url'] ?? '');
     $_SESSION['user_currency'] = (string) ($user['preferred_currency'] ?? 'USD');
-    $_SESSION['user_theme_preference'] = (string) ($user['theme_preference'] ?? 'light');
+    $_SESSION['user_theme_preference'] = (string) ($user['theme_preference'] ?? 'system');
 }
 
 function createRememberToken(int $userId, int $days = 30): void
@@ -284,7 +284,7 @@ function tryLoginFromRememberToken(): void
         'email' => (string) $record['email'],
         'avatar_url' => (string) ($record['avatar_url'] ?? ''),
         'preferred_currency' => (string) ($record['preferred_currency'] ?? 'USD'),
-        'theme_preference' => (string) ($record['theme_preference'] ?? 'light'),
+        'theme_preference' => (string) ($record['theme_preference'] ?? 'system'),
     ]);
 
     // Keep the same token (no rotation) so several tabs or requests at once
@@ -1359,7 +1359,7 @@ function updatePreferencesForUser(int $userId, string $preferredCurrency, string
         $errors[] = t('Please select a valid currency.');
     }
 
-    if (!in_array($themePreference, ['light', 'dark'], true)) {
+    if (!in_array($themePreference, ['light', 'dark', 'system'], true)) {
         $errors[] = t('Please select a valid theme.');
     }
 

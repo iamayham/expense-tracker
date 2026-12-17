@@ -25,7 +25,7 @@ $profileData = [
 
 $preferencesData = [
     'preferred_currency' => (string) ($user['preferred_currency'] ?? 'USD'),
-    'theme_preference' => (string) ($user['theme_preference'] ?? 'light'),
+    'theme_preference' => (string) ($user['theme_preference'] ?? 'system'),
     'notify_reminders' => (int) ($user['notify_reminders'] ?? 1),
     'notify_updates' => (int) ($user['notify_updates'] ?? 1),
 ];
@@ -68,7 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($action === 'preferences') {
         $preferencesData['preferred_currency'] = strtoupper(trim($_POST['preferred_currency'] ?? 'USD'));
-        $preferencesData['theme_preference'] = (string) ($_POST['theme_preference'] ?? 'light');
+        $preferencesData['theme_preference'] = (string) ($_POST['theme_preference'] ?? 'system');
         $result = updatePreferencesForUser(
             $userId,
             $preferencesData['preferred_currency'],
@@ -242,6 +242,10 @@ require_once __DIR__ . '/../includes/header.php';
                 <div class="field">
                     <label><?= e(t('Theme')); ?></label>
                     <div class="radio-group">
+                        <label class="radio-pill">
+                            <input type="radio" name="theme_preference" value="system" <?= $preferencesData['theme_preference'] === 'system' ? 'checked' : ''; ?> data-theme-option>
+                            <span><?= e(t('Same as phone')); ?></span>
+                        </label>
                         <label class="radio-pill">
                             <input type="radio" name="theme_preference" value="light" <?= $preferencesData['theme_preference'] === 'light' ? 'checked' : ''; ?> data-theme-option>
                             <span><?= e(t('Light')); ?></span>

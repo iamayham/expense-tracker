@@ -1176,13 +1176,19 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     const setTheme = function (theme) {
+        document.body.setAttribute('data-theme-pref', theme);
+
+        if (theme === 'system') {
+            theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+
         document.body.classList.remove('theme-light', 'theme-dark');
         document.body.classList.add('theme-' + theme);
     };
 
     themeOptions.forEach(function (option) {
         option.addEventListener('change', function () {
-            setTheme(option.value === 'dark' ? 'dark' : 'light');
+            setTheme(['dark', 'light'].includes(option.value) ? option.value : 'system');
             showToast(T('Theme preview updated'), 'success');
         });
     });

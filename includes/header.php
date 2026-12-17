@@ -9,7 +9,8 @@ $pageActions = $pageActions ?? '';
 $useToastFlash = $useToastFlash ?? false;
 $showInstallBanner = $showInstallBanner ?? false;
 $currentRoute = currentRoute();
-$bodyThemeClass = $loggedIn ? 'theme-' . currentUserThemePreference() : 'theme-light';
+$themePreference = $loggedIn ? currentUserThemePreference() : 'system';
+$bodyThemeClass = $themePreference === 'dark' ? 'theme-dark' : 'theme-light';
 $bodyCurrency = $loggedIn ? currentUserCurrency() : 'USD';
 $avatarUrl = $loggedIn ? currentUserAvatarUrl() : '';
 $mobileGreeting = $loggedIn ? t('Hi, {name}', ['name' => currentUserName()]) : '';
@@ -32,7 +33,34 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title><?= e($pageTitle); ?></title>
-    <meta name="theme-color" content="#059669">
+    <meta name="theme-color" content="#f3f6f4" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#06231e" media="(prefers-color-scheme: dark)">
+    <meta name="color-scheme" content="light dark">
+    <style>
+        .app-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#f3f6f4;transition:opacity .35s ease,visibility .35s ease}
+        .theme-dark .app-splash{background:#06231e}
+        .app-splash img{width:104px;height:104px;border-radius:26px;box-shadow:0 18px 40px rgba(5,150,105,.28);animation:splash-pop .6s cubic-bezier(.2,1.4,.4,1) both}
+        .app-splash span{font:800 22px/1 system-ui,-apple-system,"Segoe UI",sans-serif;color:#052620;letter-spacing:-.02em;animation:splash-rise .5s .18s ease-out both}
+        .app-splash span b{color:#059669;font-weight:800}
+        .theme-dark .app-splash span{color:#ecfdf5}
+        .theme-dark .app-splash span b{color:#34d399}
+        .app-splash.is-done{opacity:0;visibility:hidden}
+        .no-splash .app-splash{display:none}
+        @keyframes splash-pop{0%{transform:scale(.4) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}
+        @keyframes splash-rise{0%{transform:translateY(10px);opacity:0}100%{transform:none;opacity:1}}
+        @media (prefers-reduced-motion:reduce){.app-splash img,.app-splash span{animation:none}}
+    </style>
+    <script>
+        (function () {
+            try {
+                if (sessionStorage.getItem('et_splash_seen')) {
+                    document.documentElement.classList.add('no-splash');
+                }
+            } catch (e) {
+                document.documentElement.classList.add('no-splash');
+            }
+        })();
+    </script>
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -48,7 +76,61 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
     <?php endif; ?>
     <link rel="stylesheet" href="<?= e(url('assets/css/style.css?v=' . $cssVersion)); ?>">
 </head>
-<body class="<?= e($bodyThemeClass); ?>" data-csrf="<?= e($loggedIn ? csrfToken() : ''); ?>" data-api-notifications="<?= e(url('api/notifications.php')); ?>" data-sw-url="<?= e(url('sw.js')); ?>" data-user-currency="<?= e($bodyCurrency); ?>" data-install-banner-enabled="<?= $showInstallBanner ? '1' : '0'; ?>" data-route="<?= e($currentRoute); ?>">
+<body class="<?= e($bodyThemeClass); ?>" data-theme-pref="<?= e($themePreference); ?>" data-csrf="<?= e($loggedIn ? csrfToken() : ''); ?>" data-api-notifications="<?= e(url('api/notifications.php')); ?>" data-sw-url="<?= e(url('sw.js')); ?>" data-user-currency="<?= e($bodyCurrency); ?>" data-install-banner-enabled="<?= $showInstallBanner ? '1' : '0'; ?>" data-route="<?= e($currentRoute); ?>">
+<script>
+    (function () {
+        var body = document.body;
+        if (body.getAttribute('data-theme-pref') !== 'system' || !window.matchMedia) {
+            return;
+        }
+        var query = window.matchMedia('(prefers-color-scheme: dark)');
+        var apply = function () {
+            if (body.getAttribute('data-theme-pref') !== 'system') {
+                return;
+            }
+            body.classList.toggle('theme-dark', query.matches);
+            body.classList.toggle('theme-light', !query.matches);
+        };
+        apply();
+        if (query.addEventListener) {
+            query.addEventListener('change', apply);
+        } else if (query.addListener) {
+            query.addListener(apply);
+        }
+    })();
+</script>
+<div class="app-splash" data-app-splash aria-hidden="true">
+    <img src="<?= e(url('assets/icons/app-icon-192.png')); ?>" alt="" width="104" height="104">
+    <span>Expense<b>Tracker</b></span>
+</div>
+<script>
+    (function () {
+        var splash = document.querySelector('[data-app-splash]');
+        if (!splash || document.documentElement.classList.contains('no-splash')) {
+            return;
+        }
+        try { sessionStorage.setItem('et_splash_seen', '1'); } catch (e) {}
+        var started = Date.now();
+        var hidden = false;
+        var hide = function () {
+            if (hidden) {
+                return;
+            }
+            hidden = true;
+            var wait = Math.max(0, 900 - (Date.now() - started));
+            setTimeout(function () {
+                splash.classList.add('is-done');
+                setTimeout(function () { splash.remove(); }, 400);
+            }, wait);
+        };
+        if (document.readyState === 'complete') {
+            hide();
+        } else {
+            window.addEventListener('load', hide, { once: true });
+            setTimeout(hide, 2500);
+        }
+    })();
+</script>
 <div class="app-shell">
     <?php if ($loggedIn): ?>
         <aside class="sidebar" id="sidebar">

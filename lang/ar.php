@@ -282,6 +282,7 @@ return [
     'Language' => 'اللغة',
     'Your choice is saved to your account.' => 'يُحفظ اختيارك في حسابك.',
     'Theme' => 'المظهر',
+    'Same as phone' => 'حسب الجوال',
     'Light' => 'فاتح',
     'Dark' => 'داكن',
     'Save Preferences' => 'حفظ التفضيلات',

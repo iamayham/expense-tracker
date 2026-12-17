@@ -66,7 +66,7 @@ try {
     $email = 'demo-' . bin2hex(random_bytes(6)) . '@demo.invalid';
     $insertUser = $pdo->prepare(
         'INSERT INTO users (name, email, password_hash, preferred_currency, theme_preference, notify_reminders, notify_updates)
-         VALUES (:name, :email, :password_hash, "USD", "light", 1, 0)'
+         VALUES (:name, :email, :password_hash, "USD", "system", 1, 0)'
     );
     $insertUser->execute([
         'name' => t('Demo User'),

@@ -43,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$errors) {
         $statement = db()->prepare(
             'INSERT INTO users (name, email, password_hash, preferred_currency, theme_preference, balance, created_at, updated_at)
-             VALUES (:name, :email, :password_hash, "USD", "light", 0, NOW(), NOW())'
+             VALUES (:name, :email, :password_hash, "USD", "system", 0, NOW(), NOW())'
         );
         $statement->execute([
             'name' => $name,

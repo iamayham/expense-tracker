@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'expense-tracker-static-v4';
-const DYNAMIC_CACHE = 'expense-tracker-dynamic-v4';
+const STATIC_CACHE = 'expense-tracker-static-v5';
+const DYNAMIC_CACHE = 'expense-tracker-dynamic-v5';
 
 // Only static files are cached. PHP pages are never cached, so a stale
 // login page (old messages, old security token) is never shown again.

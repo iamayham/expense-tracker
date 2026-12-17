@@ -494,4 +494,10 @@ return [
     'Made on {date}' => 'أُنشئ في {date}',
     'Total spent' => 'إجمالي المصروف',
     'No expenses in this month.' => 'لا توجد مصاريف في هذا الشهر.',
+    'Your session expired. Please try again.' => 'انتهت الجلسة. حاول مرة أخرى.',
+    'Your session expired. Please refresh the page and try again.' => 'انتهت الجلسة. حدّث الصفحة وحاول مرة أخرى.',
+    'Please wait...' => 'لحظة...',
+    'Sending...' => 'جاري الإرسال...',
+    'Didn\'t get the code?' => 'ما وصلك الرمز؟',
+    'Send a new code' => 'أرسل رمزاً جديداً',
 ];

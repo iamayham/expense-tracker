@@ -40,10 +40,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             unset($_SESSION['password_reset_email'], $_SESSION['password_reset_otp_verified']);
             $errors[] = t('No account was found for that email address.');
         } elseif ($action === 'send_otp') {
+            // A second tap within 30 seconds doesn't send another code, so the
+            // code already on its way stays the one to type.
+            $recentStatement = db()->prepare(
+                'SELECT COUNT(*) FROM password_reset_otps
+                 WHERE user_id = :user_id
+                   AND used_at IS NULL
+                   AND created_at >= DATE_SUB(NOW(), INTERVAL 30 SECOND)'
+            );
+            $recentStatement->execute(['user_id' => $userId]);
+
+            if ((int) $recentStatement->fetchColumn() > 0) {
+                $_SESSION['password_reset_email'] = $email;
+                $_SESSION['password_reset_otp_verified'] = false;
+                setFlash('success', t('A 6-digit OTP has been sent to your email.'));
+                redirect('auth/forgot-password.php');
+            }
+
             $otpCodeToSend = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
             $otpHash = hash('sha256', $otpCodeToSend);
 
-            $deleteExisting = db()->prepare('DELETE FROM password_reset_otps WHERE user_id = :user_id OR expires_at < NOW()');
+            // Earlier codes that are still valid keep working, so asking for a
+            // new code by mistake doesn't break the one already received.
+            $deleteExisting = db()->prepare(
+                'DELETE FROM password_reset_otps
+                 WHERE expires_at < NOW()
+                    OR (user_id = :user_id AND used_at IS NOT NULL)'
+            );
             $deleteExisting->execute(['user_id' => $userId]);
 
             $insertOtp = db()->prepare(
@@ -66,15 +89,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 redirect('auth/forgot-password.php');
             }
         } elseif ($action === 'verify_otp') {
-            if ($emailInFlow === '' || $emailInFlow !== $email) {
-                $errors[] = t('Please request a new OTP for this email address.');
-            }
-
             if (!preg_match('/^\d{6}$/', $otpCode)) {
                 $errors[] = t('OTP must be a 6-digit number.');
             }
 
             if (!$errors) {
+                // The same code sent twice (double tap, slow network) counts as
+                // verified again instead of failing as "expired".
+                $alreadyVerified = db()->prepare(
+                    'SELECT id, otp_hash
+                     FROM password_reset_otps
+                     WHERE user_id = :user_id
+                       AND used_at IS NULL
+                       AND verified_at IS NOT NULL
+                       AND expires_at >= NOW()
+                     ORDER BY id DESC'
+                );
+                $alreadyVerified->execute(['user_id' => $userId]);
+                $submittedHashCheck = hash('sha256', $otpCode);
+
+                foreach ($alreadyVerified->fetchAll() as $verifiedRecord) {
+                    if (hash_equals((string) $verifiedRecord['otp_hash'], $submittedHashCheck)) {
+                        $_SESSION['password_reset_email'] = $email;
+                        $_SESSION['password_reset_otp_verified'] = true;
+                        redirect('auth/forgot-password.php');
+                    }
+                }
+
                 $otpStatement = db()->prepare(
                     'SELECT id, otp_hash, attempts
                      FROM password_reset_otps
@@ -118,8 +159,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $verifyOtp->execute(['id' => $matchedOtpId]);
                         $_SESSION['password_reset_email'] = $email;
                         $_SESSION['password_reset_otp_verified'] = true;
-                        $emailInFlow = $email;
-                        $otpVerified = true;
+                        // Load the new password step as its own page, so a refresh
+                        // or the back button never sends the code again.
+                        redirect('auth/forgot-password.php');
                     }
                 }
             }
@@ -216,7 +258,7 @@ require_once __DIR__ . '/../includes/header.php';
             <?php if ($emailInFlow !== '' && !$otpVerified): ?>
                 <div class="field full">
                     <label for="otp_code"><?= e(t('OTP Code')); ?></label>
-                    <input id="otp_code" type="text" name="otp_code" pattern="\d{6}" inputmode="numeric" maxlength="6" required>
+                    <input id="otp_code" type="text" name="otp_code" pattern="\d{6}" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required autofocus>
                 </div>
             <?php endif; ?>
             <?php if ($otpVerified): ?>
@@ -244,14 +286,15 @@ require_once __DIR__ . '/../includes/header.php';
             <input type="hidden" name="action" value="send_otp">
         <?php endif; ?>
         <p class="auth-link muted"><a href="<?= e(url('auth/login.php')); ?>"><?= e(t('Back to login')); ?></a></p>
-        <button class="auth-submit" type="submit"><?= $otpVerified ? t('Reset Password') : ($emailInFlow !== '' ? t('Verify OTP') : t('Send OTP')); ?></button>
+        <button class="auth-submit" type="submit" data-loading-button data-loading-text="<?= e(t('Please wait...')); ?>"><?= e($otpVerified ? t('Reset Password') : ($emailInFlow !== '' ? t('Verify OTP') : t('Send OTP'))); ?></button>
     </form>
     <?php if ($emailInFlow !== '' && !$otpVerified): ?>
-        <form method="post" style="margin-top:12px;">
+        <form method="post" class="otp-resend">
             <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
             <input type="hidden" name="email" value="<?= e($emailInFlow); ?>">
             <input type="hidden" name="action" value="send_otp">
-            <button class="auth-submit" type="submit"><?= e(t('Request New OTP')); ?></button>
+            <span class="muted"><?= e(t('Didn\'t get the code?')); ?></span>
+            <button class="otp-resend-button" type="submit" data-loading-button data-loading-text="<?= e(t('Sending...')); ?>"><?= e(t('Send a new code')); ?></button>
         </form>
     <?php endif; ?>
 </div>

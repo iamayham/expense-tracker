@@ -362,6 +362,12 @@ document.addEventListener('DOMContentLoaded', function () {
             },
         });
 
+        if (response.status === 419) {
+            // Session ended while the page was open: reload for a fresh one.
+            window.location.reload();
+            return new Promise(function () {});
+        }
+
         const payload = await response.json();
 
         if (!response.ok || !payload.success) {
@@ -1518,6 +1524,10 @@ document.addEventListener('DOMContentLoaded', function () {
             headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf, 'Accept': 'application/json' },
             body: JSON.stringify(payload),
         }).then(function (response) {
+            if (response.status === 419) {
+                window.location.reload();
+                return new Promise(function () {});
+            }
             return response.json().catch(function () { return { success: false, message: T('Something went wrong.') }; });
         });
     };

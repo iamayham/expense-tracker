@@ -124,6 +124,31 @@ try {
             ) ENGINE=InnoDB"
         );
         $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS app_sessions (
+                id VARCHAR(128) NOT NULL PRIMARY KEY,
+                data MEDIUMBLOB NOT NULL,
+                last_activity INT UNSIGNED NOT NULL,
+                KEY idx_app_sessions_activity (last_activity)
+            ) ENGINE=InnoDB"
+        );
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS webauthn_credentials (
+                id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                user_id INT UNSIGNED NOT NULL,
+                credential_id VARCHAR(512) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+                public_key TEXT NOT NULL,
+                sign_count INT UNSIGNED NOT NULL DEFAULT 0,
+                label VARCHAR(100) NOT NULL DEFAULT '',
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                last_used_at DATETIME NULL,
+                CONSTRAINT fk_webauthn_credentials_user
+                    FOREIGN KEY (user_id) REFERENCES users(id)
+                    ON DELETE CASCADE,
+                UNIQUE KEY unique_webauthn_credential (credential_id),
+                KEY idx_webauthn_user (user_id)
+            ) ENGINE=InnoDB"
+        );
+        $pdo->exec(
             "CREATE TABLE IF NOT EXISTS password_reset_otps (
                 id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
                 user_id INT UNSIGNED NOT NULL,

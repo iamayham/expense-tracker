@@ -1,22 +1,11 @@
 <?php
 declare(strict_types=1);
 
-if (session_status() !== PHP_SESSION_ACTIVE) {
-    $secure = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
-
-    session_set_cookie_params([
-        'lifetime' => 0,
-        'path' => '/',
-        'domain' => '',
-        'secure' => $secure,
-        'httponly' => true,
-        'samesite' => 'Lax',
-    ]);
-
-    session_start();
-}
-
 require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/session.php';
+
+startAppSession($pdo);
+
 require_once __DIR__ . '/i18n.php';
 
 if (!isset($_SESSION['remember_login_checked'])) {
@@ -394,10 +383,40 @@ function verifyCsrf(): void
 {
     $token = (string) ($_POST['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
 
-    if (!hash_equals($_SESSION['csrf_token'] ?? '', $token)) {
-        http_response_code(419);
-        exit('Invalid CSRF token.');
+    if (hash_equals((string) ($_SESSION['csrf_token'] ?? ''), $token) && $token !== '') {
+        return;
     }
+
+    // The request is refused either way. A page opened before the session
+    // ended (or a form sent twice after signing in) gets a fresh page with a
+    // new token and a short note, instead of a blank error screen.
+    $accept = strtolower((string) ($_SERVER['HTTP_ACCEPT'] ?? ''));
+    $isApi = isset($_SERVER['HTTP_X_CSRF_TOKEN'])
+        || isset($_SERVER['HTTP_X_REQUESTED_WITH'])
+        || str_contains($accept, 'application/json')
+        || str_contains((string) ($_SERVER['REQUEST_URI'] ?? ''), '/api/');
+
+    if ($isApi) {
+        csrfToken();
+        setFlash('error', t('Your session expired. Please try again.'));
+        http_response_code(419);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode([
+            'success' => false,
+            'message' => t('Your session expired. Please refresh the page and try again.'),
+            'data' => ['reload' => true],
+        ]);
+        exit;
+    }
+
+    csrfToken();
+    setFlash('error', t('Your session expired. Please try again.'));
+    $path = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
+    if (!str_starts_with($path, '/') || str_starts_with($path, '//')) {
+        $path = '/';
+    }
+    header('Location: ' . $path, true, 303);
+    exit;
 }
 
 function formatCurrency(float $amount): string

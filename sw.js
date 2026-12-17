@@ -1,9 +1,9 @@
-const STATIC_CACHE = 'expense-tracker-static-v1';
-const DYNAMIC_CACHE = 'expense-tracker-dynamic-v1';
+const STATIC_CACHE = 'expense-tracker-static-v2';
+const DYNAMIC_CACHE = 'expense-tracker-dynamic-v2';
 
+// Only static files are cached. PHP pages are never cached, so a stale
+// login page (old messages, old security token) is never shown again.
 const STATIC_ASSETS = [
-  './',
-  './auth/login.php',
   './assets/css/style.css',
   './assets/js/app.js',
   './assets/icons/icon-192.png',
@@ -78,37 +78,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for dynamic PHP/API and navigation.
+  // Pages and API calls always come from the network; offline page if that fails.
   if (isDynamicRequest(requestUrl) || event.request.mode === 'navigate') {
+    if (event.request.mode !== 'navigate') {
+      return;
+    }
+
     event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          if (response.ok) {
-            const responseClone = response.clone();
-            caches.open(DYNAMIC_CACHE).then((cache) => cache.put(event.request, responseClone));
-          }
-          return response;
-        })
-        .catch(async () => {
-          const cached = await caches.match(event.request);
-          if (cached) {
-            return cached;
-          }
-
-          const loginFallbackUrl = new URL('./auth/login.php', self.registration.scope).toString();
-          const loginFallback = await caches.match(loginFallbackUrl);
-          if (event.request.mode === 'navigate' && loginFallback) {
-            return loginFallback;
-          }
-
-          const offlineFallbackUrl = new URL('./offline.html', self.registration.scope).toString();
-          const offlineFallback = await caches.match(offlineFallbackUrl);
-          if (offlineFallback) {
-            return offlineFallback;
-          }
-
-          return new Response('Offline', { status: 503, statusText: 'Offline' });
-        })
+      fetch(event.request).catch(async () => {
+        const offlineFallbackUrl = new URL('./offline.html', self.registration.scope).toString();
+        const offlineFallback = await caches.match(offlineFallbackUrl);
+        return offlineFallback || new Response('Offline', { status: 503, statusText: 'Offline' });
+      })
     );
   }
 });

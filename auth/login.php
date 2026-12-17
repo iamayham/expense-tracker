@@ -86,8 +86,8 @@ require_once __DIR__ . '/../includes/header.php';
             </div>
             <div class="field full">
                 <label class="remember-checkbox" for="remember_me">
-                    <input class="remember-checkbox-input" id="remember_me" type="checkbox" name="remember_me" value="1" <?= (($_POST['remember_me'] ?? '') === '1') ? 'checked' : ''; ?>>
-                    <span>Remember me</span>
+                    <input class="remember-checkbox-input" id="remember_me" type="checkbox" name="remember_me" value="1" <?= ($_SERVER['REQUEST_METHOD'] !== 'POST' || ($_POST['remember_me'] ?? '') === '1') ? 'checked' : ''; ?>>
+                    <span>Keep me signed in</span>
                 </label>
             </div>
         </div>

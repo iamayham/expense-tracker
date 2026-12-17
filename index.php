@@ -13,119 +13,112 @@ $budgetProgress = $monthlyIncome > 0 ? min(100, ($monthlyExpenses / $monthlyInco
 $isNegativeBalance = (float) $summary['total_balance'] < 0;
 
 $pageTitle = 'Dashboard';
-$pageSubtitle = 'A compact view of your month.';
-$pageActions = '<div class="topbar-action-group">'
-    . '<a class="button button-lg secondary dashboard-cta" href="' . e(url('pages/income.php#income-form')) . '">Add Income</a>'
-    . '<a class="button button-lg dashboard-cta" href="' . e(url('pages/expenses.php#expense-form')) . '">Add Expense</a>'
-    . '</div>';
+$pageSubtitle = 'Here is how your month looks.';
+$pageActions = '';
 require_once __DIR__ . '/includes/header.php';
 ?>
-<section class="hero-card card compact-balance-card">
-    <div>
-        <span class="eyebrow">Financial Overview</span>
-        <h2><?= e(formatCurrency($summary['total_balance'])); ?></h2>
-        <p class="muted">Track your monthly balance, budget progress, and latest transactions in one view.</p>
+<?php
+$leftToSpend = $monthlyIncome - $monthlyExpenses;
+$budgetTone = $budgetProgress >= 90 ? 'is-danger' : ($budgetProgress >= 70 ? 'is-warning' : 'is-good');
+$recentTransactions = array_slice($summary['recent_transactions'], 0, 5);
+?>
+<section class="dash-hero">
+    <div class="dash-hero-main">
+        <p class="dash-hero-label">Total balance</p>
+        <p class="dash-hero-amount <?= $isNegativeBalance ? 'is-negative' : ''; ?>"><?= e(formatCurrency($summary['total_balance'])); ?></p>
+        <p class="dash-hero-note"><?= $isNegativeBalance ? 'Your paid expenses are higher than your income.' : 'Income minus paid expenses.'; ?></p>
+    </div>
+    <div class="dash-hero-actions">
+        <a class="dash-hero-button is-primary" href="<?= e(url('pages/expenses.php#expense-form')); ?>">
+            <span aria-hidden="true">+</span> Add expense
+        </a>
+        <a class="dash-hero-button" href="<?= e(url('pages/income.php#income-form')); ?>">
+            <span aria-hidden="true">+</span> Add income
+        </a>
     </div>
 </section>
 
-<div class="grid grid-3 metrics-grid quick-stats-grid">
-    <section class="card metric-card">
-        <div class="metric-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-                <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H16a3 3 0 0 1 0 6H6.5A2.5 2.5 0 0 0 4 13.5m0-6v9A2.5 2.5 0 0 0 6.5 19H18a2 2 0 1 0 0-4h-1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-        </div>
+<div class="dash-stats">
+    <section class="card stat-tile">
+        <span class="stat-tile-icon is-income" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 19V5m0 0-5 5m5-5 5 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         <div>
-            <p class="muted">Total Balance</p>
-            <p
-                class="metric metric-compact <?= $isNegativeBalance ? 'negative-balance' : ''; ?>"
-                style="<?= $isNegativeBalance ? 'color:#e53935;' : ''; ?>"
-            ><?= e(formatCurrency($summary['total_balance'])); ?></p>
-            <p class="muted">
-                <?= $isNegativeBalance ? '&#9888; Over budget' : 'Updated from income and paid expenses'; ?>
-            </p>
+            <p class="stat-tile-label">Income this month</p>
+            <p class="stat-tile-value"><?= e(formatCurrency($monthlyIncome)); ?></p>
         </div>
     </section>
-    <section class="card metric-card">
-        <div class="metric-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-                <path d="M5 18.5V10m5 8.5V5.5m5 13V13m5 5.5V8.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-            </svg>
-        </div>
+    <section class="card stat-tile">
+        <span class="stat-tile-icon is-expense" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         <div>
-            <p class="muted">Monthly Expenses</p>
-            <p class="metric metric-compact"><?= e(formatCurrency($summary['monthly_total'])); ?></p>
-            <p class="muted">Current month activity</p>
+            <p class="stat-tile-label">Spent this month</p>
+            <p class="stat-tile-value"><?= e(formatCurrency($monthlyExpenses)); ?></p>
         </div>
     </section>
-    <section class="card metric-card">
-        <div class="metric-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-                <path d="M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-        </div>
+    <section class="card stat-tile">
+        <span class="stat-tile-icon is-pending" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v4.2l2.6 1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
         <div>
-            <p class="muted">Upcoming Deductions</p>
-            <p class="metric metric-compact"><?= e(formatCurrency($summary['upcoming_deductions_total'])); ?></p>
-            <p class="muted"><?= e((string) $summary['upcoming_deductions_count']); ?> pending item(s)</p>
+            <p class="stat-tile-label">Not paid yet</p>
+            <p class="stat-tile-value"><?= e(formatCurrency($summary['upcoming_deductions_total'])); ?></p>
+            <p class="stat-tile-note"><?= e((string) $summary['upcoming_deductions_count']); ?> item<?= (int) $summary['upcoming_deductions_count'] === 1 ? '' : 's'; ?></p>
         </div>
     </section>
 </div>
 
-<div class="grid grid-2 section-gap">
-    <section class="card">
+<div class="dash-grid">
+    <section class="card budget-card">
         <div class="section-header">
             <div>
-                <h2>Budget Progress</h2>
-                <p class="muted">Current month expenses vs income</p>
+                <h2>Monthly budget</h2>
+                <p class="muted">Spending compared with this month's income</p>
             </div>
+            <span class="budget-percent <?= e($budgetTone); ?>"><?= e(number_format($budgetProgress, 0)); ?>%</span>
         </div>
-        <p class="metric metric-compact"><?= e(number_format($budgetProgress, 1)); ?>%</p>
-        <div style="height:10px;background:#e2e8f0;border-radius:999px;overflow:hidden;">
-            <div style="height:100%;width:<?= e((string) $budgetProgress); ?>%;background:linear-gradient(135deg,#22c55e,#16a34a);"></div>
+        <div class="budget-bar <?= e($budgetTone); ?>" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= e(number_format($budgetProgress, 0)); ?>">
+            <span style="width: <?= e(number_format($budgetProgress, 2, '.', '')); ?>%;"></span>
         </div>
-        <p class="muted" style="margin-top:0.7rem;">
-            Income: <?= e(formatCurrency($monthlyIncome)); ?> | Expenses: <?= e(formatCurrency($monthlyExpenses)); ?>
-        </p>
+        <dl class="budget-figures">
+            <div>
+                <dt>Income</dt>
+                <dd><?= e(formatCurrency($monthlyIncome)); ?></dd>
+            </div>
+            <div>
+                <dt>Spent</dt>
+                <dd><?= e(formatCurrency($monthlyExpenses)); ?></dd>
+            </div>
+            <div>
+                <dt><?= $leftToSpend < 0 ? 'Over by' : 'Left'; ?></dt>
+                <dd class="<?= $leftToSpend < 0 ? 'is-negative' : 'is-positive'; ?>"><?= e(formatCurrency(abs($leftToSpend))); ?></dd>
+            </div>
+        </dl>
     </section>
 
-    <section class="card recent-card">
+    <section class="card recent-list-card">
         <div class="section-header">
             <div>
-                <h2>Recent Transactions</h2>
-                <p class="muted">Latest 3 recorded expenses</p>
+                <h2>Recent expenses</h2>
+                <p class="muted">Your latest entries</p>
             </div>
-            <a class="button secondary button-sm" href="<?= e(url('pages/expenses.php')); ?>">See all</a>
+            <a class="text-link" href="<?= e(url('pages/expenses.php')); ?>">See all</a>
         </div>
-
-        <div class="table-wrap">
-            <table>
-                <thead>
-                <tr>
-                    <th>Title</th>
-                    <th>Category</th>
-                    <th>Date</th>
-                    <th>Amount</th>
-                </tr>
-                </thead>
-                <tbody>
-                <?php if ($summary['recent_transactions']): ?>
-                    <?php foreach (array_slice($summary['recent_transactions'], 0, 3) as $transaction): ?>
-                        <tr>
-                            <td data-label="Title"><?= e($transaction['title']); ?></td>
-                            <td data-label="Category"><?= e($transaction['category_name'] ?? 'Uncategorized'); ?></td>
-                            <td data-label="Date"><?= e(formatDate($transaction['expense_date'])); ?></td>
-                            <td data-label="Amount"><?= e(formatCurrency((float) $transaction['amount'])); ?></td>
-                        </tr>
-                    <?php endforeach; ?>
-                <?php else: ?>
-                    <tr>
-                        <td colspan="4" class="muted">No expenses recorded yet.</td>
-                    </tr>
-                <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
+        <?php if ($recentTransactions): ?>
+            <ul class="tx-list">
+                <?php foreach ($recentTransactions as $transaction): ?>
+                    <?php $categoryName = (string) ($transaction['category_name'] ?? 'Uncategorized'); ?>
+                    <li class="tx-row">
+                        <span class="tx-avatar" aria-hidden="true"><?= e(strtoupper(mb_substr($categoryName, 0, 1))); ?></span>
+                        <div class="tx-main">
+                            <strong><?= e($transaction['title']); ?></strong>
+                            <span><?= e($categoryName); ?> · <?= e(formatDate($transaction['expense_date'])); ?></span>
+                        </div>
+                        <span class="tx-amount">-<?= e(formatCurrency((float) $transaction['amount'])); ?></span>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php else: ?>
+            <div class="empty-state">
+                <p>No expenses yet.</p>
+                <a class="button button-sm" href="<?= e(url('pages/expenses.php#expense-form')); ?>">Add your first expense</a>
+            </div>
+        <?php endif; ?>
     </section>
 </div>
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

@@ -198,8 +198,9 @@ function createRememberToken(int $userId, int $days = 30): void
     $tokenHash = hash('sha256', $validator);
     $expiresAt = time() + ($days * 86400);
 
-    $deleteExpired = db()->prepare('DELETE FROM remember_tokens WHERE user_id = :user_id OR expires_at < NOW()');
-    $deleteExpired->execute(['user_id' => $userId]);
+    // Only clear expired tokens, so signing in on one device keeps the others signed in.
+    $deleteExpired = db()->prepare('DELETE FROM remember_tokens WHERE expires_at < NOW()');
+    $deleteExpired->execute();
 
     $insert = db()->prepare(
         'INSERT INTO remember_tokens (user_id, selector, token_hash, expires_at)
@@ -256,7 +257,7 @@ function tryLoginFromRememberToken(): void
     $record = $statement->fetch();
 
     if (!$record) {
-        clearRememberCookie();
+        // Leave the cookie alone: a parallel request may have just refreshed it.
         return;
     }
 
@@ -284,10 +285,8 @@ function tryLoginFromRememberToken(): void
         'theme_preference' => (string) ($record['theme_preference'] ?? 'light'),
     ]);
 
-    createRememberToken((int) $record['user_id']);
-
-    $deleteOld = db()->prepare('DELETE FROM remember_tokens WHERE id = :id');
-    $deleteOld->execute(['id' => (int) $record['id']]);
+    // Keep the same token (no rotation) so several tabs or requests at once
+    // don't sign each other out.
 }
 
 function currentUserId(): int
@@ -319,7 +318,10 @@ function requireGuest(): void
 function requireLogin(): void
 {
     if (!isLoggedIn()) {
-        setFlash('error', 'Please log in to continue.');
+        $route = currentRoute();
+        if ($route !== '' && $route !== 'index.php') {
+            setFlash('info', 'Please log in to continue.');
+        }
         redirect('auth/login.php');
     }
 

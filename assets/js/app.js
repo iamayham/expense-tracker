@@ -97,6 +97,12 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    document.querySelectorAll('[data-open-sidebar]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            openSidebar();
+        });
+    });
+
     if (sidebarOverlay) {
         sidebarOverlay.addEventListener('click', function () {
             closeSidebar();

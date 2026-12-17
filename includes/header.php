@@ -176,28 +176,26 @@ $cssVersion = (string) (filemtime(__DIR__ . '/../assets/css/style.css') ?: time(
                     </div>
                 </div>
             </header>
-            <button class="mobile-fab-add" type="button" data-open-quick-add-modal aria-label="Add Expense">+</button>
             <nav class="mobile-bottom-nav" aria-label="Bottom navigation">
                 <a class="mobile-tab <?= routeIs('') || routeIs('index.php') ? 'active' : ''; ?>" href="<?= e(url('')); ?>">
                     <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 13.5h6.5V20H4v-6.5Zm9.5-9.5H20V20h-6.5V4ZM4 4h6.5v6.5H4V4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
-                    <span class="mobile-tab-label">Dashboard</span>
+                    <span class="mobile-tab-label">Home</span>
                 </a>
                 <a class="mobile-tab <?= routeIs('pages/expenses.php') ? 'active' : ''; ?>" href="<?= e(url('pages/expenses.php')); ?>">
                     <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M7 4h10l3 3v13H4V4h3Zm0 0v4h10V4M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     <span class="mobile-tab-label">Expenses</span>
                 </a>
-                <a class="mobile-tab <?= routeIs('pages/add.php') ? 'active' : ''; ?>" href="<?= e(url('pages/add.php')); ?>">
-                    <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                    <span class="mobile-tab-label">Add</span>
-                </a>
+                <button class="mobile-tab mobile-tab-add" type="button" data-open-quick-add-modal aria-label="Add expense">
+                    <span class="mobile-tab-add-circle" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>
+                </button>
                 <a class="mobile-tab <?= routeIs('pages/analytics.php') ? 'active' : ''; ?>" href="<?= e(url('pages/analytics.php')); ?>">
                     <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18h16M7 14l3-3 3 2 4-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     <span class="mobile-tab-label">Analytics</span>
                 </a>
-                <a class="mobile-tab <?= routeIs('pages/settings.php') ? 'active' : ''; ?>" href="<?= e(url('pages/settings.php')); ?>">
-                    <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 4v3m0 10v3m8-8h-3M7 12H4m13.657 5.657-2.121-2.121M8.464 8.464 6.343 6.343m11.314 0-2.121 2.121M8.464 15.536l-2.121 2.121M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                    <span class="mobile-tab-label">Settings</span>
-                </a>
+                <button class="mobile-tab <?= routeIs('pages/settings.php') || routeIs('pages/income.php') || routeIs('pages/categories.php') ? 'active' : ''; ?>" type="button" data-open-sidebar aria-label="More pages">
+                    <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+                    <span class="mobile-tab-label">More</span>
+                </button>
             </nav>
             <div class="modal-backdrop quick-add-sheet" id="quickAddModal" hidden>
                 <div class="modal-card" role="dialog" aria-modal="true" aria-label="Quick Add Expense">

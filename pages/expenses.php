@@ -52,11 +52,8 @@ $expenseSummary = getExpenseSummaryForUser($userId);
 $currentMonthLabel = date('F');
 
 $pageTitle = 'Expenses';
-$pageSubtitle = 'Track, filter, and manage your spending';
-$pageActions = '<div class="topbar-action-group">'
-    . '<a class="button button-lg secondary" href="' . e(url('pages/income.php#income-form')) . '">Add Income</a>'
-    . '<a class="button button-lg" href="#expense-form">Add Expense</a>'
-    . '</div>';
+$pageSubtitle = 'Everything you have spent';
+$pageActions = '<button class="button button-lg" type="button" data-open-quick-add-modal>Add expense</button>';
 require_once __DIR__ . '/../includes/header.php';
 ?>
 <?php if ($errors): ?>
@@ -68,98 +65,13 @@ require_once __DIR__ . '/../includes/header.php';
     data-expenses-page
     data-api-url="<?= e(url('api/expenses.php')); ?>"
 >
-<div class="grid grid-3 metrics-grid">
-    <section class="card metric-card expense-summary-card">
-        <div class="metric-icon">T</div>
-        <div>
-            <p class="muted">Total Expenses</p>
-            <p class="metric" data-expense-summary="total"><?= e(formatCurrency((float) $expenseSummary['total_expenses'])); ?></p>
-            <p class="muted">All spending recorded</p>
-        </div>
-    </section>
-    <section class="card metric-card expense-summary-card">
-        <div class="metric-icon">M</div>
-        <div>
-            <p class="muted"><?= e($currentMonthLabel); ?></p>
-            <p class="metric" data-expense-summary="monthly"><?= e(formatCurrency((float) $expenseSummary['monthly_expenses'])); ?></p>
-            <p class="muted">Current month expenses</p>
-        </div>
-    </section>
-    <section class="card metric-card expense-summary-card">
-        <div class="metric-icon">U</div>
-        <div>
-            <p class="muted">Upcoming Deductions</p>
-            <p class="metric" data-expense-summary="upcoming"><?= e(formatCurrency((float) $expenseSummary['upcoming_deductions'])); ?></p>
-            <p class="muted">Pending items</p>
-        </div>
-    </section>
-</div>
-
-<div class="expenses-layout section-gap">
-    <section class="card expense-form-card">
-        <div id="expense-form"></div>
-        <div class="card-header-block">
-            <h2>Add Expense</h2>
-            <p class="muted">Capture spending details quickly and clearly.</p>
-        </div>
-        <form method="post" data-expense-form>
-            <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
-            <input type="hidden" name="action" value="save">
-            <input type="hidden" name="expense_id" value="0" data-expense-id>
-            <div class="form-grid">
-                <div class="field full">
-                    <label for="title">Title</label>
-                    <input id="title" type="text" name="title" value="" required>
-                </div>
-                <div class="field">
-                    <label for="amount">Amount</label>
-                    <input id="amount" type="number" step="0.01" min="0.01" name="amount" value="" required>
-                </div>
-                <div class="field">
-                    <label for="expense_date">Date</label>
-                    <input id="expense_date" type="date" name="expense_date" value="<?= e(date('Y-m-d')); ?>" required>
-                </div>
-                <div class="field">
-                    <label for="category_id">Category</label>
-                    <select id="category_id" name="category_id" required>
-                        <option value="">Select a category</option>
-                        <?php foreach ($categories as $category): ?>
-                            <option value="<?= e((string) $category['id']); ?>">
-                                <?= e($category['name']); ?><?= (int) $category['is_default'] === 1 ? ' (Default)' : ''; ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="field">
-                    <label for="payment_status">Payment Status</label>
-                    <div class="radio-group">
-                        <label class="radio-pill">
-                            <input type="radio" name="payment_status" value="paid">
-                            <span>Paid</span>
-                        </label>
-                        <label class="radio-pill">
-                            <input type="radio" name="payment_status" value="pending" checked>
-                            <span>Not Paid</span>
-                        </label>
-                    </div>
-                </div>
-            </div>
-            <div class="actions" style="margin-top: 1rem;">
-                <button class="button-lg" type="submit" data-loading-button data-loading-text="Adding...">Add Expense</button>
-            </div>
-        </form>
-    </section>
-
+<div class="expenses-filters">
     <section class="card filter-card">
-        <div class="card-header-block">
-            <h2>Filter Expenses</h2>
-            <p class="muted">Refine your expense list</p>
-        </div>
         <form method="get" data-expense-filter-form>
             <div class="form-grid">
                 <div class="field full">
                     <label for="search">Search</label>
-                    <input id="search" type="search" name="search" value="<?= e($filterSearch); ?>" placeholder="Search expense title or category">
+                    <input id="search" type="search" name="search" value="<?= e($filterSearch); ?>" placeholder="Search by name or category">
                 </div>
                 <div class="field full">
                     <label for="filter_category_id">Category</label>
@@ -182,7 +94,7 @@ require_once __DIR__ . '/../includes/header.php';
                 </div>
             </div>
             <div class="actions" style="margin-top: 1rem;">
-                <button type="submit" data-loading-button data-loading-text="Applying...">Apply Filters</button>
+                <button type="submit" data-loading-button data-loading-text="Searching...">Search</button>
                 <a class="button secondary" href="<?= e(url('pages/expenses.php')); ?>">Reset</a>
             </div>
         </form>
@@ -191,7 +103,7 @@ require_once __DIR__ . '/../includes/header.php';
 
 <section class="card section-gap table-card">
     <div class="card-header-block">
-        <h2>Expense History</h2>
+        <h2>All expenses</h2>
         <p class="muted">Every transaction in one place.</p>
     </div>
     <div class="table-wrap">

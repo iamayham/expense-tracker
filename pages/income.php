@@ -58,7 +58,6 @@ $latestIncomeLabel = !empty($incomeSummary['latest_income_date'])
 $pageTitle = 'Income';
 $pageSubtitle = 'Record salary, side income, and other money coming in';
 $pageActions = '<div class="topbar-action-group">'
-    . '<a class="button button-lg secondary" href="' . e(url('pages/expenses.php#expense-form')) . '">Add Expense</a>'
     . '<a class="button button-lg" href="#income-form">Add Income</a>'
     . '</div>';
 require_once __DIR__ . '/../includes/header.php';

@@ -126,15 +126,27 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     if (openQuickAddButton && quickAddModal) {
-        openQuickAddButton.addEventListener('click', function () {
+        const openQuickAdd = function (event) {
+            if (event) {
+                event.preventDefault();
+            }
             openModal(quickAddModal);
-            const firstInput = quickAddModal.querySelector('input, select, textarea');
+            const firstInput = quickAddModal.querySelector('input[type="text"], input:not([type="hidden"]), select, textarea');
             if (firstInput) {
                 window.setTimeout(function () {
                     firstInput.focus();
                 }, 80);
             }
+        };
+
+        document.querySelectorAll('[data-open-quick-add-modal]').forEach(function (button) {
+            button.addEventListener('click', openQuickAdd);
         });
+
+        if (new URLSearchParams(window.location.search).get('add') === '1') {
+            window.history.replaceState(null, '', window.location.pathname);
+            window.setTimeout(openQuickAdd, 0);
+        }
     }
 
     const showToast = function (message, type) {

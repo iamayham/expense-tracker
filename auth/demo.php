@@ -131,15 +131,7 @@ try {
             $value = $isFixed ? $amount : round($amount * $swing * (1 + (($index + $back) % 3 - 1) * 0.08), 2);
 
             if ($day > $lastDay && $back === 0) {
-                // Upcoming this month: shown as not paid yet.
-                $insertExpense->execute([
-                    'user_id' => $userId,
-                    'category_id' => $categoryId($category),
-                    'title' => $title,
-                    'amount' => $value,
-                    'expense_date' => $monthStart->modify('+' . ($day - 1) . ' days')->format('Y-m-d'),
-                    'payment_status' => 'pending',
-                ]);
+                // Later this month: the Bills page covers what is still to pay.
                 continue;
             }
 

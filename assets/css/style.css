@@ -3789,3 +3789,18 @@ body[class] .bill-repeat small { font-size: 0.8rem; }
 }
 body[class] .form-grid label.field.bill-repeat { display: flex; flex-direction: row; align-items: flex-start; }
 body[class] .form-grid label.field.bill-repeat input { width: 1.15rem; min-height: 0; padding: 0; }
+
+/* ---------- Simpler screens ---------- */
+body[class] a.stat-tile-link { text-decoration: none; color: inherit; transition: border-color 0.15s ease; }
+body[class] a.stat-tile-link:hover { border-color: var(--ui-accent); }
+body[class] .expenses-filters .filter-card { padding: 1rem 1.1rem; }
+body[class] .expenses-filters form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
+body[class] .expenses-filters .form-grid { flex: 1 1 520px; grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; }
+body[class] .expenses-filters .form-grid .field.full { grid-column: auto; }
+body[class] .expenses-filters .actions { margin-top: 0 !important; display: flex; gap: 0.5rem; }
+@media (max-width: 900px) {
+    body[class] .expenses-filters .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); flex-basis: 100%; }
+    body[class] .expenses-filters .form-grid .field.full { grid-column: 1 / -1; }
+    body[class] .expenses-filters .actions { width: 100%; }
+    body[class] .expenses-filters .actions > * { flex: 1; }
+}

@@ -61,8 +61,7 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                         <span class="brand-expense">Expense</span><span class="brand-tracker">Tracker</span>
                     </span>
                 </a>
-                <p class="subtitle">Simple, modern expense control.</p>
-            </div>
+                            </div>
 
             <nav class="sidebar-nav">
                 <a class="nav-item <?= routeIs('') || routeIs('index.php') ? 'active' : ''; ?>" href="<?= e(url('')); ?>">
@@ -80,14 +79,6 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                         </svg>
                     </span>
                     <span>Expenses</span>
-                </a>
-                <a class="nav-item <?= routeIs('pages/add.php') ? 'active' : ''; ?>" href="<?= e(url('pages/add.php')); ?>">
-                    <span class="nav-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none">
-                            <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                    </span>
-                    <span>Add</span>
                 </a>
                 <a class="nav-item <?= routeIs('pages/bills.php') ? 'active' : ''; ?>" href="<?= e(url('pages/bills.php')); ?>">
                     <span class="nav-icon" aria-hidden="true">
@@ -214,20 +205,21 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                 </button>
             </nav>
             <div class="modal-backdrop quick-add-sheet" id="quickAddModal" hidden>
-                <div class="modal-card" role="dialog" aria-modal="true" aria-label="Quick Add Expense">
+                <div class="modal-card" role="dialog" aria-modal="true" aria-label="Add expense">
                     <div class="modal-header">
                         <div>
-                            <h3>Quick Add Expense</h3>
-                            <p class="muted">Fast add in a mobile bottom sheet.</p>
+                            <h3>Add expense</h3>
                         </div>
                         <button class="modal-close" type="button" data-modal-close aria-label="Close">&times;</button>
                     </div>
                     <form method="post" action="<?= e(url('pages/add.php')); ?>">
                         <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
+                        <input type="hidden" name="payment_status" value="paid">
+                        <input type="hidden" name="return_to" value="<?= e(currentRoute()); ?>">
                         <div class="form-grid">
                             <div class="field full">
-                                <label for="quickAddTitle">Title</label>
-                                <input id="quickAddTitle" type="text" name="title" required>
+                                <label for="quickAddTitle">What did you pay for?</label>
+                                <input id="quickAddTitle" type="text" name="title" placeholder="Groceries" required>
                             </div>
                             <div class="field">
                                 <label for="quickAddAmount">Amount</label>
@@ -240,28 +232,15 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                             <div class="field full">
                                 <label for="quickAddCategory">Category</label>
                                 <select id="quickAddCategory" name="category_id" required>
-                                    <option value="">Select category</option>
+                                    <option value="">Choose a category</option>
                                     <?php foreach ($quickAddCategories as $category): ?>
                                         <option value="<?= e((string) $category['id']); ?>"><?= e($category['name']); ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
-                            <div class="field full">
-                                <label>Payment Status</label>
-                                <div class="radio-group">
-                                    <label class="radio-pill">
-                                        <input type="radio" name="payment_status" value="paid">
-                                        <span>Paid</span>
-                                    </label>
-                                    <label class="radio-pill">
-                                        <input type="radio" name="payment_status" value="pending" checked>
-                                        <span>Pending</span>
-                                    </label>
-                                </div>
-                            </div>
                         </div>
                         <div class="actions" style="margin-top: 0.85rem;">
-                            <button class="button-lg" type="submit">Save Expense</button>
+                            <button class="button-lg" type="submit" data-loading-button data-loading-text="Saving...">Save</button>
                         </div>
                     </form>
                 </div>

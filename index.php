@@ -11,6 +11,8 @@ $monthlyIncome = (float) ($incomeSummary['monthly_income'] ?? 0);
 $monthlyExpenses = (float) ($summary['monthly_total'] ?? 0);
 $budgetProgress = $monthlyIncome > 0 ? min(100, ($monthlyExpenses / $monthlyIncome) * 100) : 0;
 $isNegativeBalance = (float) $summary['total_balance'] < 0;
+$upcomingBills = listBillsForUser(currentUserId(), 'upcoming', 3);
+$billsSummary = billsSummaryForUser(currentUserId());
 
 $pageTitle = 'Dashboard';
 $pageSubtitle = 'Here is how your month looks.';
@@ -21,8 +23,6 @@ require_once __DIR__ . '/includes/header.php';
 $leftToSpend = $monthlyIncome - $monthlyExpenses;
 $budgetTone = $budgetProgress >= 90 ? 'is-danger' : ($budgetProgress >= 70 ? 'is-warning' : 'is-good');
 $recentTransactions = array_slice($summary['recent_transactions'], 0, 5);
-$upcomingBills = listBillsForUser(currentUserId(), 'upcoming', 3);
-$billsSummary = billsSummaryForUser(currentUserId());
 ?>
 <section class="dash-hero">
     <div class="dash-hero-main">
@@ -31,7 +31,7 @@ $billsSummary = billsSummaryForUser(currentUserId());
         <p class="dash-hero-note"><?= $isNegativeBalance ? 'Your paid expenses are higher than your income.' : 'Income minus paid expenses.'; ?></p>
     </div>
     <div class="dash-hero-actions">
-        <a class="dash-hero-button is-primary" href="<?= e(url('pages/expenses.php#expense-form')); ?>">
+        <a class="dash-hero-button is-primary" href="<?= e(url('?add=1')); ?>" data-open-quick-add-modal>
             <span aria-hidden="true">+</span> Add expense
         </a>
         <a class="dash-hero-button" href="<?= e(url('pages/income.php#income-form')); ?>">
@@ -55,14 +55,14 @@ $billsSummary = billsSummaryForUser(currentUserId());
             <p class="stat-tile-value"><?= e(formatCurrency($monthlyExpenses)); ?></p>
         </div>
     </section>
-    <section class="card stat-tile">
-        <span class="stat-tile-icon is-pending" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v4.2l2.6 1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+    <a class="card stat-tile stat-tile-link" href="<?= e(url('pages/bills.php')); ?>">
+        <span class="stat-tile-icon is-pending" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="5.5" width="16" height="14" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M8 3.5v4M16 3.5v4M4 10h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
         <div>
-            <p class="stat-tile-label">Not paid yet</p>
-            <p class="stat-tile-value"><?= e(formatCurrency($summary['upcoming_deductions_total'])); ?></p>
-            <p class="stat-tile-note"><?= e((string) $summary['upcoming_deductions_count']); ?> item<?= (int) $summary['upcoming_deductions_count'] === 1 ? '' : 's'; ?></p>
+            <p class="stat-tile-label">Bills due soon</p>
+            <p class="stat-tile-value"><?= e(formatCurrency($billsSummary['month_total'] + $billsSummary['overdue_total'])); ?></p>
+            <p class="stat-tile-note"><?= $billsSummary['overdue_count'] > 0 ? e($billsSummary['overdue_count'] . ' overdue') : 'Next 30 days'; ?></p>
         </div>
-    </section>
+    </a>
 </div>
 
 <div class="dash-grid">
@@ -145,7 +145,7 @@ $billsSummary = billsSummaryForUser(currentUserId());
         <?php else: ?>
             <div class="empty-state">
                 <p>No expenses yet.</p>
-                <a class="button button-sm" href="<?= e(url('pages/expenses.php#expense-form')); ?>">Add your first expense</a>
+                <a class="button button-sm" href="<?= e(url('?add=1')); ?>" data-open-quick-add-modal>Add your first expense</a>
             </div>
         <?php endif; ?>
     </section>

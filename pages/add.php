@@ -9,75 +9,26 @@ $userId = currentUserId();
 $categories = getUserCategories($userId);
 $errors = [];
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    verifyCsrf();
-
-    $result = saveExpenseForUser($userId, $_POST, 0);
-    if ($result['success']) {
-        setFlash('success', 'Expense added successfully.');
-        redirect('pages/expenses.php');
-    }
-
-    $errors = $result['errors'] ?? ['Unable to save expense.'];
+// The old Add page is gone: expenses are added from the "Add expense" sheet on any page.
+// This file only takes that sheet's form and sends the user back where they were.
+$returnTo = (string) ($_POST['return_to'] ?? '');
+if (!preg_match('#^(|index\.php|pages/[a-z-]+\.php)$#', $returnTo)) {
+    $returnTo = 'pages/expenses.php';
 }
 
-$pageTitle = 'Add Expense';
-$pageSubtitle = 'Quickly record a new expense';
-require_once __DIR__ . '/../includes/header.php';
-?>
-<?php if ($errors): ?>
-    <div class="alert alert-error"><?= e(implode(' ', $errors)); ?></div>
-<?php endif; ?>
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    redirect('?add=1');
+}
 
-<section class="card expense-form-card section-gap">
-    <div class="card-header-block">
-        <h2>New Expense</h2>
-        <p class="muted">Fast entry screen optimized for mobile.</p>
-    </div>
-    <form method="post">
-        <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
-        <input type="hidden" name="action" value="save">
-        <div class="form-grid">
-            <div class="field full">
-                <label for="title">Title</label>
-                <input id="title" type="text" name="title" required>
-            </div>
-            <div class="field">
-                <label for="amount">Amount</label>
-                <input id="amount" type="number" step="0.01" min="0.01" name="amount" required>
-            </div>
-            <div class="field">
-                <label for="expense_date">Date</label>
-                <input id="expense_date" type="date" name="expense_date" value="<?= e(date('Y-m-d')); ?>" required>
-            </div>
-            <div class="field full">
-                <label for="category_id">Category</label>
-                <select id="category_id" name="category_id" required>
-                    <option value="">Select a category</option>
-                    <?php foreach ($categories as $category): ?>
-                        <option value="<?= e((string) $category['id']); ?>">
-                            <?= e($category['name']); ?><?= (int) $category['is_default'] === 1 ? ' (Default)' : ''; ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div class="field full">
-                <label>Payment Status</label>
-                <div class="radio-group">
-                    <label class="radio-pill">
-                        <input type="radio" name="payment_status" value="paid">
-                        <span>Paid</span>
-                    </label>
-                    <label class="radio-pill">
-                        <input type="radio" name="payment_status" value="pending" checked>
-                        <span>Pending</span>
-                    </label>
-                </div>
-            </div>
-        </div>
-        <div class="actions" style="margin-top: 1rem;">
-            <button class="button-lg" type="submit">Save Expense</button>
-        </div>
-    </form>
-</section>
-<?php require_once __DIR__ . '/../includes/footer.php'; ?>
+verifyCsrf();
+$input = $_POST;
+$input['payment_status'] = in_array($input['payment_status'] ?? '', ['paid', 'pending'], true) ? $input['payment_status'] : 'paid';
+$result = saveExpenseForUser($userId, $input, 0);
+
+if ($result['success']) {
+    setFlash('success', 'Expense added.');
+} else {
+    setFlash('error', implode(' ', $result['errors'] ?? ['The expense could not be saved. Please try again.']));
+}
+
+redirect($returnTo);

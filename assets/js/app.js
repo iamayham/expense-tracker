@@ -2235,7 +2235,7 @@ document.addEventListener('DOMContentLoaded', function () {
             name.textContent = item.title;
             const price = document.createElement('strong');
             const mainCurrency = currencySelect ? (currencySelect.dataset.mainCurrency || '') : '';
-            price.textContent = Number(item.amount).toLocaleString(undefined, { maximumFractionDigits: 2 })
+            price.textContent = Number(item.amount).toLocaleString(undefined, { minimumFractionDigits: Number(item.amount) % 1 ? 2 : 0, maximumFractionDigits: 2 })
                 + (item.currency && item.currency !== mainCurrency ? ' ' + item.currency : '');
             chip.appendChild(name);
             chip.appendChild(price);

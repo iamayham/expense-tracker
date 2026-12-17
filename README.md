@@ -1,43 +1,78 @@
-# Expense Tracker
+<p align="center">
+  <img src="assets/icons/app-icon-192.png" width="88" alt="Expense Tracker icon">
+</p>
 
-A web-based personal finance tracker built with PHP, MySQL, PDO, and vanilla JavaScript.
+<h1 align="center">Expense Tracker</h1>
 
-## Live Demo
-- Main demo: [https://trackexpenses.org/](https://trackexpenses.org/)
+<p align="center">
+  A simple app for your money: expenses, income, bills and reminders, in English and Arabic, on phone and desktop.
+</p>
+
+<p align="center">
+  <a href="https://expenses.ayhamdev.com"><b>Live app</b></a> &nbsp;·&nbsp;
+  <a href="https://expenses.ayhamdev.com/auth/login.php">Try the demo (no sign-up)</a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/desktop-dashboard-light.jpg" width="49%" alt="Dashboard, light mode">
+  <img src="docs/screenshots/desktop-dashboard-dark.jpg" width="49%" alt="Dashboard, dark mode">
+</p>
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/phone-dashboard-light.jpg" width="200" alt="Phone dashboard"><br><sub>Home</sub></td>
+    <td align="center"><img src="docs/screenshots/phone-dashboard-dark.jpg" width="200" alt="Phone dashboard, dark"><br><sub>Dark mode</sub></td>
+    <td align="center"><img src="docs/screenshots/phone-bills.jpg" width="200" alt="Bills on phone"><br><sub>Bills and due dates</sub></td>
+    <td align="center"><img src="docs/screenshots/phone-dashboard-arabic.jpg" width="200" alt="Arabic interface"><br><sub>Arabic (right to left)</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/desktop-analytics.jpg" width="49%" alt="Analytics">
+  <img src="docs/screenshots/desktop-bills.jpg" width="49%" alt="Bills on desktop">
+</p>
+
+The screenshots use the built-in demo account and its sample data.
 
 ## Features
-- User registration, login, logout, and forgot-password flow
-- Secure password hashing, session handling, and CSRF protection
-- Dashboard with balance, monthly expense summary, charts, and recent transactions
-- Expense management with add, edit, delete, category filters, date filters, and paid / not paid status
-- Income management with add, edit, delete, and date filtering
-- Default and custom categories
-- User settings for profile, password, theme, and preferred currency
-- Currency-aware formatting across the app
 
-## Planned Features
-- Notification preferences and delivery flow
+- **Dashboard:** total balance, this month's income and spending, monthly budget and upcoming bills at a glance.
+- **Expenses and income:** add, edit and delete entries, filter by category and date, mark expenses paid or not paid.
+- **Bills with due dates:** monthly repeating bills, overdue and due-soon states, one tap to mark paid.
+- **Reminders:** in-app and push notifications 3 days before a bill is due and on the day, plus a monthly summary. A GitHub Actions schedule triggers them twice a day.
+- **Receipts:** attach a photo of a receipt to any expense.
+- **Multiple currencies:** each entry keeps its own currency and is converted with live exchange rates.
+- **Analytics:** spending by category and income vs spending for the last six months.
+- **Export:** monthly report as Excel (.xlsx) or a printable PDF.
+- **English and Arabic:** full right-to-left layout for Arabic.
+- **Light and dark mode:** follows the phone's setting by default, or pick one in Settings.
+- **Installable app (PWA):** add it to the home screen, with an opening splash and an offline page.
+- **Demo account:** try everything with sample data, no sign-up. Demo accounts are removed after a day.
+- **Accounts:** register, login, remember me and password reset by email code.
 
-## How the System Works
-1. **Authentication & session flow**
-   - Users register or log in through server-rendered auth pages.
-   - Passwords are hashed with `password_hash()` and verified with `password_verify()`.
-   - Forgot password uses Brevo email OTP (send OTP → verify OTP → reset password).
-2. **Data layer**
-   - PHP uses PDO prepared statements for all database operations.
-   - Data is stored in MySQL tables for users, expenses, income, categories, remember tokens, and reset OTPs.
-3. **Business logic**
-   - Shared helper functions in `includes/functions.php` handle validation, balance sync, auth/session helpers, and common CRUD behavior.
-4. **UI flow**
-   - Pages are server-rendered PHP templates with a shared layout.
-   - Vanilla JavaScript adds interactive behavior (forms, toggles, charts, theme interactions).
+## Tech stack
 
-## Design Benefits
-- **Simple architecture:** no heavy framework, easy to read and maintain for small-to-medium projects.
-- **Fast setup:** works quickly with XAMPP or Docker and minimal dependencies.
-- **Consistent UX:** shared layout/components and reusable form patterns across pages.
-- **Security-first defaults:** CSRF protection, escaped output, hashed passwords, and prepared statements.
-- **Extendable structure:** clear separation between pages, API endpoints, and shared helpers makes feature additions straightforward.
+| Part | Used |
+| --- | --- |
+| Backend | PHP 8.2, PDO with prepared statements |
+| Database | MySQL / MariaDB (schema updates run automatically on connect) |
+| Frontend | Server-rendered PHP templates, vanilla JavaScript, CSS |
+| Charts | Chart.js |
+| Notifications | Web Push (VAPID, implemented in PHP), service worker |
+| Email | Brevo API for password reset codes |
+| Exchange rates | open.er-api.com |
+| Hosting | Docker on Render, MySQL on Railway |
+| Scheduling | GitHub Actions (`.github/workflows/reminders.yml`) |
+
+## How it works
+
+1. **Accounts and sessions:** passwords are hashed with `password_hash()`, the session ID is regenerated at login, and every form that changes data checks a CSRF token.
+2. **Data:** all queries go through PDO prepared statements. `config/db.php` adds any missing tables and columns, so older databases update themselves.
+3. **Shared logic:** `includes/functions.php` holds validation, balance, auth and CRUD helpers; `includes/notifications.php` handles reminders and Web Push.
+4. **Pages and API:** pages live in `pages/` and `auth/`, JSON endpoints in `api/`.
+5. **Reminders:** `api/cron.php` sends due-bill reminders and the monthly summary when the scheduled workflow calls it.
 
 ## Requirements
 - XAMPP with Apache and MySQL running, or Docker
@@ -82,7 +117,7 @@ To send password-reset OTP codes via Brevo, set:
 
 ```env
 BREVO_API_KEY=your_brevo_api_key
-BREVO_SENDER_EMAIL=noreply@trackexpenses.org
+BREVO_SENDER_EMAIL=noreply@example.com
 BREVO_SENDER_NAME=Expense Tracker
 ```
 
@@ -103,10 +138,16 @@ docker run -p 8080:80 expense-tracker
 
 You still need a reachable MySQL database and correct DB environment variables.
 
+### Push notifications (optional)
+
+Set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` to send push notifications, and `APP_URL` to the site's address. Keep these in your server's environment, never in the repository.
+
 ## Demo Account
 Use this account for local testing after importing the sample database:
 - Email: `demo@example.com`
 - Password: `password`
+
+On the live site, the **Try the demo** button on the login page creates a private sample account instead.
 
 ## Security Notes
 - All database queries use prepared statements through PDO

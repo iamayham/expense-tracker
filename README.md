@@ -63,7 +63,7 @@ The screenshots use the built-in demo account and its sample data.
 | Notifications | Web Push (VAPID, implemented in PHP), service worker |
 | Email | Brevo API for password reset codes |
 | Exchange rates | open.er-api.com |
-| Hosting | Docker on Render, MySQL on Railway |
+| Hosting | Hostinger (PHP and MySQL), with a Dockerfile kept for container hosts |
 | Scheduling | GitHub Actions (`.github/workflows/reminders.yml`) |
 
 ## How it works

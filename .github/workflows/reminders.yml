@@ -18,7 +18,7 @@ jobs:
     steps:
       - name: Run reminders
         run: |
-          # The free server may be asleep, so allow time for it to wake up.
+          # Allow a little extra time and a few retries in case of a brief network hiccup.
           curl --fail --silent --show-error --max-time 120 \
             --retry 3 --retry-delay 20 --retry-all-errors \
             "https://expenses.ayhamdev.com/api/cron.php"

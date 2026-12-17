@@ -91,7 +91,7 @@ if (!function_exists('connectWithRetry')) {
 // per click. Now each group runs once per server start; a small marker file
 // remembers it. Bump SCHEMA_VERSION when a migration is added.
 if (!defined('SCHEMA_VERSION')) {
-    define('SCHEMA_VERSION', '2026-12-17b');
+    define('SCHEMA_VERSION', '2026-12-17c');
 }
 
 if (!function_exists('schemaChecked')) {

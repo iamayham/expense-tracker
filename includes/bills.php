@@ -41,6 +41,10 @@ function ensureBillsTable(): void
                 KEY idx_bills_status_due (status, due_date)
             ) ENGINE=InnoDB"
         );
+        $autoColumn = db()->query("SHOW COLUMNS FROM bills LIKE 'auto_add'");
+        if ($autoColumn !== false && $autoColumn->fetch() === false) {
+            db()->exec('ALTER TABLE bills ADD COLUMN auto_add TINYINT(1) NOT NULL DEFAULT 0 AFTER repeat_monthly');
+        }
         $done = true;
         markSchemaChecked('bills');
     } catch (PDOException $exception) {
@@ -151,6 +155,7 @@ function validateBillInput(int $userId, array $input): array
     $dueDate = (string) ($input['due_date'] ?? '');
     $categoryId = (int) ($input['category_id'] ?? 0);
     $repeat = !empty($input['repeat_monthly']) ? 1 : 0;
+    $autoAdd = !empty($input['auto_add']) ? 1 : 0;
     $errors = [];
 
     if ($title === '' || mb_strlen($title) > 120) {
@@ -179,6 +184,7 @@ function validateBillInput(int $userId, array $input): array
             'due_date' => $dueDate,
             'category_id' => $categoryId > 0 ? $categoryId : null,
             'repeat_monthly' => $repeat,
+            'auto_add' => $autoAdd,
         ],
     ];
 }
@@ -201,6 +207,7 @@ function saveBillForUser(int $userId, array $input, int $billId = 0): array
         'due_date' => $data['due_date'],
         'due_day' => (int) substr($data['due_date'], 8, 2),
         'repeat_monthly' => $data['repeat_monthly'],
+        'auto_add' => $data['auto_add'],
     ];
 
     if ($billId > 0) {
@@ -210,7 +217,7 @@ function saveBillForUser(int $userId, array $input, int $billId = 0): array
 
         $statement = db()->prepare(
             'UPDATE bills SET category_id = :category_id, title = :title, amount = :amount, due_date = :due_date,
-                 due_day = :due_day, repeat_monthly = :repeat_monthly
+                 due_day = :due_day, repeat_monthly = :repeat_monthly, auto_add = :auto_add
              WHERE id = :id AND user_id = :user_id'
         );
         $statement->execute($params + ['id' => $billId]);
@@ -219,8 +226,8 @@ function saveBillForUser(int $userId, array $input, int $billId = 0): array
     }
 
     $statement = db()->prepare(
-        'INSERT INTO bills (user_id, category_id, title, amount, due_date, due_day, repeat_monthly)
-         VALUES (:user_id, :category_id, :title, :amount, :due_date, :due_day, :repeat_monthly)'
+        'INSERT INTO bills (user_id, category_id, title, amount, due_date, due_day, repeat_monthly, auto_add)
+         VALUES (:user_id, :category_id, :title, :amount, :due_date, :due_day, :repeat_monthly, :auto_add)'
     );
     $statement->execute($params);
 
@@ -259,7 +266,7 @@ function billExpenseCategoryId(int $userId, ?int $categoryId): int
 }
 
 /** Record the payment as an expense dated today; a repeating bill moves to next month. */
-function markBillPaidForUser(int $userId, int $billId): array
+function markBillPaidForUser(int $userId, int $billId, ?string $expenseDate = null): array
 {
     $bill = getBillForUser($userId, $billId);
 
@@ -272,7 +279,7 @@ function markBillPaidForUser(int $userId, int $billId): array
         'title' => (string) $bill['title'],
         'amount' => (string) $bill['amount'],
         'category_id' => $categoryId,
-        'expense_date' => date('Y-m-d'),
+        'expense_date' => $expenseDate ?? date('Y-m-d'),
         'payment_status' => 'paid',
     ]);
 
@@ -294,6 +301,63 @@ function markBillPaidForUser(int $userId, int $billId): array
     return ['success' => true, 'message' => t('Paid and added to your expenses.')];
 }
 
+
+/**
+ * Fixed monthly costs (rent, subscriptions) marked "add automatically" are
+ * recorded as paid expenses on their due date, then move to next month.
+ * Runs for the signed-in user once a day per session, and for everyone in
+ * the hourly job.
+ */
+function runAutoBills(?int $userId = null): int
+{
+    try {
+        ensureBillsTable();
+        $sql = 'SELECT id, user_id FROM bills
+                WHERE status = "upcoming" AND auto_add = 1 AND due_date <= CURDATE()'
+            . ($userId !== null ? ' AND user_id = :user_id' : '')
+            . ' ORDER BY due_date ASC LIMIT 200';
+        $statement = db()->prepare($sql);
+        $statement->execute($userId !== null ? ['user_id' => $userId] : []);
+        $added = 0;
+
+        foreach ($statement->fetchAll() as $row) {
+            // One request at a time per bill, so a due date is never added twice.
+            $lockName = 'et-auto-bill-' . (int) $row['id'];
+            $lock = db()->prepare('SELECT GET_LOCK(:name, 0)');
+            $lock->execute(['name' => $lockName]);
+            if ((int) $lock->fetchColumn() !== 1) {
+                continue;
+            }
+
+            try {
+                // Catch up on missed months, at most a year back.
+                for ($i = 0; $i < 12; $i++) {
+                    $bill = getBillForUser((int) $row['user_id'], (int) $row['id']);
+                    if (!$bill || $bill['status'] !== 'upcoming' || (int) ($bill['auto_add'] ?? 0) !== 1 || (string) $bill['due_date'] > date('Y-m-d')) {
+                        break;
+                    }
+                    $result = markBillPaidForUser((int) $row['user_id'], (int) $row['id'], (string) $bill['due_date']);
+                    if (empty($result['success'])) {
+                        break;
+                    }
+                    $added++;
+                    if ((int) $bill['repeat_monthly'] !== 1) {
+                        break;
+                    }
+                }
+            } finally {
+                db()->prepare('SELECT RELEASE_LOCK(:name)')->execute(['name' => $lockName]);
+            }
+        }
+
+        return $added;
+    } catch (Throwable $exception) {
+        error_log('Automatic bills failed: ' . $exception->getMessage());
+
+        return 0;
+    }
+}
+
 /** Hourly: remind about bills due within 3 days and on the due date. Each reminder is sent once. */
 function runBillReminders(): void
 {
@@ -313,6 +377,8 @@ function runBillReminders(): void
         if ($statement->rowCount() === 0) {
             return;
         }
+
+        runAutoBills();
 
         $bills = db()->query(
             'SELECT b.id, b.user_id, b.title, b.amount, b.due_date

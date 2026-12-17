@@ -2581,14 +2581,14 @@ body[class] .button {
     transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
 
-body[class] button:not(.secondary):not(.danger):not(.password-toggle):not(.modal-close):not(.icon-button):not(.menu-toggle):not(.mobile-tab):not(.sidebar-overlay):not(.choice-button):not(.settings-choice):not(.text-button),
+body[class] button:not(.secondary):not(.danger):not(.password-toggle):not(.modal-close):not(.icon-button):not(.menu-toggle):not(.mobile-tab):not(.sidebar-overlay):not(.choice-button):not(.settings-choice):not(.text-button):not(.receipt-clear):not(.quick-chip):not(.receipt-read),
 body[class] .button:not(.secondary):not(.danger) {
     background: var(--ui-accent);
     border-color: var(--ui-accent);
     color: #ffffff;
 }
 
-body[class] button:not(.secondary):not(.danger):not(.password-toggle):not(.modal-close):not(.icon-button):not(.menu-toggle):not(.mobile-tab):not(.sidebar-overlay):not(.choice-button):not(.settings-choice):not(.text-button):hover,
+body[class] button:not(.secondary):not(.danger):not(.password-toggle):not(.modal-close):not(.icon-button):not(.menu-toggle):not(.mobile-tab):not(.sidebar-overlay):not(.choice-button):not(.settings-choice):not(.text-button):not(.receipt-clear):not(.quick-chip):not(.receipt-read):hover,
 body[class] .button:not(.secondary):not(.danger):hover {
     background: #047857;
     text-decoration: none;
@@ -4181,14 +4181,14 @@ body[class] a.dash-hero-button.is-primary {
 }
 
 /* actions */
-body[class] button:not(.secondary):not(.danger):not(.password-toggle):not(.modal-close):not(.icon-button):not(.menu-toggle):not(.mobile-tab):not(.sidebar-overlay):not(.choice-button):not(.settings-choice):not(.text-button):not(.receipt-clear),
+body[class] button:not(.secondary):not(.danger):not(.password-toggle):not(.modal-close):not(.icon-button):not(.menu-toggle):not(.mobile-tab):not(.sidebar-overlay):not(.choice-button):not(.settings-choice):not(.text-button):not(.receipt-clear):not(.quick-chip):not(.receipt-read),
 body[class] .button:not(.secondary):not(.danger):not(.dash-hero-button) {
     background: linear-gradient(135deg, #10b981 0%, #059669 100%);
     border-color: #059669;
     box-shadow: 0 4px 12px rgba(5, 150, 105, 0.22);
 }
 
-body[class] button:not(.secondary):not(.danger):not(.password-toggle):not(.modal-close):not(.icon-button):not(.menu-toggle):not(.mobile-tab):not(.sidebar-overlay):not(.choice-button):not(.settings-choice):not(.text-button):not(.receipt-clear):hover,
+body[class] button:not(.secondary):not(.danger):not(.password-toggle):not(.modal-close):not(.icon-button):not(.menu-toggle):not(.mobile-tab):not(.sidebar-overlay):not(.choice-button):not(.settings-choice):not(.text-button):not(.receipt-clear):not(.quick-chip):not(.receipt-read):hover,
 body[class] .button:not(.secondary):not(.danger):not(.dash-hero-button):hover {
     background: linear-gradient(135deg, #059669 0%, #047857 100%);
 }
@@ -4298,3 +4298,105 @@ body.theme-dark .otp-resend-button {
 }
 .biometric-devices li span { display: grid; gap: 2px; }
 .button.small { padding: 6px 12px; font-size: 0.85rem; min-height: 0; }
+
+/* Quick add: one line, one-tap repeats, reading the receipt */
+.quick-line {
+    display: grid;
+    gap: 0.35rem;
+    margin-bottom: 0.85rem;
+}
+
+.quick-line input {
+    font-size: 1.15rem;
+    padding: 0.85rem 1rem;
+    border-radius: 14px;
+    border: 1.5px solid var(--ui-accent);
+    background: var(--ui-accent-soft);
+    color: var(--ui-text);
+}
+
+.quick-line input:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+}
+
+.quick-chips {
+    display: grid;
+    gap: 0.4rem;
+    margin-bottom: 0.85rem;
+}
+
+.quick-chips-title {
+    font-size: 0.82rem;
+}
+
+.quick-chips-list {
+    display: flex;
+    gap: 0.45rem;
+    overflow-x: auto;
+    padding-bottom: 0.2rem;
+    scrollbar-width: none;
+}
+
+.quick-chips-list::-webkit-scrollbar {
+    display: none;
+}
+
+.quick-chip {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.8rem;
+    border-radius: 999px;
+    border: 1px solid var(--ui-border);
+    background: var(--ui-surface-2);
+    color: var(--ui-text);
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.quick-chip strong {
+    color: var(--ui-accent-strong);
+    font-weight: 600;
+}
+
+.quick-chip:hover {
+    border-color: var(--ui-accent);
+}
+
+.quick-chip.is-loading {
+    opacity: 0.6;
+}
+
+.receipt-read {
+    margin-top: 0.5rem;
+    width: 100%;
+    padding: 0.6rem 0.9rem;
+    border-radius: 12px;
+    border: 1px solid var(--ui-accent);
+    background: transparent;
+    color: var(--ui-accent-strong);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.receipt-read:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.receipt-read-status {
+    display: block;
+    margin-top: 0.35rem;
+}
+
+.quick-chips[hidden],
+.receipt-read[hidden],
+.receipt-read-status[hidden],
+.receipt-clear[hidden] {
+    display: none;
+}

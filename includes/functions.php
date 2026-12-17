@@ -332,6 +332,11 @@ function requireLogin(): void
 
     runScheduledNotifications();
     runBillReminders();
+
+    if (($_SESSION['auto_bills_day'] ?? '') !== date('Y-m-d')) {
+        $_SESSION['auto_bills_day'] = date('Y-m-d');
+        runAutoBills(currentUserId());
+    }
 }
 
 function redirect(string $path): void

@@ -143,6 +143,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 event.preventDefault();
             }
             openModal(quickAddModal);
+            quickAddModal.dispatchEvent(new CustomEvent('quickadd:open'));
             const firstInput = quickAddModal.querySelector('input[type="text"], input:not([type="hidden"]), select, textarea');
             if (firstInput) {
                 window.setTimeout(function () {
@@ -2051,4 +2052,333 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         });
     });
+});
+
+
+/* ---------- Quick add: one line ("coffee 15"), one-tap repeats, amount from a receipt photo ---------- */
+document.addEventListener('DOMContentLoaded', function () {
+    const modal = document.getElementById('quickAddModal');
+    const form = modal ? modal.querySelector('[data-quick-add-form]') : null;
+
+    if (!form) {
+        return;
+    }
+
+    const line = form.querySelector('[data-quick-line]');
+    const titleInput = form.querySelector('#quickAddTitle');
+    const amountInput = form.querySelector('#quickAddAmount');
+    const dateInput = form.querySelector('#quickAddDate');
+    const categorySelect = form.querySelector('#quickAddCategory');
+    const currencySelect = form.querySelector('#quickAddCurrency');
+    const chipsBox = form.querySelector('[data-quick-chips]');
+    const chipsList = form.querySelector('[data-quick-chips-list]');
+    let history = {};
+    let loaded = false;
+
+    // Words that point to a default category, in English and Arabic.
+    const KEYWORDS = {
+        food: ['food', 'lunch', 'dinner', 'breakfast', 'coffee', 'cafe', 'café', 'restaurant', 'grocery', 'groceries', 'pizza', 'burger', 'snack', 'tea', 'meal', 'shawarma', 'juice', 'bakery', 'supermarket',
+            'قهوة', 'قهوه', 'كوفي', 'كافيه', 'غداء', 'غدا', 'عشاء', 'عشا', 'فطور', 'مطعم', 'اكل', 'أكل', 'بقالة', 'بقاله', 'سوبرماركت', 'شاي', 'وجبة', 'مقاضي', 'شاورما', 'عصير', 'مخبز', 'حلويات'],
+        transport: ['uber', 'taxi', 'careem', 'grab', 'fuel', 'gas', 'petrol', 'bus', 'train', 'metro', 'parking', 'toll', 'jeep', 'jeepney', 'tricycle', 'flight',
+            'بنزين', 'وقود', 'تاكسي', 'اوبر', 'أوبر', 'كريم', 'مواصلات', 'باص', 'موقف', 'مترو', 'قطار', 'طيران'],
+        bills: ['rent', 'electricity', 'electric', 'water', 'internet', 'phone', 'wifi', 'mobile', 'load', 'subscription', 'insurance',
+            'ايجار', 'إيجار', 'كهرباء', 'ماء', 'مويه', 'انترنت', 'إنترنت', 'نت', 'جوال', 'فاتورة', 'فاتوره', 'اشتراك', 'شحن', 'تأمين'],
+        shopping: ['clothes', 'shirt', 'shoes', 'amazon', 'noon', 'shopee', 'lazada', 'mall', 'shopping', 'gift',
+            'ملابس', 'قميص', 'جزمة', 'حذاء', 'تسوق', 'امازون', 'أمازون', 'نون', 'هدية', 'مول'],
+        health: ['pharmacy', 'doctor', 'medicine', 'hospital', 'clinic', 'gym', 'dentist', 'vitamins',
+            'صيدلية', 'صيدليه', 'دكتور', 'دواء', 'علاج', 'مستشفى', 'عيادة', 'نادي', 'جيم', 'اسنان', 'أسنان'],
+        entertainment: ['movie', 'cinema', 'game', 'games', 'netflix', 'spotify', 'concert', 'playstation',
+            'سينما', 'فلم', 'فيلم', 'لعبة', 'العاب', 'ألعاب', 'نتفلكس', 'سبوتيفاي', 'طلعة'],
+        education: ['course', 'book', 'books', 'school', 'university', 'tuition', 'class', 'udemy',
+            'كورس', 'كتاب', 'كتب', 'دورة', 'جامعة', 'مدرسة', 'رسوم', 'دراسة'],
+    };
+    const CURRENCY_WORDS = {
+        sar: 'SAR', 'ريال': 'SAR', 'ر.س': 'SAR', usd: 'USD', '$': 'USD', 'دولار': 'USD', php: 'PHP', peso: 'PHP', pesos: 'PHP', '₱': 'PHP', 'بيزو': 'PHP',
+        eur: 'EUR', '€': 'EUR', 'يورو': 'EUR', gbp: 'GBP', '£': 'GBP', 'جنيه': 'GBP',
+    };
+
+    const normalizeDigits = function (text) {
+        return String(text)
+            .replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+            .replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+            .replace(/٫/g, '.')
+            .replace(/٬/g, ',');
+    };
+
+    const parseLine = function (raw) {
+        let text = normalizeDigits(raw).trim();
+        let currency = '';
+        // Amount: the last number in the line ("coffee 15", "15 coffee", "uber 120.50").
+        const numbers = text.match(/\d[\d,]*(?:\.\d{1,2})?/g);
+        let amount = '';
+        if (numbers && numbers.length) {
+            const last = numbers[numbers.length - 1];
+            amount = last.replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.');
+            const index = text.lastIndexOf(last);
+            text = (text.slice(0, index) + ' ' + text.slice(index + last.length));
+        }
+        const words = text.split(/\s+/).filter(function (word) {
+            const key = word.toLowerCase();
+            if (Object.prototype.hasOwnProperty.call(CURRENCY_WORDS, key)) {
+                currency = CURRENCY_WORDS[key];
+                return false;
+            }
+            return word !== '' && word !== '-' && word !== ':';
+        });
+        return { title: words.join(' ').trim(), amount: amount, currency: currency };
+    };
+
+    const optionByName = function (name) {
+        if (!categorySelect) {
+            return null;
+        }
+        return Array.prototype.find.call(categorySelect.options, function (option) {
+            return option.value !== '' && ((option.dataset.name || '') === name || option.textContent.trim().toLowerCase() === name);
+        }) || null;
+    };
+
+    const guessCategory = function (title) {
+        const lower = title.toLowerCase();
+        if (Object.prototype.hasOwnProperty.call(history, lower)) {
+            return String(history[lower]);
+        }
+        const words = lower.split(/\s+/);
+        // A category of the user's own with the same name as a word ("coffee").
+        for (let i = 0; i < words.length; i++) {
+            const own = optionByName(words[i]);
+            if (own) {
+                return own.value;
+            }
+        }
+        const keys = Object.keys(KEYWORDS);
+        for (let k = 0; k < keys.length; k++) {
+            const list = KEYWORDS[keys[k]];
+            for (let i = 0; i < words.length; i++) {
+                const word = words[i].replace(/^ال/, '');
+                if (list.indexOf(words[i]) !== -1 || list.indexOf(word) !== -1) {
+                    const option = optionByName(keys[k]);
+                    if (option) {
+                        return option.value;
+                    }
+                }
+            }
+        }
+        // Same title typed before with different wording ("coffee" vs "coffee beans").
+        const past = Object.keys(history).find(function (key) { return key.indexOf(lower) === 0 || lower.indexOf(key) === 0; });
+        return past ? String(history[past]) : '';
+    };
+
+    // What the fields held before the line changed them, so a guess can be taken back.
+    let baseCategory = null;
+    let baseCurrency = null;
+
+    const applyLine = function () {
+        if (baseCategory === null) {
+            baseCategory = categorySelect ? categorySelect.value : '';
+            baseCurrency = currencySelect ? currencySelect.value : '';
+        }
+        const parsed = parseLine(line.value);
+        titleInput.value = parsed.title ? parsed.title.charAt(0).toUpperCase() + parsed.title.slice(1) : '';
+        amountInput.value = parsed.amount;
+        if (categorySelect) {
+            categorySelect.value = (parsed.title && guessCategory(parsed.title)) || baseCategory;
+        }
+        if (currencySelect) {
+            const wanted = parsed.currency && currencySelect.querySelector('option[value="' + parsed.currency + '"]') ? parsed.currency : baseCurrency;
+            if (currencySelect.value !== wanted) {
+                currencySelect.value = wanted;
+                currencySelect.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        }
+        return parsed;
+    };
+
+    const submit = function () {
+        if (typeof form.requestSubmit === 'function') {
+            form.requestSubmit();
+        } else {
+            form.submit();
+        }
+    };
+
+    if (line) {
+        line.addEventListener('input', applyLine);
+        line.addEventListener('keydown', function (event) {
+            if (event.key !== 'Enter') {
+                return;
+            }
+            event.preventDefault();
+            applyLine();
+            if (titleInput.value && amountInput.value && categorySelect && categorySelect.value) {
+                submit();
+            } else if (categorySelect && !categorySelect.value) {
+                categorySelect.focus();
+            } else if (!amountInput.value) {
+                amountInput.focus();
+            }
+        });
+    }
+
+    const renderChips = function (items) {
+        if (!chipsBox || !chipsList || !items.length) {
+            return;
+        }
+        chipsList.innerHTML = '';
+        items.forEach(function (item) {
+            if (categorySelect && !categorySelect.querySelector('option[value="' + item.category_id + '"]')) {
+                return;
+            }
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'quick-chip';
+            const name = document.createElement('span');
+            name.textContent = item.title;
+            const price = document.createElement('strong');
+            const mainCurrency = currencySelect ? (currencySelect.dataset.mainCurrency || '') : '';
+            price.textContent = Number(item.amount).toLocaleString(undefined, { maximumFractionDigits: 2 })
+                + (item.currency && item.currency !== mainCurrency ? ' ' + item.currency : '');
+            chip.appendChild(name);
+            chip.appendChild(price);
+            chip.addEventListener('click', function () {
+                titleInput.value = item.title;
+                amountInput.value = item.amount;
+                categorySelect.value = String(item.category_id);
+                if (currencySelect && item.currency && currencySelect.querySelector('option[value="' + item.currency + '"]')) {
+                    currencySelect.value = item.currency;
+                }
+                if (dateInput && !dateInput.value) {
+                    dateInput.value = new Date().toISOString().slice(0, 10);
+                }
+                chip.disabled = true;
+                chip.classList.add('is-loading');
+                submit();
+            });
+            chipsList.appendChild(chip);
+        });
+        chipsBox.hidden = chipsList.children.length === 0;
+    };
+
+    modal.addEventListener('quickadd:open', function () {
+        baseCategory = null;
+        if (loaded || !form.dataset.quickApi) {
+            return;
+        }
+        loaded = true;
+        fetch(form.dataset.quickApi, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+            .then(function (response) { return response.ok ? response.json() : null; })
+            .then(function (result) {
+                if (!result || !result.success) {
+                    return;
+                }
+                history = result.data.history || {};
+                renderChips(result.data.frequent || []);
+            })
+            .catch(function () {});
+    });
+
+    /* Receipt photo: read the total on the phone itself (Tesseract, no upload). */
+    const readButton = form.querySelector('[data-receipt-read]');
+    const readStatus = form.querySelector('[data-receipt-read-status]');
+    const fileInput = form.querySelector('[data-receipt-input]');
+    const TESSERACT = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+    let tesseractLoading = null;
+
+    const setStatus = function (text) {
+        if (!readStatus) {
+            return;
+        }
+        readStatus.textContent = text;
+        readStatus.hidden = text === '';
+    };
+
+    const loadTesseract = function () {
+        if (window.Tesseract) {
+            return Promise.resolve(window.Tesseract);
+        }
+        if (!tesseractLoading) {
+            tesseractLoading = new Promise(function (resolve, reject) {
+                const script = document.createElement('script');
+                script.src = TESSERACT;
+                script.async = true;
+                script.onload = function () { resolve(window.Tesseract); };
+                script.onerror = function () { tesseractLoading = null; reject(new Error('load')); };
+                document.head.appendChild(script);
+            });
+        }
+        return tesseractLoading;
+    };
+
+    // Pick the total: a number on a line that says total, else the largest money-like number.
+    const findTotal = function (text) {
+        const lines = normalizeDigits(text).split(/\n+/);
+        const toNumber = function (value) {
+            let v = value.replace(/\s/g, '');
+            if (/,\d{2}$/.test(v) && v.indexOf('.') === -1) {
+                v = v.replace(/\.(?=\d{3})/g, '').replace(',', '.');
+            }
+            return parseFloat(v.replace(/,/g, ''));
+        };
+        const numbersIn = function (lineText) {
+            return (lineText.match(/\d{1,3}(?:[,\s]\d{3})*(?:[.,]\d{2})|\d+(?:[.,]\d{2})?/g) || [])
+                .map(toNumber)
+                .filter(function (n) { return isFinite(n) && n > 0 && n < 1000000; });
+        };
+        const totalWords = /(grand\s*total|total\s*due|amount\s*due|total|balance\s*due|net\s*amount|الإجمالي|الاجمالي|المجموع|الصافي|المبلغ)/i;
+        const skipWords = /(subtotal|sub\s*total|vat\s*%|change|cash\s*tendered|tax\s*%)/i;
+        for (let i = lines.length - 1; i >= 0; i--) {
+            if (totalWords.test(lines[i]) && !skipWords.test(lines[i])) {
+                const found = numbersIn(lines[i]).concat(i + 1 < lines.length ? numbersIn(lines[i + 1]) : []);
+                if (found.length) {
+                    return found[0];
+                }
+            }
+        }
+        const all = [];
+        lines.forEach(function (lineText) {
+            (lineText.match(/\d+[.,]\d{2}\b/g) || []).forEach(function (v) { all.push(toNumber(v)); });
+        });
+        return all.length ? Math.max.apply(null, all) : null;
+    };
+
+    if (fileInput && readButton) {
+        fileInput.addEventListener('change', function () {
+            readButton.hidden = !(fileInput.files && fileInput.files.length);
+            setStatus('');
+        });
+        form.querySelectorAll('[data-receipt-clear]').forEach(function (clear) {
+            clear.addEventListener('click', function () {
+                readButton.hidden = true;
+                setStatus('');
+            });
+        });
+
+        readButton.addEventListener('click', function () {
+            const file = fileInput.files && fileInput.files[0];
+            if (!file) {
+                return;
+            }
+            readButton.disabled = true;
+            setStatus(T('Reading the receipt... The first time takes a few seconds.'));
+            loadTesseract().then(function (Tesseract) {
+                return Tesseract.recognize(file, 'eng', {
+                    workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
+                    corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',
+                    langPath: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int',
+                });
+            }).then(function (result) {
+                const total = findTotal((result && result.data && result.data.text) || '');
+                if (total) {
+                    amountInput.value = total.toFixed(2);
+                    amountInput.dispatchEvent(new Event('input', { bubbles: true }));
+                    setStatus(T('Found {amount}. Please check it before saving.', { amount: total.toFixed(2) }));
+                } else {
+                    setStatus(T('Could not find the total on this photo. Please type the amount.'));
+                }
+            }).catch(function () {
+                setStatus(T('Could not read the photo right now. Please type the amount.'));
+            }).then(function () {
+                readButton.disabled = false;
+            });
+        });
+    }
 });

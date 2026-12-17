@@ -103,7 +103,7 @@ require_once __DIR__ . '/../includes/header.php';
                             <strong><?= e((string) $bill['title']); ?></strong>
                             <span class="bill-meta">
                                 <span class="bill-due <?= e($tone); ?>"><?= e(billDueLabel((string) $bill['due_date'])); ?></span>
-                                <?php if ((int) $bill['repeat_monthly'] === 1): ?><span class="bill-tag"><?= e(t('Every month')); ?></span><?php endif; ?>
+                                <?php if ((int) $bill['repeat_monthly'] === 1): ?><span class="bill-tag"><?= e(t('Every month')); ?></span><?php endif; ?><?php if ((int) ($bill['auto_add'] ?? 0) === 1): ?><span class="bill-tag"><?= e(t('Automatic')); ?></span><?php endif; ?>
                                 <?php if (!empty($bill['category_name'])): ?><span class="bill-tag"><?= e(categoryLabel((string) $bill['category_name'])); ?></span><?php endif; ?>
                             </span>
                         </div>
@@ -178,6 +178,10 @@ require_once __DIR__ . '/../includes/header.php';
                 <label class="field full bill-repeat">
                     <input type="checkbox" name="repeat_monthly" value="1" <?= !empty($editingBill['repeat_monthly']) || !$editingBill ? 'checked' : ''; ?>>
                     <span><strong><?= e(t('Repeats every month')); ?></strong><small class="muted"><?= e(t('After you tap Paid, it moves to the same day next month.')); ?></small></span>
+                </label>
+                <label class="field full bill-repeat">
+                    <input type="checkbox" name="auto_add" value="1" <?= !empty($editingBill['auto_add']) ? 'checked' : ''; ?>>
+                    <span><strong><?= e(t('Add it to my expenses automatically')); ?></strong><small class="muted"><?= e(t('For fixed costs like rent or subscriptions. On the due date it is recorded as paid, so you don\'t have to enter it.')); ?></small></span>
                 </label>
             </div>
             <div class="actions" style="margin-top: 1rem;">

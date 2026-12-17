@@ -293,10 +293,19 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                         </div>
                         <button class="modal-close" type="button" data-modal-close aria-label="<?= e(t('Close')); ?>">&times;</button>
                     </div>
-                    <form method="post" action="<?= e(url('pages/add.php')); ?>" enctype="multipart/form-data" data-quick-add-form>
+                    <form method="post" action="<?= e(url('pages/add.php')); ?>" enctype="multipart/form-data" data-quick-add-form data-quick-api="<?= e(url('api/quick.php')); ?>">
                         <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
                         <input type="hidden" name="payment_status" value="paid">
                         <input type="hidden" name="return_to" value="<?= e(currentRoute()); ?>">
+                        <div class="quick-line">
+                            <label for="quickLine"><?= e(t('Type it in one line')); ?></label>
+                            <input id="quickLine" type="text" autocomplete="off" enterkeyhint="done" placeholder="<?= e(t('Coffee 15')); ?>" data-quick-line>
+                            <small class="muted" data-quick-line-hint><?= e(t('Write what it was and the amount. The rest fills in by itself.')); ?></small>
+                        </div>
+                        <div class="quick-chips" data-quick-chips hidden>
+                            <span class="quick-chips-title muted"><?= e(t('Add again with one tap')); ?></span>
+                            <div class="quick-chips-list" data-quick-chips-list></div>
+                        </div>
                         <div class="form-grid">
                             <div class="field full">
                                 <label for="quickAddTitle"><?= e(t('What did you pay for?')); ?></label>
@@ -318,12 +327,14 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                                 <select id="quickAddCategory" name="category_id" required>
                                     <option value=""><?= e(t('Choose a category')); ?></option>
                                     <?php foreach ($quickAddCategories as $category): ?>
-                                        <option value="<?= e((string) $category['id']); ?>"><?= e(categoryLabel($category['name'])); ?></option>
+                                        <option value="<?= e((string) $category['id']); ?>" data-name="<?= e(strtolower((string) $category['name'])); ?>"><?= e(categoryLabel($category['name'])); ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
                             <div class="field full">
                                 <?= receiptPicker('quickAddReceipt'); ?>
+                                <button class="receipt-read" type="button" data-receipt-read hidden><?= e(t('Read the amount from the photo')); ?></button>
+                                <small class="muted receipt-read-status" data-receipt-read-status hidden></small>
                             </div>
                         </div>
                         <div class="actions" style="margin-top: 0.85rem;">

@@ -88,6 +88,14 @@ require_once __DIR__ . '/../includes/header.php';
         <button class="auth-submit" type="submit"><?= e(t('Login')); ?></button>
     </form>
 
+    <div class="biometric-login" data-biometric-supported hidden>
+        <button class="button secondary biometric-button" type="button" data-biometric-login data-api="<?= e(url('api/webauthn.php')); ?>" data-csrf="<?= e(csrfToken()); ?>">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 11v3m-4.5-2.5a4.5 4.5 0 0 1 9 0V14a8 8 0 0 1-1.2 4.2M7.5 14.5A10 10 0 0 0 9 19m-5-6.5a8 8 0 0 1 14.6-4.5M4 16.5c.4 1 .9 1.9 1.5 2.7M12 17v3.5M20 12.5v1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <?= e(t('Sign in with face or fingerprint')); ?>
+        </button>
+        <p class="biometric-message alert alert-error" data-biometric-message hidden></p>
+    </div>
+
     <div class="auth-divider"><span><?= e(t('or')); ?></span></div>
 
     <form method="post" action="<?= e(url('auth/demo.php')); ?>" class="demo-form">

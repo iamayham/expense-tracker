@@ -110,6 +110,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+$biometricStatement = db()->prepare('SELECT id, label, created_at FROM webauthn_credentials WHERE user_id = :user_id ORDER BY id');
+$biometricStatement->execute(['user_id' => currentUserId()]);
+$biometricDevices = $biometricStatement->fetchAll();
+
 $pageTitle = t('Settings');
 $pageSubtitle = t('Manage your profile, preferences, and account security');
 $useToastFlash = true;
@@ -171,6 +175,34 @@ require_once __DIR__ . '/../includes/header.php';
                 <button class="button" type="submit" data-loading-button data-loading-text="<?= e(t('Saving...')); ?>"><?= e(t('Save Profile')); ?></button>
             </div>
         </form>
+    </section>
+
+    <section class="card settings-card" id="biometric">
+        <div class="settings-card-header">
+            <div>
+                <p class="eyebrow settings-eyebrow"><?= e(t('Security')); ?></p>
+                <h2><?= e(t('Face or fingerprint sign-in')); ?></h2>
+                <p class="muted"><?= e(t('Sign in with Face ID, fingerprint or your device lock instead of typing your password. Your face and fingerprint stay on your device.')); ?></p>
+            </div>
+        </div>
+        <?php if ($biometricDevices): ?>
+            <ul class="biometric-devices">
+                <?php foreach ($biometricDevices as $device): ?>
+                    <li>
+                        <span>
+                            <strong><?= e((string) ($device['label'] !== '' ? $device['label'] : t('This device'))); ?></strong>
+                            <small class="muted"><?= e(t('Added {date}', ['date' => formatDate((string) $device['created_at'])])); ?></small>
+                        </span>
+                        <button class="button secondary small" type="button" data-biometric-remove="<?= (int) $device['id']; ?>" data-api="<?= e(url('api/webauthn.php')); ?>" data-csrf="<?= e(csrfToken()); ?>"><?= e(t('Remove')); ?></button>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+        <p class="biometric-message alert alert-error" data-biometric-message hidden></p>
+        <div class="settings-actions" data-biometric-supported hidden>
+            <button class="button" type="button" data-biometric-setup data-api="<?= e(url('api/webauthn.php')); ?>" data-csrf="<?= e(csrfToken()); ?>"><?= e($biometricDevices ? t('Add this device') : t('Turn on for this device')); ?></button>
+        </div>
+        <p class="muted" data-biometric-unsupported hidden><?= e(t('This device or browser does not support face or fingerprint sign-in.')); ?></p>
     </section>
 
     <section class="card settings-card">

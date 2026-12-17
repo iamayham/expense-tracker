@@ -1875,3 +1875,180 @@ document.addEventListener('DOMContentLoaded', function () {
         new Chart(canvas, { type: config.type, data: { labels: config.labels, datasets: datasets }, options: options });
     });
 });
+
+/* ---------- Sign in with face or fingerprint (WebAuthn passkeys) ---------- */
+document.addEventListener('DOMContentLoaded', function () {
+    const loginButton = document.querySelector('[data-biometric-login]');
+    const setupButton = document.querySelector('[data-biometric-setup]');
+    const removeButtons = document.querySelectorAll('[data-biometric-remove]');
+
+    if (!loginButton && !setupButton && !removeButtons.length) {
+        return;
+    }
+
+    const toBuffer = function (value) {
+        const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
+        const padded = base64 + '==='.slice((base64.length + 3) % 4);
+        const binary = atob(padded);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+        }
+        return bytes.buffer;
+    };
+
+    const fromBuffer = function (buffer) {
+        const bytes = new Uint8Array(buffer);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i++) {
+            binary += String.fromCharCode(bytes[i]);
+        }
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    };
+
+    const call = function (element, payload) {
+        return fetch(element.dataset.api, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-Token': element.dataset.csrf },
+            body: JSON.stringify(payload),
+        }).then(function (response) {
+            if (response.status === 419) {
+                window.location.reload();
+                return new Promise(function () {});
+            }
+            return response.json().catch(function () { return { success: false, message: T('Something went wrong.') }; });
+        }).then(function (result) {
+            if (!result.success) {
+                throw new Error(result.message || T('Something went wrong.'));
+            }
+            return result.data || {};
+        });
+    };
+
+    const showMessage = function (element, text, isError) {
+        const box = document.querySelector(element.dataset.messageTarget || '[data-biometric-message]');
+        if (!box) {
+            return;
+        }
+        box.textContent = text;
+        box.hidden = text === '';
+        box.classList.toggle('is-error', Boolean(isError));
+    };
+
+    const busy = function (button, state) {
+        if (state) {
+            button.dataset.originalHtml = button.innerHTML;
+            button.disabled = true;
+            button.classList.add('is-loading');
+        } else {
+            button.disabled = false;
+            button.classList.remove('is-loading');
+            if (button.dataset.originalHtml) {
+                button.innerHTML = button.dataset.originalHtml;
+            }
+        }
+    };
+
+    const friendlyError = function (error) {
+        if (error && (error.name === 'NotAllowedError' || error.name === 'AbortError')) {
+            return T('Cancelled. You can try again or use your password.');
+        }
+        if (error && error.name === 'InvalidStateError') {
+            return T('This device is already set up.');
+        }
+        return (error && error.message) || T('Something went wrong.');
+    };
+
+    const supported = window.PublicKeyCredential
+        && typeof window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function'
+        ? window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function () { return false; })
+        : Promise.resolve(false);
+
+    supported.then(function (available) {
+        document.querySelectorAll('[data-biometric-supported]').forEach(function (el) { el.hidden = !available; });
+        document.querySelectorAll('[data-biometric-unsupported]').forEach(function (el) { el.hidden = available; });
+    });
+
+    if (loginButton) {
+        loginButton.addEventListener('click', function () {
+            showMessage(loginButton, '', false);
+            busy(loginButton, true);
+            call(loginButton, { action: 'login_options' }).then(function (data) {
+                if (data.redirect) {
+                    window.location.href = data.redirect;
+                    return null;
+                }
+                const options = data.options;
+                options.challenge = toBuffer(options.challenge);
+                options.allowCredentials = [];
+                return navigator.credentials.get({ publicKey: options });
+            }).then(function (credential) {
+                if (!credential) {
+                    return null;
+                }
+                return call(loginButton, {
+                    action: 'login_verify',
+                    id: credential.id,
+                    clientDataJSON: fromBuffer(credential.response.clientDataJSON),
+                    authenticatorData: fromBuffer(credential.response.authenticatorData),
+                    signature: fromBuffer(credential.response.signature),
+                });
+            }).then(function (data) {
+                if (data && data.redirect) {
+                    window.location.href = data.redirect;
+                }
+            }).catch(function (error) {
+                busy(loginButton, false);
+                showMessage(loginButton, friendlyError(error), true);
+            });
+        });
+    }
+
+    if (setupButton) {
+        setupButton.addEventListener('click', function () {
+            showMessage(setupButton, '', false);
+            busy(setupButton, true);
+            call(setupButton, { action: 'register_options' }).then(function (data) {
+                const options = data.options;
+                options.challenge = toBuffer(options.challenge);
+                options.user.id = toBuffer(options.user.id);
+                options.excludeCredentials = (options.excludeCredentials || []).map(function (item) {
+                    return { type: item.type, id: toBuffer(item.id) };
+                });
+                return navigator.credentials.create({ publicKey: options });
+            }).then(function (credential) {
+                const ua = navigator.userAgent;
+                const label = /iPhone/.test(ua) ? 'iPhone'
+                    : /iPad/.test(ua) ? 'iPad'
+                    : /Android/.test(ua) ? 'Android'
+                    : /Macintosh/.test(ua) ? 'Mac'
+                    : /Windows/.test(ua) ? 'Windows'
+                    : T('This device');
+                return call(setupButton, {
+                    action: 'register_verify',
+                    label: label,
+                    clientDataJSON: fromBuffer(credential.response.clientDataJSON),
+                    attestationObject: fromBuffer(credential.response.attestationObject),
+                });
+            }).then(function () {
+                window.location.reload();
+            }).catch(function (error) {
+                busy(setupButton, false);
+                showMessage(setupButton, friendlyError(error), true);
+            });
+        });
+    }
+
+    removeButtons.forEach(function (button) {
+        button.addEventListener('click', function () {
+            busy(button, true);
+            call(button, { action: 'remove', id: Number(button.dataset.biometricRemove) }).then(function () {
+                window.location.reload();
+            }).catch(function (error) {
+                busy(button, false);
+                showMessage(button, friendlyError(error), true);
+            });
+        });
+    });
+});

@@ -130,17 +130,6 @@ $pageSubtitle = t('Manage your spending categories');
 $pageActions = '<a class="button button-lg" href="#category-form">' . e(t('Add Category')) . '</a>';
 require_once __DIR__ . '/../includes/header.php';
 ?>
-<?php if ($flash): ?>
-    <div
-        class="toast-trigger"
-        data-toast-message="<?= e($flash['message']); ?>"
-        data-toast-type="<?= e($flash['type']); ?>"
-        hidden
-    ></div>
-<?php endif; ?>
-
-<div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
-
 <?php if ($errors): ?>
     <div class="alert alert-error"><?= e(implode(' ', $errors)); ?></div>
 <?php endif; ?>

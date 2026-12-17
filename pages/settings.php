@@ -116,12 +116,8 @@ $biometricDevices = $biometricStatement->fetchAll();
 
 $pageTitle = t('Settings');
 $pageSubtitle = t('Manage your profile, preferences, and account security');
-$useToastFlash = true;
 require_once __DIR__ . '/../includes/header.php';
 ?>
-<?php if (!$flash): ?>
-    <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
-<?php endif; ?>
 <?php if ($errors): ?>
     <div class="toast-trigger" data-toast-message="<?= e(implode(' ', $errors)); ?>" data-toast-type="error" hidden></div>
 <?php endif; ?>

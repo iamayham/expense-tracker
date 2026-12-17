@@ -6,7 +6,6 @@ $pageTitle = $pageTitle ?? appName();
 $pageSubtitle = $pageSubtitle ?? '';
 $loggedIn = isLoggedIn();
 $pageActions = $pageActions ?? '';
-$useToastFlash = $useToastFlash ?? false;
 $showInstallBanner = $showInstallBanner ?? false;
 $currentRoute = currentRoute();
 $themePreference = $loggedIn ? currentUserThemePreference() : 'system';
@@ -364,12 +363,6 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
             </div>
         <?php endif; ?>
         <?php if ($flash): ?>
-            <?php if ($useToastFlash): ?>
-                <div class="toast-trigger" data-toast-message="<?= e($flash['message']); ?>" data-toast-type="<?= e($flash['type']); ?>" hidden></div>
-                <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
-            <?php else: ?>
-                <div class="alert alert-<?= e($flash['type']); ?>">
-                    <?= e($flash['message']); ?>
-                </div>
-            <?php endif; ?>
+            <div class="toast-trigger" data-toast-message="<?= e($flash['message']); ?>" data-toast-type="<?= e($flash['type']); ?>" hidden></div>
         <?php endif; ?>
+        <div class="toast-stack" id="toastStack" role="status" aria-live="polite" aria-atomic="true"></div>

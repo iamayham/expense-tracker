@@ -26,7 +26,7 @@ $input['payment_status'] = in_array($input['payment_status'] ?? '', ['paid', 'pe
 $result = saveExpenseForUser($userId, $input, 0, $_FILES);
 
 if ($result['success']) {
-    setFlash('success', trim(t('Expense added.') . ' ' . ($result['note'] ?? '')));
+    setFlash('success', trim(t('Expense added successfully.') . ' ' . ($result['note'] ?? '')));
 } else {
     setFlash('error', implode(' ', $result['errors'] ?? ['The expense could not be saved. Please try again.']));
 }

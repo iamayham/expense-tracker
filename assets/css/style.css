@@ -537,42 +537,85 @@ button:disabled,
 
 .toast-stack {
     position: fixed;
-    top: 1.25rem;
-    right: 1.25rem;
-    z-index: 60;
+    top: calc(0.9rem + env(safe-area-inset-top, 0px));
+    left: 50%;
+    z-index: 1000;
     display: grid;
-    gap: 0.75rem;
+    justify-items: center;
+    gap: 0.5rem;
+    width: min(420px, calc(100vw - 1.5rem));
+    transform: translateX(-50%);
     pointer-events: none;
 }
 
 .toast {
-    min-width: 260px;
-    max-width: 360px;
-    padding: 0.9rem 1rem;
-    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    max-width: 100%;
+    padding: 0.6rem 1rem 0.6rem 0.6rem;
+    border-radius: 999px;
     background: #0f172a;
     color: #ffffff;
-    box-shadow: 0 22px 45px rgba(15, 23, 42, 0.2);
-    transform: translateY(-8px);
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.35;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.22);
+    transform: translateY(-14px) scale(0.96);
     opacity: 0;
-    transition: opacity 0.24s ease, transform 0.24s ease;
+    transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+[dir="rtl"] .toast {
+    padding: 0.6rem 0.6rem 0.6rem 1rem;
 }
 
 .toast.is-visible {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
 }
 
-.toast.toast-success {
-    background: linear-gradient(135deg, #10b981, #059669);
+.toast-icon {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 50%;
+    background: #10b981;
+    color: #ffffff;
 }
 
-.toast.toast-error {
-    background: linear-gradient(135deg, #ef4444, #dc2626);
+.toast-icon svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
-.toast.toast-warning {
-    background: linear-gradient(135deg, #f59e0b, #d97706);
+.toast.toast-error .toast-icon {
+    background: #ef4444;
+}
+
+.toast.toast-warning .toast-icon {
+    background: #f59e0b;
+}
+
+.toast-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .toast {
+        transition: opacity 0.15s ease;
+        transform: none;
+    }
 }
 
 .install-banner {
@@ -1581,7 +1624,9 @@ body.theme-dark .switch-slider {
 }
 
 body.theme-dark .toast {
-    box-shadow: 0 22px 45px rgba(2, 6, 23, 0.55);
+    background: #1e293b;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    box-shadow: 0 14px 32px rgba(2, 6, 23, 0.6);
 }
 
 .expense-summary-card {
@@ -2160,16 +2205,6 @@ body.theme-dark .toast {
         overflow-wrap: break-word;
     }
 
-    .toast-stack {
-        top: 0.85rem;
-        right: 0.85rem;
-        left: 0.85rem;
-    }
-
-    .toast {
-        max-width: none;
-        min-width: 0;
-    }
 
     .category-actions {
         justify-content: flex-start;

@@ -15,8 +15,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const menuToggle = document.getElementById('menuToggle');
     const sidebar = document.getElementById('sidebar');
     const sidebarOverlay = document.getElementById('sidebarOverlay');
-    const toastStack = document.getElementById('toastStack');
-    const toastTrigger = document.querySelector('.toast-trigger');
     const expensesPage = document.querySelector('[data-expenses-page]');
     const categoriesPage = document.querySelector('[data-categories-page]');
     const editModal = document.getElementById('categoryEditModal');
@@ -166,31 +164,77 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    /* A small popup at the top of the screen after anything is added, saved or removed. */
+    const TOAST_ICONS = {
+        success: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>',
+        error: '<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+        warning: '<svg viewBox="0 0 24 24"><path d="M12 6.5v7M12 17.5h.01"/></svg>',
+    };
+
     const showToast = function (message, type) {
-        if (!toastStack || !message) {
+        message = String(message || '').trim();
+        if (!message) {
             return;
         }
 
+        let stack = document.getElementById('toastStack');
+        if (!stack) {
+            stack = document.createElement('div');
+            stack.className = 'toast-stack';
+            stack.id = 'toastStack';
+            stack.setAttribute('role', 'status');
+            stack.setAttribute('aria-live', 'polite');
+            document.body.appendChild(stack);
+        }
+
+        const kind = Object.prototype.hasOwnProperty.call(TOAST_ICONS, type) ? type : 'success';
         const toast = document.createElement('div');
-        toast.className = 'toast toast-' + (type || 'success');
-        toast.textContent = message;
-        toastStack.appendChild(toast);
+        toast.className = 'toast toast-' + kind;
+        if (kind === 'error') {
+            toast.setAttribute('role', 'alert');
+        }
+
+        const icon = document.createElement('span');
+        icon.className = 'toast-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.innerHTML = TOAST_ICONS[kind];
+
+        const text = document.createElement('span');
+        text.className = 'toast-text';
+        text.textContent = message;
+
+        toast.appendChild(icon);
+        toast.appendChild(text);
+
+        while (stack.children.length >= 3) {
+            stack.firstElementChild.remove();
+        }
+        stack.appendChild(toast);
 
         requestAnimationFrame(function () {
-            toast.classList.add('is-visible');
+            requestAnimationFrame(function () {
+                toast.classList.add('is-visible');
+            });
         });
 
-        window.setTimeout(function () {
+        let timer = null;
+        const hide = function () {
+            window.clearTimeout(timer);
             toast.classList.remove('is-visible');
             window.setTimeout(function () {
                 toast.remove();
-            }, 240);
-        }, 3200);
+            }, 260);
+        };
+        timer = window.setTimeout(hide, kind === 'success' ? 3000 : 5500);
+        toast.addEventListener('click', hide);
     };
 
-    if (toastTrigger) {
-        showToast(toastTrigger.dataset.toastMessage || '', toastTrigger.dataset.toastType || 'success');
-    }
+    window.showToast = showToast;
+
+    document.querySelectorAll('.toast-trigger').forEach(function (trigger) {
+        showToast(trigger.dataset.toastMessage || '', trigger.dataset.toastType || 'success');
+        trigger.remove();
+    });
 
     let deferredInstallPrompt = null;
     const userAgent = window.navigator.userAgent || '';
@@ -1306,7 +1350,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (password && password.value.length < 8) {
                     event.preventDefault();
                     form.dataset.validationFailed = '1';
-                    showToast('Password must be at least 8 characters.', 'error');
+                    showToast(T('Password must be at least 8 characters.'), 'error');
                     password.focus();
                     return;
                 }
@@ -1342,7 +1386,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     const confirmPassword = form.querySelector('input[name="confirm_password"]');
 
                     if (password && password.value.length < 8) {
-                        showToast('Password must be at least 8 characters.', 'error');
+                        showToast(T('Password must be at least 8 characters.'), 'error');
                         password.focus();
                         return;
                     }

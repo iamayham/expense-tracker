@@ -427,7 +427,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const formatCurrency = function (amount) {
         const value = Number(amount || 0);
-        return getCurrencySymbol() + value.toFixed(2);
+        // Same look as the server: 1,200.00 with a comma for thousands.
+        const parts = Math.abs(value).toFixed(2).split('.');
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        return (value < 0 ? '-' : '') + getCurrencySymbol() + parts.join('.');
     };
 
     const isDuplicateCategoryName = function (form) {

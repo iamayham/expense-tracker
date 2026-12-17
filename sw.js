@@ -6,8 +6,8 @@ const DYNAMIC_CACHE = 'expense-tracker-dynamic-v6';
 const STATIC_ASSETS = [
   './assets/css/style.css',
   './assets/js/app.js',
-  './assets/icons/app-icon-192.png',
-  './assets/icons/app-icon-512.png',
+  './assets/icons/app-icon-192.png?v=2',
+  './assets/icons/app-icon-512.png?v=2',
   './offline.html'
 ];
 
@@ -107,8 +107,8 @@ self.addEventListener('push', (event) => {
   const title = data.title || 'Expense Tracker';
   const options = {
     body: data.body || 'You have a new update.',
-    icon: new URL('./assets/icons/app-icon-192.png', self.registration.scope).toString(),
-    badge: new URL('./assets/icons/app-icon-192.png', self.registration.scope).toString(),
+    icon: new URL('./assets/icons/app-icon-192.png?v=2', self.registration.scope).toString(),
+    badge: new URL('./assets/icons/app-icon-192.png?v=2', self.registration.scope).toString(),
     tag: data.tag || 'expense-tracker',
     renotify: true,
     data: { url: data.url || './' }

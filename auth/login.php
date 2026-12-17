@@ -44,7 +44,7 @@ require_once __DIR__ . '/../includes/header.php';
 <div class="card auth-card">
     <?= languageSwitch('auth/login.php', 'auth-lang-switch'); ?>
     <div class="auth-logo-wrap" aria-label="<?= e(appName()); ?>">
-        <span class="auth-logo-icon" aria-hidden="true"><img src="<?= e(url('assets/icons/app-logo.svg')); ?>" alt="" width="40" height="40"></span>
+        <span class="auth-logo-icon" aria-hidden="true"><img src="<?= e(url('assets/icons/app-logo.svg?v=2')); ?>" alt="" width="40" height="40"></span>
         <span class="auth-logo-text">
             <span class="auth-logo-expense">Expense</span><span class="auth-logo-tracker">Tracker</span>
         </span>

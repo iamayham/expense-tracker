@@ -66,9 +66,9 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Expense Tracker">
     <link rel="manifest" href="<?= e(url('manifest.json')); ?>">
-    <link rel="apple-touch-icon" sizes="180x180" href="<?= e(url('assets/icons/app-apple-180.png')); ?>">
-    <link rel="icon" type="image/svg+xml" href="<?= e(url('assets/icons/app-logo.svg')); ?>">
-    <link rel="icon" type="image/png" sizes="32x32" href="<?= e(url('assets/icons/app-favicon-32.png')); ?>">
+    <link rel="apple-touch-icon" sizes="180x180" href="<?= e(url('assets/icons/app-apple-180.png?v=2')); ?>">
+    <link rel="icon" type="image/svg+xml" href="<?= e(url('assets/icons/app-logo.svg?v=2')); ?>">
+    <link rel="icon" type="image/png" sizes="32x32" href="<?= e(url('assets/icons/app-favicon-32.png?v=2')); ?>">
     <?php if (isRtl()): ?>
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -100,7 +100,7 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
     })();
 </script>
 <div class="app-splash" data-app-splash aria-hidden="true">
-    <img src="<?= e(url('assets/icons/app-icon-192.png')); ?>" alt="" width="104" height="104">
+    <img src="<?= e(url('assets/icons/app-icon-192.png?v=2')); ?>" alt="" width="104" height="104">
     <span>Expense<b>Tracker</b></span>
 </div>
 <script>
@@ -136,7 +136,7 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-brand">
                 <a class="brand" href="<?= e(url('')); ?>">
-                    <span class="brand-icon" aria-hidden="true"><img src="<?= e(url('assets/icons/app-logo.svg')); ?>" alt="" width="40" height="40"></span>
+                    <span class="brand-icon" aria-hidden="true"><img src="<?= e(url('assets/icons/app-logo.svg?v=2')); ?>" alt="" width="40" height="40"></span>
                     <span class="brand-text">
                         <span class="brand-expense">Expense</span><span class="brand-tracker">Tracker</span>
                     </span>

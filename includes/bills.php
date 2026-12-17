@@ -15,6 +15,11 @@ function ensureBillsTable(): void
         return;
     }
 
+    if (schemaChecked('bills')) {
+        $done = true;
+        return;
+    }
+
     try {
         db()->exec(
             "CREATE TABLE IF NOT EXISTS bills (
@@ -37,6 +42,7 @@ function ensureBillsTable(): void
             ) ENGINE=InnoDB"
         );
         $done = true;
+        markSchemaChecked('bills');
     } catch (PDOException $exception) {
         error_log('Bills table check failed: ' . $exception->getMessage());
     }
@@ -291,6 +297,10 @@ function markBillPaidForUser(int $userId, int $billId): array
 /** Hourly: remind about bills due within 3 days and on the due date. Each reminder is sent once. */
 function runBillReminders(): void
 {
+    if (!hourlyJobDue('bill-reminders')) {
+        return;
+    }
+
     try {
         ensureNotificationTables();
         ensureBillsTable();

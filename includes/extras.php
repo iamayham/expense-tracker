@@ -17,6 +17,11 @@ function ensureExtrasSchema(): void
         return;
     }
 
+    if (schemaChecked('extras')) {
+        $done = true;
+        return;
+    }
+
     try {
         $columns = [
             "SHOW COLUMNS FROM expenses LIKE 'original_amount'" => 'ALTER TABLE expenses ADD COLUMN original_amount DECIMAL(12, 2) NULL AFTER amount',
@@ -46,6 +51,7 @@ function ensureExtrasSchema(): void
             ) ENGINE=InnoDB"
         );
         $done = true;
+        markSchemaChecked('extras');
     } catch (PDOException $exception) {
         error_log('Extras schema check failed: ' . $exception->getMessage());
     }

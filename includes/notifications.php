@@ -19,6 +19,11 @@ function ensureNotificationTables(): void
         return;
     }
 
+    if (schemaChecked('notifications')) {
+        $done = true;
+        return;
+    }
+
     $done = true;
 
     try {
@@ -74,6 +79,7 @@ function ensureNotificationTables(): void
                 updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
             ) ENGINE=InnoDB"
         );
+        markSchemaChecked('notifications');
     } catch (PDOException $exception) {
         error_log('Notification tables check failed: ' . $exception->getMessage());
     }
@@ -707,6 +713,10 @@ function runScheduledNotifications(): void
     try {
         // Summaries go out in the first week of a month only.
         if ((int) date('j') > 7) {
+            return;
+        }
+
+        if (!hourlyJobDue('monthly-summary')) {
             return;
         }
 

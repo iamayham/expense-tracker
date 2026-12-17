@@ -86,11 +86,51 @@ if (!function_exists('connectWithRetry')) {
     }
 }
 
+// Schema checks (CREATE TABLE IF NOT EXISTS, SHOW COLUMNS, ...) used to run on
+// every page load, which meant dozens of round trips to the remote database
+// per click. Now each group runs once per server start; a small marker file
+// remembers it. Bump SCHEMA_VERSION when a migration is added.
+if (!defined('SCHEMA_VERSION')) {
+    define('SCHEMA_VERSION', '2026-12-17b');
+}
+
+if (!function_exists('schemaChecked')) {
+    function schemaMarkerPath(string $part): string
+    {
+        return rtrim(sys_get_temp_dir(), '/') . '/et-schema-' . preg_replace('/[^a-z0-9_-]/i', '', $part) . '-' . SCHEMA_VERSION . '.ok';
+    }
+
+    function schemaChecked(string $part): bool
+    {
+        return is_file(schemaMarkerPath($part));
+    }
+
+    function markSchemaChecked(string $part): void
+    {
+        @file_put_contents(schemaMarkerPath($part), (string) time());
+    }
+
+    /** True once per hour per server for a background job. */
+    function hourlyJobDue(string $name): bool
+    {
+        $path = rtrim(sys_get_temp_dir(), '/') . '/et-job-' . preg_replace('/[^a-z0-9_-]/i', '', $name);
+        $hour = date('Y-m-d H');
+
+        if (is_file($path) && trim((string) @file_get_contents($path)) === $hour) {
+            return false;
+        }
+
+        @file_put_contents($path, $hour);
+
+        return true;
+    }
+}
+
 try {
     $pdo = connectWithRetry($dsn, $dbUser, $dbPass);
 
     // Keep older local databases compatible when new columns are added.
-    try {
+    if (!schemaChecked('core')) try {
         $pdo->exec(
             "CREATE TABLE IF NOT EXISTS income (
                 id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -231,6 +271,7 @@ try {
                    AND e.payment_status = 'paid'
              ), 0)"
         );
+        markSchemaChecked('core');
     } catch (PDOException $exception) {
         // Ignore migration checks when the table does not exist yet during first import/setup.
     }

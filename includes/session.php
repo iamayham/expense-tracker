@@ -9,10 +9,11 @@ declare(strict_types=1);
  * reset codes and showed "Invalid CSRF token" on forms opened before the
  * restart. Database sessions survive restarts.
  */
-final class DatabaseSessionHandler implements SessionHandlerInterface
+final class DatabaseSessionHandler implements SessionHandlerInterface, SessionUpdateTimestampHandlerInterface
 {
     private PDO $pdo;
     private string $lockName = '';
+    private int $lastActivity = 0;
 
     public function __construct(PDO $pdo)
     {
@@ -45,14 +46,34 @@ final class DatabaseSessionHandler implements SessionHandlerInterface
             $this->lockName = '';
         }
 
-        $statement = $this->pdo->prepare('SELECT data FROM app_sessions WHERE id = :id AND last_activity >= :cutoff LIMIT 1');
+        $statement = $this->pdo->prepare('SELECT data, last_activity FROM app_sessions WHERE id = :id AND last_activity >= :cutoff LIMIT 1');
         $statement->execute([
             'id' => $id,
             'cutoff' => time() - sessionLifetimeSeconds(),
         ]);
-        $data = $statement->fetchColumn();
+        $row = $statement->fetch(PDO::FETCH_ASSOC);
+        $this->lastActivity = $row ? (int) $row['last_activity'] : 0;
 
-        return $data === false ? '' : (string) $data;
+        return $row ? (string) $row['data'] : '';
+    }
+
+    public function validateId(string $id): bool
+    {
+        $statement = $this->pdo->prepare('SELECT 1 FROM app_sessions WHERE id = :id LIMIT 1');
+        $statement->execute(['id' => $id]);
+
+        return $statement->fetchColumn() !== false;
+    }
+
+    public function updateTimestamp(string $id, string $data): bool
+    {
+        // Nothing changed this request: only touch the row every few minutes,
+        // which saves a database round trip on most page loads.
+        if ($this->lastActivity > time() - 300) {
+            return true;
+        }
+
+        return $this->write($id, $data);
     }
 
     public function write(string $id, string $data): bool
@@ -131,8 +152,12 @@ function startAppSession(PDO $pdo): void
         'samesite' => 'Lax',
     ]);
 
+    ini_set('session.lazy_write', '1');
+
     try {
-        $pdo->query('SELECT 1 FROM app_sessions LIMIT 1');
+        if (!schemaChecked('core')) {
+            $pdo->query('SELECT 1 FROM app_sessions LIMIT 1');
+        }
         session_set_save_handler(new DatabaseSessionHandler($pdo), true);
     } catch (PDOException $exception) {
         // Table not ready yet: fall back to the default file sessions.

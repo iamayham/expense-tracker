@@ -42,7 +42,7 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
     <link rel="icon" type="image/png" href="<?= e(url('assets/icons/icon-192.png')); ?>">
     <link rel="stylesheet" href="<?= e(url('assets/css/style.css?v=' . $cssVersion)); ?>">
 </head>
-<body class="<?= e($bodyThemeClass); ?>" data-csrf="<?= e($loggedIn ? csrfToken() : ''); ?>" data-api-notifications="<?= e(url('api/notifications.php')); ?>" data-user-currency="<?= e($bodyCurrency); ?>" data-install-banner-enabled="<?= $showInstallBanner ? '1' : '0'; ?>" data-route="<?= e($currentRoute); ?>">
+<body class="<?= e($bodyThemeClass); ?>" data-csrf="<?= e($loggedIn ? csrfToken() : ''); ?>" data-api-notifications="<?= e(url('api/notifications.php')); ?>" data-sw-url="<?= e(url('sw.js')); ?>" data-user-currency="<?= e($bodyCurrency); ?>" data-install-banner-enabled="<?= $showInstallBanner ? '1' : '0'; ?>" data-route="<?= e($currentRoute); ?>">
 <div class="app-shell">
     <?php if ($loggedIn): ?>
         <aside class="sidebar" id="sidebar">

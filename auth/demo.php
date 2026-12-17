@@ -175,5 +175,4 @@ $recentStarts[] = time();
 completeUserLogin($user, false);
 $_SESSION['demo_starts'] = array_values($recentStarts);
 
-setFlash('success', 'You are in the demo. Add, edit or delete anything: this account is yours for a day.');
 redirect('');

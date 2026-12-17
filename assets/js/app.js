@@ -1441,6 +1441,22 @@ document.addEventListener('DOMContentLoaded', function () {
     };
 
     const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    const swUrl = document.body.dataset.swUrl || '/sw.js';
+
+    /* Wait for the service worker, registering it if the page has not yet, and give up after 10 seconds. */
+    const swReady = function () {
+        const ready = navigator.serviceWorker.getRegistration().then(function (existing) {
+            if (!existing) {
+                return navigator.serviceWorker.register(swUrl).then(function () { return navigator.serviceWorker.ready; });
+            }
+            return navigator.serviceWorker.ready;
+        });
+        const timeout = new Promise(function (_, reject) {
+            window.setTimeout(function () { reject(new Error('sw-timeout')); }, 10000);
+        });
+
+        return Promise.race([ready, timeout]);
+    };
 
     const refresh = function () {
         if (!supported) {
@@ -1458,7 +1474,7 @@ document.addEventListener('DOMContentLoaded', function () {
             return Promise.resolve();
         }
 
-        return navigator.serviceWorker.ready.then(function (registration) {
+        return swReady().then(function (registration) {
             return registration.pushManager.getSubscription();
         }).then(function (subscription) {
             if (subscription && Notification.permission === 'granted') {
@@ -1466,6 +1482,8 @@ document.addEventListener('DOMContentLoaded', function () {
             } else {
                 setStatus('Off on this device.', 'off');
             }
+        }).catch(function () {
+            setStatus('This browser could not start notifications for the site. Try reloading the page, or use Chrome, Edge, Firefox or the installed app.', 'none');
         });
     };
 
@@ -1492,7 +1510,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 throw new Error('permission');
             }
 
-            return navigator.serviceWorker.ready;
+            return swReady();
         }).then(function (registration) {
             return registration.pushManager.subscribe({
                 userVisibleOnly: true,
@@ -1529,7 +1547,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     disableButton.addEventListener('click', function () {
         disableButton.disabled = true;
-        navigator.serviceWorker.ready.then(function (registration) {
+        swReady().then(function (registration) {
             return registration.pushManager.getSubscription();
         }).then(function (subscription) {
             if (!subscription) {

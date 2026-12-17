@@ -10,7 +10,28 @@ require_once __DIR__ . '/../includes/functions.php';
  */
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
-    redirect('auth/login.php');
+    // A link such as /auth/demo.php?start=1 (from a portfolio page) opens the
+    // demo straight away: the page posts the usual form with this visitor's token.
+    if ((string) ($_GET['start'] ?? '') !== '1') {
+        redirect('auth/login.php');
+    }
+    $action = e(url('auth/demo.php'));
+    $token = e(csrfToken());
+    $label = e(t('Preparing demo...'));
+    $button = e(t('Try the demo'));
+    header('Content-Type: text/html; charset=utf-8');
+    echo <<<HTML
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Expense Tracker demo</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,sans-serif;background:#f3f6f4;color:#0f2a22}
+@media (prefers-color-scheme:dark){body{background:#06231e;color:#e6f2ee}}
+button{font:inherit;padding:12px 22px;border:0;border-radius:12px;background:#059669;color:#fff;cursor:pointer}</style></head>
+<body><form id="demo" method="post" action="{$action}"><input type="hidden" name="csrf_token" value="{$token}">
+<p>{$label}</p><noscript><button type="submit">{$button}</button></noscript></form>
+<script>document.getElementById('demo').submit();</script></body></html>
+HTML;
+    exit;
 }
 
 verifyCsrf();

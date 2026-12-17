@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../includes/functions.php';
 
 if (!isLoggedIn()) {
-    jsonResponse(false, 'Please log in.', [], 401);
+    jsonResponse(false, t('Please log in.'), [], 401);
 }
 
 requireLogin();
@@ -25,7 +25,7 @@ $formatItem = static function (array $row): array {
 };
 
 if ($method === 'GET') {
-    jsonResponse(true, 'Notifications loaded.', [
+    jsonResponse(true, t('Notifications loaded.'), [
         'items' => array_map($formatItem, listNotifications($userId)),
         'unread' => unreadNotificationCount($userId),
         'push' => [
@@ -37,7 +37,7 @@ if ($method === 'GET') {
 }
 
 if ($method !== 'POST') {
-    jsonResponse(false, 'Method not allowed.', [], 405);
+    jsonResponse(false, t('Method not allowed.'), [], 405);
 }
 
 verifyCsrf();
@@ -57,7 +57,7 @@ $action = (string) ($input['action'] ?? '');
 
 if ($action === 'subscribe') {
     if (!pushIsConfigured()) {
-        jsonResponse(false, 'Notifications are not set up on the server yet.', [], 503);
+        jsonResponse(false, t('Notifications are not set up on the server yet.'), [], 503);
     }
 
     $subscription = is_array($input['subscription'] ?? null) ? $input['subscription'] : [];
@@ -74,23 +74,23 @@ if ($action === 'subscribe') {
 
 if ($action === 'unsubscribe') {
     deletePushSubscription($userId, (string) ($input['endpoint'] ?? ''));
-    jsonResponse(true, 'Notifications are off for this device.', ['devices' => countPushSubscriptions($userId)]);
+    jsonResponse(true, t('Notifications are off for this device.'), ['devices' => countPushSubscriptions($userId)]);
 }
 
 if ($action === 'test') {
-    $title = 'Notifications are working';
-    $body = 'This is a test from ' . appName() . '. Budget alerts will look like this.';
+    $title = t('Notifications are working');
+    $body = t('This is a test from {app}. Bill and budget alerts will look like this.', ['app' => appName()]);
     addNotification($userId, $title, $body, url('pages/settings.php#notifications'));
     $delivered = pushToUser($userId, $title, $body, url('pages/settings.php#notifications'));
 
     jsonResponse(true, $delivered > 0
-        ? 'Test sent to ' . $delivered . ' ' . ($delivered === 1 ? 'device' : 'devices') . '.'
-        : 'Test added to your notifications. No device has notifications turned on yet.', ['delivered' => $delivered]);
+        ? tn($delivered, 'Test sent to {n} device.', 'Test sent to {n} devices.')
+        : t('Test added to your notifications. No device has notifications turned on yet.'), ['delivered' => $delivered]);
 }
 
 if ($action === 'read') {
     markNotificationsRead($userId);
-    jsonResponse(true, 'Marked as read.', ['unread' => 0]);
+    jsonResponse(true, t('Marked as read.'), ['unread' => 0]);
 }
 
-jsonResponse(false, 'Unknown action.', [], 422);
+jsonResponse(false, t('Unknown action.'), [], 422);

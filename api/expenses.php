@@ -9,14 +9,14 @@ $userId = currentUserId();
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 if ($method === 'GET') {
-    jsonResponse(true, 'Expenses loaded successfully.', [
+    jsonResponse(true, t('Expenses loaded successfully.'), [
         'expenses' => listExpensesForUser($userId, $_GET),
         'summary' => getExpenseSummaryForUser($userId),
     ]);
 }
 
 if ($method !== 'POST') {
-    jsonResponse(false, 'Method not allowed.', [], 405);
+    jsonResponse(false, t('Method not allowed.'), [], 405);
 }
 
 verifyCsrf();
@@ -54,4 +54,4 @@ if ($action === 'delete') {
     jsonResponse(true, $result['message'] ?? 'Expense deleted successfully.');
 }
 
-jsonResponse(false, 'Unsupported expenses action.', [], 400);
+jsonResponse(false, t('Unsupported expenses action.'), [], 400);

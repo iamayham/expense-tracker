@@ -26,7 +26,7 @@ $recentStarts = array_filter(
 );
 
 if (count($recentStarts) >= 10) {
-    setFlash('error', 'Please wait a little before starting another demo.');
+    setFlash('error', t('Please wait a little before starting another demo.'));
     redirect('auth/login.php');
 }
 
@@ -52,7 +52,7 @@ foreach ($pdo->query('SELECT id, name FROM categories WHERE user_id IS NULL AND 
 $fallbackCategory = $defaultCategories['Other'] ?? (int) reset($defaultCategories);
 
 if ($fallbackCategory === 0) {
-    setFlash('error', 'The demo is not available right now.');
+    setFlash('error', t('The demo is not available right now.'));
     redirect('auth/login.php');
 }
 
@@ -69,7 +69,7 @@ try {
          VALUES (:name, :email, :password_hash, "USD", "light", 1, 0)'
     );
     $insertUser->execute([
-        'name' => 'Demo User',
+        'name' => t('Demo User'),
         'email' => $email,
         'password_hash' => password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT),
     ]);
@@ -86,19 +86,19 @@ try {
     $today = new DateTimeImmutable('today');
     $monthlyPlan = [
         // [category, title, base amount, day of month]
-        ['Bills', 'Apartment rent', 1200, 1],
-        ['Bills', 'Electricity bill', 85, 6],
-        ['Bills', 'Internet bill', 45, 12],
-        ['Food', 'Groceries', 260, 4],
-        ['Food', 'Groceries', 190, 18],
-        ['Food', 'Dinner out', 64, 22],
-        ['Transport', 'Fuel', 70, 9],
-        ['Transport', 'Ride share', 28, 25],
-        ['Shopping', 'Clothes', 120, 15],
-        ['Health', 'Gym membership', 40, 3],
-        ['Entertainment', 'Streaming subscriptions', 24, 10],
-        ['Entertainment', 'Cinema night', 38, 20],
-        ['Education', 'Online course', 49, 14],
+        ['Bills', t('Apartment rent'), 1200, 1],
+        ['Bills', t('Electricity bill'), 85, 6],
+        ['Bills', t('Internet bill'), 45, 12],
+        ['Food', t('Groceries'), 260, 4],
+        ['Food', t('Groceries'), 190, 18],
+        ['Food', t('Dinner out'), 64, 22],
+        ['Transport', t('Fuel'), 70, 9],
+        ['Transport', t('Ride share'), 28, 25],
+        ['Shopping', t('Clothes'), 120, 15],
+        ['Health', t('Gym membership'), 40, 3],
+        ['Entertainment', t('Streaming subscriptions'), 24, 10],
+        ['Entertainment', t('Cinema night'), 38, 20],
+        ['Education', t('Online course'), 49, 14],
     ];
 
     for ($back = 5; $back >= 0; $back--) {
@@ -110,8 +110,8 @@ try {
 
         $insertIncome->execute([
             'user_id' => $userId,
-            'title' => 'Monthly salary',
-            'source' => 'Job',
+            'title' => t('Monthly salary'),
+            'source' => t('Job'),
             'amount' => 3200,
             'income_date' => $monthStart->format('Y-m-d'),
         ]);
@@ -119,8 +119,8 @@ try {
         if ($back % 2 === 0) {
             $insertIncome->execute([
                 'user_id' => $userId,
-                'title' => 'Freelance project',
-                'source' => 'Client',
+                'title' => t('Freelance project'),
+                'source' => t('Client'),
                 'amount' => 450 + 50 * $back,
                 'income_date' => $monthStart->modify('+' . min(19, $daysInMonth - 1) . ' days')->format('Y-m-d'),
             ]);
@@ -153,7 +153,7 @@ try {
     }
 
     error_log('Demo account creation failed: ' . $exception->getMessage());
-    setFlash('error', 'The demo could not start just now. Please try again.');
+    setFlash('error', t('The demo could not start just now. Please try again.'));
     redirect('auth/login.php');
 }
 
@@ -166,10 +166,10 @@ try {
          VALUES (:user_id, :category_id, :title, :amount, :due_date, :due_day, :repeat_monthly)'
     );
     $demoBills = [
-        ['Bills', 'Car loan payment', 340, 2, 1],
-        ['Bills', 'Internet and phone', 65, 9, 1],
-        ['Health', 'Health insurance', 180, 20, 0],
-        ['Entertainment', 'Streaming subscription', 15.99, -1, 1],
+        ['Bills', t('Car loan payment'), 340, 2, 1],
+        ['Bills', t('Internet and phone'), 65, 9, 1],
+        ['Health', t('Health insurance'), 180, 20, 0],
+        ['Entertainment', t('Streaming subscription'), 15.99, -1, 1],
     ];
 
     foreach ($demoBills as [$category, $title, $amount, $inDays, $repeat]) {

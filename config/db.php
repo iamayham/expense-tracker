@@ -172,6 +172,7 @@ try {
             "SHOW COLUMNS FROM users LIKE 'notify_reminders'" => "ALTER TABLE users ADD COLUMN notify_reminders TINYINT(1) NOT NULL DEFAULT 1 AFTER theme_preference",
             "SHOW COLUMNS FROM users LIKE 'notify_updates'" => "ALTER TABLE users ADD COLUMN notify_updates TINYINT(1) NOT NULL DEFAULT 1 AFTER notify_reminders",
             "SHOW COLUMNS FROM users LIKE 'balance'" => "ALTER TABLE users ADD COLUMN balance DECIMAL(10,2) NOT NULL DEFAULT 0.00 AFTER theme_preference",
+            "SHOW COLUMNS FROM users LIKE 'language'" => "ALTER TABLE users ADD COLUMN language VARCHAR(5) NULL AFTER theme_preference",
         ];
 
         foreach ($userSettingsColumns as $checkQuery => $alterQuery) {

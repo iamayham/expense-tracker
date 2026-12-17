@@ -112,7 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $result = saveCategoryForUser($userId, (string) ($_POST['name'] ?? ''), $categoryId);
 
     if ($result['success']) {
-        setFlash('success', $result['message'] ?? 'Category saved successfully.');
+        setFlash('success', $result['message'] ?? t('Category saved successfully.'));
         redirect('pages/categories.php');
     }
 
@@ -125,9 +125,9 @@ $categoryNames = array_map(
     $categories
 );
 
-$pageTitle = 'Categories';
-$pageSubtitle = 'Manage your spending categories';
-$pageActions = '<a class="button button-lg" href="#category-form">Add Category</a>';
+$pageTitle = t('Categories');
+$pageSubtitle = t('Manage your spending categories');
+$pageActions = '<a class="button button-lg" href="#category-form">' . e(t('Add Category')) . '</a>';
 require_once __DIR__ . '/../includes/header.php';
 ?>
 <?php if ($flash): ?>
@@ -149,8 +149,8 @@ require_once __DIR__ . '/../includes/header.php';
 <section class="card section-gap">
     <div id="category-form"></div>
     <div class="card-header-block">
-        <h2>Add Category</h2>
-        <p class="muted">Create custom categories with a clean structure for better tracking.</p>
+        <h2><?= e(t('Add Category')); ?></h2>
+        <p class="muted"><?= e(t('Create custom categories with a clean structure for better tracking.')); ?></p>
     </div>
 
         <form method="post" id="categoryCreateForm" data-category-form data-existing-names="<?= e(json_encode($categoryNames, JSON_THROW_ON_ERROR)); ?>" data-category-create-form>
@@ -160,39 +160,39 @@ require_once __DIR__ . '/../includes/header.php';
 
         <div class="form-grid">
             <div class="field full">
-                <label for="name">Category Name</label>
+                <label for="name"><?= e(t('Category Name')); ?></label>
                 <input
                     id="name"
                     type="text"
                     name="name"
-                    placeholder="Enter category name..."
+                    placeholder="<?= e(t('Enter category name...')); ?>"
                     value="<?= e($_POST['name'] ?? ''); ?>"
                     required
                 >
-                <small class="field-note">Use a short, clear label like Food, Travel, or Bills.</small>
+                <small class="field-note"><?= e(t('Use a short, clear label like Food, Travel, or Bills.')); ?></small>
             </div>
         </div>
 
         <div class="category-form-actions">
-            <button class="auth-submit" type="submit">Add Category</button>
+            <button class="auth-submit" type="submit"><?= e(t('Add Category')); ?></button>
         </div>
     </form>
 </section>
 
 <section class="card section-gap table-card">
     <div class="card-header-block">
-        <h2>Categories</h2>
-        <p class="muted">Default categories are built-in. Custom categories are editable.</p>
+        <h2><?= e(t('Categories')); ?></h2>
+        <p class="muted"><?= e(t('Default categories are built-in. Custom categories are editable.')); ?></p>
     </div>
 
     <div class="table-wrap">
         <table class="categories-table">
             <thead>
             <tr>
-                <th>Icon</th>
-                <th>Name</th>
-                <th>Type</th>
-                <th class="actions-heading">Actions</th>
+                <th><?= e(t('Icon')); ?></th>
+                <th><?= e(t('Name')); ?></th>
+                <th><?= e(t('Type')); ?></th>
+                <th class="actions-heading"><?= e(t('Actions')); ?></th>
             </tr>
             </thead>
             <tbody>
@@ -202,13 +202,13 @@ require_once __DIR__ . '/../includes/header.php';
                         <span class="category-icon"><?= categoryIcon($category['name']); ?></span>
                     </td>
                     <td>
-                        <strong><?= e($category['name']); ?></strong>
+                        <strong><?= e(categoryLabel($category['name'])); ?></strong>
                     </td>
                     <td>
                         <?php if ((int) $category['is_default'] === 1): ?>
-                            <span class="badge badge-soft-green">Default</span>
+                            <span class="badge badge-soft-green"><?= e(t('Default')); ?></span>
                         <?php else: ?>
-                            <span class="badge badge-soft">Custom</span>
+                            <span class="badge badge-soft"><?= e(t('Custom')); ?></span>
                         <?php endif; ?>
                     </td>
                     <td class="category-actions">
@@ -219,8 +219,8 @@ require_once __DIR__ . '/../includes/header.php';
                                 data-category-edit
                                 data-category-id="<?= e((string) $category['id']); ?>"
                                 data-category-name="<?= e($category['name']); ?>"
-                                aria-label="Edit <?= e($category['name']); ?>"
-                                title="Edit"
+                                aria-label="<?= e(t('Edit {name}', ['name' => categoryLabel($category['name'])])); ?>"
+                                title="<?= e(t('Edit')); ?>"
                             >
                                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                     <path d="M4 20h4l9.5-9.5-4-4L4.5 16V20Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -239,8 +239,8 @@ require_once __DIR__ . '/../includes/header.php';
                                     data-category-delete
                                     data-category-id="<?= e((string) $category['id']); ?>"
                                     data-category-name="<?= e($category['name']); ?>"
-                                    aria-label="Delete <?= e($category['name']); ?>"
-                                    title="Delete"
+                                    aria-label="<?= e(t('Delete {name}', ['name' => categoryLabel($category['name'])])); ?>"
+                                    title="<?= e(t('Delete')); ?>"
                                 >
                                     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                         <path d="M5 7h14M10 11v5M14 11v5M8 7l1-2h6l1 2M8 7v11a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -248,7 +248,7 @@ require_once __DIR__ . '/../includes/header.php';
                                 </button>
                             </form>
                         <?php else: ?>
-                            <span class="muted">Protected</span>
+                            <span class="muted"><?= e(t('Protected')); ?></span>
                         <?php endif; ?>
                     </td>
                 </tr>
@@ -263,10 +263,10 @@ require_once __DIR__ . '/../includes/header.php';
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="categoryEditTitle">
         <div class="modal-header">
             <div>
-                <h3 id="categoryEditTitle">Edit Category</h3>
-                <p class="muted">Update the category name and save your changes.</p>
+                <h3 id="categoryEditTitle"><?= e(t('Edit Category')); ?></h3>
+                <p class="muted"><?= e(t('Update the category name and save your changes.')); ?></p>
             </div>
-            <button class="modal-close" type="button" data-modal-close aria-label="Close edit modal">×</button>
+            <button class="modal-close" type="button" data-modal-close aria-label="<?= e(t('Close edit modal')); ?>">×</button>
         </div>
 
         <form method="post" id="categoryEditForm" data-category-form data-existing-names="<?= e(json_encode($categoryNames, JSON_THROW_ON_ERROR)); ?>" data-category-edit-form>
@@ -276,13 +276,13 @@ require_once __DIR__ . '/../includes/header.php';
             <input type="hidden" name="original_name" id="editOriginalName" value="">
 
             <div class="field">
-                <label for="editCategoryName">Category Name</label>
-                <input id="editCategoryName" type="text" name="name" placeholder="Enter category name..." required>
+                <label for="editCategoryName"><?= e(t('Category Name')); ?></label>
+                <input id="editCategoryName" type="text" name="name" placeholder="<?= e(t('Enter category name...')); ?>" required>
             </div>
 
             <div class="modal-actions">
-                <button class="button secondary" type="button" data-modal-close>Cancel</button>
-                <button class="button" type="submit">Save Changes</button>
+                <button class="button secondary" type="button" data-modal-close><?= e(t('Cancel')); ?></button>
+                <button class="button" type="submit"><?= e(t('Save Changes')); ?></button>
             </div>
         </form>
     </div>
@@ -292,17 +292,17 @@ require_once __DIR__ . '/../includes/header.php';
     <div class="modal-card modal-card-sm" role="dialog" aria-modal="true" aria-labelledby="categoryDeleteTitle">
         <div class="modal-header">
             <div>
-                <h3 id="categoryDeleteTitle">Delete Category</h3>
-                <p class="muted">Are you sure you want to delete this category?</p>
+                <h3 id="categoryDeleteTitle"><?= e(t('Delete Category')); ?></h3>
+                <p class="muted"><?= e(t('Are you sure you want to delete this category?')); ?></p>
             </div>
-            <button class="modal-close" type="button" data-modal-close aria-label="Close delete modal">×</button>
+            <button class="modal-close" type="button" data-modal-close aria-label="<?= e(t('Close delete modal')); ?>">×</button>
         </div>
 
         <p class="modal-highlight" id="deleteCategoryName"></p>
 
         <div class="modal-actions">
-            <button class="button secondary" type="button" data-modal-close>Cancel</button>
-            <button class="button danger" type="button" id="confirmCategoryDelete">Delete</button>
+            <button class="button secondary" type="button" data-modal-close><?= e(t('Cancel')); ?></button>
+            <button class="button danger" type="button" id="confirmCategoryDelete"><?= e(t('Delete')); ?></button>
         </div>
     </div>
 </div>

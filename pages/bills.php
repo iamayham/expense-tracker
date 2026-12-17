@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $result = saveBillForUser($userId, $_POST, $billId);
 
         if ($result['success']) {
-            setFlash('success', $result['message'] ?? 'Bill saved.');
+            setFlash('success', $result['message'] ?? t('Bill saved.'));
             redirect('pages/bills.php');
         }
 
@@ -55,9 +55,9 @@ if ($selectedCategory === 0 && !$editingBill) {
 
 $nextBill = $bills[0] ?? null;
 
-$pageTitle = 'Bills';
-$pageSubtitle = 'What you need to pay and when';
-$pageActions = '<a class="button button-lg" href="#bill-form">Add bill</a>';
+$pageTitle = t('Bills');
+$pageSubtitle = t('What you need to pay and when');
+$pageActions = '<a class="button button-lg" href="#bill-form">' . e(t('Add bill')) . '</a>';
 require_once __DIR__ . '/../includes/header.php';
 ?>
 <?php if ($errors): ?>
@@ -66,19 +66,19 @@ require_once __DIR__ . '/../includes/header.php';
 
 <div class="bills-tiles">
     <section class="card analytics-tile">
-        <p class="muted">Due in the next 30 days</p>
+        <p class="muted"><?= e(t('Due in the next 30 days')); ?></p>
         <p class="analytics-tile-value"><?= e(formatCurrency($billsSummary['month_total'])); ?></p>
-        <p class="analytics-change muted"><?= $billsSummary['month_count']; ?> bill<?= $billsSummary['month_count'] === 1 ? '' : 's'; ?></p>
+        <p class="analytics-change muted"><?= e(tn((int) $billsSummary['month_count'], '{n} bill', '{n} bills')); ?></p>
     </section>
     <section class="card analytics-tile <?= $billsSummary['overdue_count'] > 0 ? 'is-alert' : ''; ?>">
-        <p class="muted">Overdue</p>
+        <p class="muted"><?= e(t('Overdue')); ?></p>
         <p class="analytics-tile-value"><?= e(formatCurrency($billsSummary['overdue_total'])); ?></p>
-        <p class="analytics-change <?= $billsSummary['overdue_count'] > 0 ? 'is-up' : 'muted'; ?>"><?= $billsSummary['overdue_count'] > 0 ? $billsSummary['overdue_count'] . ' not paid yet' : 'Nothing overdue'; ?></p>
+        <p class="analytics-change <?= $billsSummary['overdue_count'] > 0 ? 'is-up' : 'muted'; ?>"><?= $billsSummary['overdue_count'] > 0 ? e(tn((int) $billsSummary['overdue_count'], '{n} not paid yet', '{n} not paid yet')) : t('Nothing overdue'); ?></p>
     </section>
     <section class="card analytics-tile">
-        <p class="muted">Next bill</p>
-        <p class="analytics-tile-value analytics-tile-text"><?= e($nextBill ? (string) $nextBill['title'] : 'None'); ?></p>
-        <p class="analytics-change muted"><?= $nextBill ? e(billDueLabel((string) $nextBill['due_date'])) : 'Add one below'; ?></p>
+        <p class="muted"><?= e(t('Next bill')); ?></p>
+        <p class="analytics-tile-value analytics-tile-text"><?= e($nextBill ? (string) $nextBill['title'] : t('None')); ?></p>
+        <p class="analytics-change muted"><?= $nextBill ? e(billDueLabel((string) $nextBill['due_date'])) : t('Add one below'); ?></p>
     </section>
 </div>
 
@@ -86,8 +86,8 @@ require_once __DIR__ . '/../includes/header.php';
     <section class="card bills-list-card">
         <div class="section-header">
             <div>
-                <h2>Upcoming</h2>
-                <p class="muted">You get a reminder 3 days before and on the due date.</p>
+                <h2><?= e(t('Upcoming')); ?></h2>
+                <p class="muted"><?= e(t('You get a reminder 3 days before and on the due date.')); ?></p>
             </div>
         </div>
         <?php if ($bills): ?>
@@ -96,15 +96,15 @@ require_once __DIR__ . '/../includes/header.php';
                     $tone = billTone((string) $bill['due_date']); ?>
                     <li class="bill-row <?= e($tone); ?>">
                         <div class="bill-date" aria-hidden="true">
-                            <span><?= e(date('M', (int) strtotime((string) $bill['due_date']))); ?></span>
+                            <span><?= e(monthNameLocal((int) date('n', (int) strtotime((string) $bill['due_date'])), true)); ?></span>
                             <strong><?= e(date('j', (int) strtotime((string) $bill['due_date']))); ?></strong>
                         </div>
                         <div class="bill-main">
                             <strong><?= e((string) $bill['title']); ?></strong>
                             <span class="bill-meta">
                                 <span class="bill-due <?= e($tone); ?>"><?= e(billDueLabel((string) $bill['due_date'])); ?></span>
-                                <?php if ((int) $bill['repeat_monthly'] === 1): ?><span class="bill-tag">Every month</span><?php endif; ?>
-                                <?php if (!empty($bill['category_name'])): ?><span class="bill-tag"><?= e((string) $bill['category_name']); ?></span><?php endif; ?>
+                                <?php if ((int) $bill['repeat_monthly'] === 1): ?><span class="bill-tag"><?= e(t('Every month')); ?></span><?php endif; ?>
+                                <?php if (!empty($bill['category_name'])): ?><span class="bill-tag"><?= e(categoryLabel((string) $bill['category_name'])); ?></span><?php endif; ?>
                             </span>
                         </div>
                         <div class="bill-amount"><?= e(formatCurrency((float) $bill['amount'])); ?></div>
@@ -113,14 +113,14 @@ require_once __DIR__ . '/../includes/header.php';
                                 <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
                                 <input type="hidden" name="action" value="paid">
                                 <input type="hidden" name="bill_id" value="<?= (int) $bill['id']; ?>">
-                                <button class="button bill-paid-button" type="submit" data-loading-button data-loading-text="Saving...">Paid</button>
+                                <button class="button bill-paid-button" type="submit" data-loading-button data-loading-text="<?= e(t('Saving...')); ?>"><?= e(t('Paid [button]')); ?></button>
                             </form>
-                            <a class="button secondary" href="<?= e(url('pages/bills.php?edit=' . (int) $bill['id'] . '#bill-form')); ?>">Edit</a>
-                            <form method="post" class="inline-form" onsubmit="return confirm('Delete this bill? Payments you already recorded stay in your expenses.');">
+                            <a class="button secondary" href="<?= e(url('pages/bills.php?edit=' . (int) $bill['id'] . '#bill-form')); ?>"><?= e(t('Edit')); ?></a>
+                            <form method="post" class="inline-form" onsubmit="return confirm(t('Delete this bill? Payments you already recorded stay in your expenses.'));">
                                 <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
                                 <input type="hidden" name="action" value="delete">
                                 <input type="hidden" name="bill_id" value="<?= (int) $bill['id']; ?>">
-                                <button class="button secondary bill-delete-button" type="submit" aria-label="Delete <?= e((string) $bill['title']); ?>">Delete</button>
+                                <button class="button secondary bill-delete-button" type="submit" aria-label="<?= e(t('Delete {name}', ['name' => (string) $bill['title']])); ?>"><?= e(t('Delete')); ?></button>
                             </form>
                         </div>
                     </li>
@@ -128,16 +128,16 @@ require_once __DIR__ . '/../includes/header.php';
             </ul>
         <?php else: ?>
             <div class="empty-state">
-                <p class="muted">No bills yet. Add rent, a loan payment or a subscription and you will get a reminder before it is due.</p>
+                <p class="muted"><?= e(t('No bills yet. Add rent, a loan payment or a subscription and you will get a reminder before it is due.')); ?></p>
             </div>
         <?php endif; ?>
 
         <?php if ($paidBills): ?>
             <div class="bills-paid">
-                <h3>Paid one-off bills</h3>
+                <h3><?= e(t('Paid one-off bills')); ?></h3>
                 <ul>
                     <?php foreach ($paidBills as $paid): ?>
-                        <li><span><?= e((string) $paid['title']); ?></span><span class="muted"><?= e(formatCurrency((float) $paid['amount'])); ?> · paid <?= e(formatDate((string) $paid['paid_at'])); ?></span></li>
+                        <li><span><?= e((string) $paid['title']); ?></span><span class="muted"><?= e(t('{amount} · paid {date}', ['amount' => formatCurrency((float) $paid['amount']), 'date' => formatDate((string) $paid['paid_at'])])); ?></span></li>
                     <?php endforeach; ?>
                 </ul>
             </div>
@@ -147,8 +147,8 @@ require_once __DIR__ . '/../includes/header.php';
     <section class="card bills-form-card">
         <div id="bill-form"></div>
         <div class="card-header-block">
-            <h2><?= !empty($editingBill['id']) ? 'Edit bill' : 'Add a bill'; ?></h2>
-            <p class="muted">Rent, a loan payment, a subscription, school fees...</p>
+            <h2><?= !empty($editingBill['id']) ? t('Edit bill') : t('Add a bill'); ?></h2>
+            <p class="muted"><?= e(t('Rent, a loan payment, a subscription, school fees...')); ?></p>
         </div>
         <form method="post">
             <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
@@ -156,34 +156,34 @@ require_once __DIR__ . '/../includes/header.php';
             <input type="hidden" name="bill_id" value="<?= (int) ($editingBill['id'] ?? 0); ?>">
             <div class="form-grid">
                 <div class="field full">
-                    <label for="bill_title">Name</label>
-                    <input id="bill_title" type="text" name="title" maxlength="120" value="<?= e((string) ($editingBill['title'] ?? '')); ?>" placeholder="Rent" required>
+                    <label for="bill_title"><?= e(t('Name')); ?></label>
+                    <input id="bill_title" type="text" name="title" maxlength="120" value="<?= e((string) ($editingBill['title'] ?? '')); ?>" placeholder="<?= e(t('Rent')); ?>" required>
                 </div>
                 <div class="field">
-                    <label for="bill_amount">Amount</label>
+                    <label for="bill_amount"><?= e(t('Amount')); ?></label>
                     <input id="bill_amount" type="number" step="0.01" min="0.01" name="amount" value="<?= e((string) ($editingBill['amount'] ?? '')); ?>" required>
                 </div>
                 <div class="field">
-                    <label for="bill_due">Due date</label>
+                    <label for="bill_due"><?= e(t('Due date')); ?></label>
                     <input id="bill_due" type="date" name="due_date" value="<?= e((string) ($editingBill['due_date'] ?? '')); ?>" required>
                 </div>
                 <div class="field full">
-                    <label for="bill_category">Category</label>
+                    <label for="bill_category"><?= e(t('Category')); ?></label>
                     <select id="bill_category" name="category_id">
                         <?php foreach ($categories as $category): ?>
-                            <option value="<?= (int) $category['id']; ?>" <?= (int) $category['id'] === $selectedCategory ? 'selected' : ''; ?>><?= e((string) $category['name']); ?></option>
+                            <option value="<?= (int) $category['id']; ?>" <?= (int) $category['id'] === $selectedCategory ? 'selected' : ''; ?>><?= e(categoryLabel((string) $category['name'])); ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <label class="field full bill-repeat">
                     <input type="checkbox" name="repeat_monthly" value="1" <?= !empty($editingBill['repeat_monthly']) || !$editingBill ? 'checked' : ''; ?>>
-                    <span><strong>Repeats every month</strong><small class="muted">After you tap Paid, it moves to the same day next month.</small></span>
+                    <span><strong><?= e(t('Repeats every month')); ?></strong><small class="muted"><?= e(t('After you tap Paid, it moves to the same day next month.')); ?></small></span>
                 </label>
             </div>
             <div class="actions" style="margin-top: 1rem;">
-                <button class="button-lg" type="submit" data-loading-button data-loading-text="Saving..."><?= !empty($editingBill['id']) ? 'Save changes' : 'Add bill'; ?></button>
+                <button class="button-lg" type="submit" data-loading-button data-loading-text="<?= e(t('Saving...')); ?>"><?= !empty($editingBill['id']) ? t('Save changes') : t('Add bill'); ?></button>
                 <?php if (!empty($editingBill['id'])): ?>
-                    <a class="button secondary" href="<?= e(url('pages/bills.php')); ?>">Cancel</a>
+                    <a class="button secondary" href="<?= e(url('pages/bills.php')); ?>"><?= e(t('Cancel')); ?></a>
                 <?php endif; ?>
             </div>
         </form>

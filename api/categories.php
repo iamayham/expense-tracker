@@ -9,13 +9,13 @@ $userId = currentUserId();
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 if ($method === 'GET') {
-    jsonResponse(true, 'Categories loaded successfully.', [
+    jsonResponse(true, t('Categories loaded successfully.'), [
         'categories' => getUserCategories($userId),
     ]);
 }
 
 if ($method !== 'POST') {
-    jsonResponse(false, 'Method not allowed.', [], 405);
+    jsonResponse(false, t('Method not allowed.'), [], 405);
 }
 
 verifyCsrf();
@@ -41,4 +41,4 @@ if ($action === 'delete') {
     jsonResponse(true, $result['message'] ?? 'Category deleted successfully.');
 }
 
-jsonResponse(false, 'Unsupported categories action.', [], 400);
+jsonResponse(false, t('Unsupported categories action.'), [], 400);

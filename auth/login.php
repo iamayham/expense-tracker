@@ -15,11 +15,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $rememberMe = ($_POST['remember_me'] ?? '') === '1';
 
     if (!validateEmail($email)) {
-        $errors[] = 'Please enter a valid email address.';
+        $errors[] = t('Please enter a valid email address.');
     }
 
     if ($password === '') {
-        $errors[] = 'Password is required.';
+        $errors[] = t('Password is required.');
     }
 
     if (!$errors) {
@@ -28,20 +28,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $user = $statement->fetch();
 
         if (!$user || !password_verify($password, $user['password_hash'])) {
-            $errors[] = 'Invalid email or password.';
+            $errors[] = t('Invalid email or password.');
         } else {
             completeUserLogin($user, $rememberMe);
-            setFlash('success', 'Welcome back, ' . $user['name'] . '.');
+            setFlash('success', t('Welcome back, {name}.', ['name' => $user['name']]));
             redirect('');
         }
     }
 }
 
-$pageTitle = 'Login';
+$pageTitle = t('Login');
 $showInstallBanner = true;
 require_once __DIR__ . '/../includes/header.php';
 ?>
 <div class="card auth-card">
+    <?= languageSwitch('auth/login.php', 'auth-lang-switch'); ?>
     <div class="auth-logo-wrap" aria-label="<?= e(appName()); ?>">
         <span class="auth-logo-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none">
@@ -58,9 +59,9 @@ require_once __DIR__ . '/../includes/header.php';
     </div>
     <div class="auth-header">
         <div>
-            <p class="auth-welcome">Welcome back &#128075;</p>
-            <h1 class="auth-title">Login</h1>
-            <p class="auth-subtitle">Access your modern expense dashboard and stay in control.</p>
+            <p class="auth-welcome"><?= e(t('Welcome back')); ?> &#128075;</p>
+            <h1 class="auth-title"><?= e(t('Login')); ?></h1>
+            <p class="auth-subtitle"><?= e(t('Access your modern expense dashboard and stay in control.')); ?></p>
         </div>
     </div>
 
@@ -74,38 +75,38 @@ require_once __DIR__ . '/../includes/header.php';
         <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
         <div class="form-grid">
             <div class="field full">
-                <label for="email">Email</label>
+                <label for="email"><?= e(t('Email')); ?></label>
                 <input id="email" type="email" name="email" value="<?= old('email'); ?>" required>
             </div>
             <div class="field full">
-                <label for="password">Password</label>
+                <label for="password"><?= e(t('Password')); ?></label>
                 <div class="password-field">
                     <input id="password" type="password" name="password" required data-password-input>
-                    <button class="password-toggle" type="button" data-password-toggle aria-label="Show password" title="Show password"></button>
+                    <button class="password-toggle" type="button" data-password-toggle aria-label="<?= e(t('Show password')); ?>" title="<?= e(t('Show password')); ?>"></button>
                 </div>
             </div>
             <div class="field full">
                 <label class="remember-checkbox" for="remember_me">
                     <input class="remember-checkbox-input" id="remember_me" type="checkbox" name="remember_me" value="1" <?= ($_SERVER['REQUEST_METHOD'] !== 'POST' || ($_POST['remember_me'] ?? '') === '1') ? 'checked' : ''; ?>>
-                    <span>Keep me signed in</span>
+                    <span><?= e(t('Keep me signed in')); ?></span>
                 </label>
             </div>
         </div>
-        <p class="auth-link auth-link-right muted"><a href="<?= e(url('auth/forgot-password.php')); ?>">Forgot password?</a></p>
-        <button class="auth-submit" type="submit">Login</button>
+        <p class="auth-link auth-link-right muted"><a href="<?= e(url('auth/forgot-password.php')); ?>"><?= e(t('Forgot password?')); ?></a></p>
+        <button class="auth-submit" type="submit"><?= e(t('Login')); ?></button>
     </form>
 
-    <div class="auth-divider"><span>or</span></div>
+    <div class="auth-divider"><span><?= e(t('or')); ?></span></div>
 
     <form method="post" action="<?= e(url('auth/demo.php')); ?>" class="demo-form">
         <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
-        <button class="button secondary demo-button" type="submit" data-loading-button data-loading-text="Preparing demo...">
+        <button class="button secondary demo-button" type="submit" data-loading-button data-loading-text="<?= e(t('Preparing demo...')); ?>">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 5.5v13l10-6.5-10-6.5Z" fill="currentColor"/></svg>
-            Try the demo
+            <?= e(t('Try the demo')); ?>
         </button>
-        <p class="demo-note muted">No sign-up. You get a private account with sample data for a day.</p>
+        <p class="demo-note muted"><?= e(t('No sign-up. You get a private account with sample data for a day.')); ?></p>
     </form>
 
-    <p class="auth-link muted">No account yet? <a href="<?= e(url('auth/register.php')); ?>">Create one</a>.</p>
+    <p class="auth-link muted"><?= e(t('No account yet?')); ?> <a href="<?= e(url('auth/register.php')); ?>"><?= e(t('Create one')); ?></a>.</p>
 </div>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

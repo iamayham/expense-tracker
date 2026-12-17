@@ -64,18 +64,18 @@ function billDueLabel(string $dueDate): string
     $days = billDaysLeft($dueDate);
 
     if ($days < 0) {
-        return abs($days) === 1 ? 'Overdue by 1 day' : 'Overdue by ' . abs($days) . ' days';
+        return tn(abs($days), 'Overdue by {n} day', 'Overdue by {n} days');
     }
 
     if ($days === 0) {
-        return 'Due today';
+        return t('Due today');
     }
 
     if ($days === 1) {
-        return 'Due tomorrow';
+        return t('Due tomorrow');
     }
 
-    return 'Due in ' . $days . ' days';
+    return tn($days, 'Due in {n} day', 'Due in {n} days');
 }
 
 function billTone(string $dueDate): string
@@ -148,21 +148,21 @@ function validateBillInput(int $userId, array $input): array
     $errors = [];
 
     if ($title === '' || mb_strlen($title) > 120) {
-        $errors[] = 'Please give the bill a name (up to 120 characters).';
+        $errors[] = t('Please give the bill a name (up to 120 characters).');
     }
 
     if (!validateAmount($amount) || (float) $amount <= 0) {
-        $errors[] = 'Please enter an amount above zero.';
+        $errors[] = t('Please enter an amount above zero.');
     }
 
     if (!validateDate($dueDate)) {
-        $errors[] = 'Please choose a valid due date.';
+        $errors[] = t('Please choose a valid due date.');
     }
 
     $allowedCategories = array_map(static fn(array $c): int => (int) $c['id'], getUserCategories($userId));
 
     if ($categoryId !== 0 && !in_array($categoryId, $allowedCategories, true)) {
-        $errors[] = 'Please choose one of your categories.';
+        $errors[] = t('Please choose one of your categories.');
     }
 
     return [
@@ -199,7 +199,7 @@ function saveBillForUser(int $userId, array $input, int $billId = 0): array
 
     if ($billId > 0) {
         if (!getBillForUser($userId, $billId)) {
-            return ['success' => false, 'errors' => ['Bill not found.'], 'data' => $data];
+            return ['success' => false, 'errors' => [t('Bill not found.')], 'data' => $data];
         }
 
         $statement = db()->prepare(
@@ -209,7 +209,7 @@ function saveBillForUser(int $userId, array $input, int $billId = 0): array
         );
         $statement->execute($params + ['id' => $billId]);
 
-        return ['success' => true, 'message' => 'Bill updated.', 'data' => $data];
+        return ['success' => true, 'message' => t('Bill updated.'), 'data' => $data];
     }
 
     $statement = db()->prepare(
@@ -218,7 +218,7 @@ function saveBillForUser(int $userId, array $input, int $billId = 0): array
     );
     $statement->execute($params);
 
-    return ['success' => true, 'message' => 'Bill added. You will get a reminder 3 days before and on the due date.', 'data' => $data];
+    return ['success' => true, 'message' => t('Bill added. You will get a reminder 3 days before and on the due date.'), 'data' => $data];
 }
 
 function deleteBillForUser(int $userId, int $billId): array
@@ -228,8 +228,8 @@ function deleteBillForUser(int $userId, int $billId): array
     $statement->execute(['id' => $billId, 'user_id' => $userId]);
 
     return $statement->rowCount() > 0
-        ? ['success' => true, 'message' => 'Bill deleted.']
-        : ['success' => false, 'errors' => ['Bill not found.']];
+        ? ['success' => true, 'message' => t('Bill deleted.')]
+        : ['success' => false, 'errors' => [t('Bill not found.')]];
 }
 
 /** The category a paid bill is recorded under: its own, else "Bills", else the first available. */
@@ -258,7 +258,7 @@ function markBillPaidForUser(int $userId, int $billId): array
     $bill = getBillForUser($userId, $billId);
 
     if (!$bill || $bill['status'] !== 'upcoming') {
-        return ['success' => false, 'errors' => ['Bill not found.']];
+        return ['success' => false, 'errors' => [t('Bill not found.')]];
     }
 
     $categoryId = billExpenseCategoryId($userId, $bill['category_id'] !== null ? (int) $bill['category_id'] : null);
@@ -279,13 +279,13 @@ function markBillPaidForUser(int $userId, int $billId): array
         $statement = db()->prepare('UPDATE bills SET due_date = :due_date, paid_at = NOW() WHERE id = :id AND user_id = :user_id');
         $statement->execute(['due_date' => $next, 'id' => $billId, 'user_id' => $userId]);
 
-        return ['success' => true, 'message' => 'Paid and added to your expenses. Next one is due ' . formatDate($next) . '.'];
+        return ['success' => true, 'message' => t('Paid and added to your expenses. Next one is due {date}.', ['date' => formatDate($next)])];
     }
 
     $statement = db()->prepare('UPDATE bills SET status = "paid", paid_at = NOW() WHERE id = :id AND user_id = :user_id');
     $statement->execute(['id' => $billId, 'user_id' => $userId]);
 
-    return ['success' => true, 'message' => 'Paid and added to your expenses.'];
+    return ['success' => true, 'message' => t('Paid and added to your expenses.')];
 }
 
 /** Hourly: remind about bills due within 3 days and on the due date. Each reminder is sent once. */
@@ -339,19 +339,22 @@ function sendBillReminder(array $bill): void
         return;
     }
 
+    $lang = (string) ($user['language'] ?? 'en');
     $amount = formatCurrencyFor((float) $bill['amount'], (string) $user['preferred_currency']);
-    $dateLabel = formatDate((string) $bill['due_date']);
+    $dateLabel = formatDateFor($lang, (string) $bill['due_date']);
+    $vars = ['name' => (string) $bill['title'], 'n' => $days];
     $title = $days === 0
-        ? $bill['title'] . ' is due today'
-        : $bill['title'] . ' is due ' . ($days === 1 ? 'tomorrow' : 'in ' . $days . ' days');
-    $body = $amount . ' due on ' . $dateLabel . '. Tap Paid on the Bills page once you have paid it.';
+        ? tl($lang, '{name} is due today', $vars)
+        : ($days === 1 ? tl($lang, '{name} is due tomorrow', $vars) : tln($lang, $days, '{name} is due in {n} days', '{name} is due in {n} days', ['name' => (string) $bill['title']]));
+    $body = tl($lang, '{amount} due on {date}. Tap Paid on the Bills page once you have paid it.', ['amount' => $amount, 'date' => $dateLabel]);
     $link = url('pages/bills.php');
     $email = emailLayout(
         $title,
         '<p style="margin:0 0 8px;font-size:15px;"><strong>' . e((string) $bill['title']) . '</strong>: ' . e($amount) . '</p>'
-            . '<p style="margin:0;color:#5b6576;">Due on ' . e($dateLabel) . '. Once you have paid it, mark it as paid so your balance stays right.</p>',
-        'Open bills',
-        absoluteAppUrl('pages/bills.php')
+            . '<p style="margin:0;color:#5b6576;">' . e(tl($lang, 'Due on {date}. Once you have paid it, mark it as paid so your balance stays right.', ['date' => $dateLabel])) . '</p>',
+        tl($lang, 'Open bills'),
+        absoluteAppUrl('pages/bills.php'),
+        $lang
     );
 
     notifyUser($user, $title, $body, $link, $email);

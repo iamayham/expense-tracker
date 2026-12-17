@@ -18,5 +18,5 @@ if (($_GET['next'] ?? '') === 'register') {
     redirect('auth/register.php');
 }
 
-setFlash('success', 'You have been logged out.');
+setFlash('success', t('You have been logged out.'));
 redirect('auth/login.php');

@@ -12,7 +12,7 @@ $currencies = availableCurrencies();
 $user = getCurrentUser($userId);
 
 if (!$user) {
-    setFlash('error', 'User profile could not be loaded.');
+    setFlash('error', t('User profile could not be loaded.'));
     redirect('auth/login.php');
 }
 
@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $result = updateProfileForUser($userId, $_POST, $_FILES);
 
         if ($result['success']) {
-            setFlash('success', $result['message'] ?? 'Profile updated successfully');
+            setFlash('success', $result['message'] ?? t('Profile updated successfully'));
             redirect('pages/settings.php');
         }
 
@@ -59,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         );
 
         if ($result['success']) {
-            setFlash('success', $result['message'] ?? 'Password updated');
+            setFlash('success', $result['message'] ?? t('Password updated'));
             redirect('pages/settings.php');
         }
 
@@ -76,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         );
 
         if ($result['success']) {
-            setFlash('success', $result['message'] ?? 'Preferences saved');
+            setFlash('success', $result['message'] ?? t('Preferences saved'));
             redirect('pages/settings.php');
         }
 
@@ -110,8 +110,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$pageTitle = 'Settings';
-$pageSubtitle = 'Manage your profile, preferences, and account security';
+$pageTitle = t('Settings');
+$pageSubtitle = t('Manage your profile, preferences, and account security');
 $useToastFlash = true;
 require_once __DIR__ . '/../includes/header.php';
 ?>
@@ -126,9 +126,9 @@ require_once __DIR__ . '/../includes/header.php';
     <section class="card settings-card settings-card-wide">
         <div class="settings-card-header">
             <div>
-                <p class="eyebrow settings-eyebrow">Profile Settings</p>
-                <h2>Personal Information</h2>
-                <p class="muted">Keep your account details current and personalize your profile.</p>
+                <p class="eyebrow settings-eyebrow"><?= e(t('Profile Settings')); ?></p>
+                <h2><?= e(t('Personal Information')); ?></h2>
+                <p class="muted"><?= e(t('Keep your account details current and personalize your profile.')); ?></p>
             </div>
             <div class="settings-avatar-preview">
                 <?php if (($profileData['avatar_url'] ?? '') !== ''): ?>
@@ -146,29 +146,29 @@ require_once __DIR__ . '/../includes/header.php';
 
             <div class="form-grid">
                 <div class="field">
-                    <label for="settings-name">Name</label>
+                    <label for="settings-name"><?= e(t('Name')); ?></label>
                     <input id="settings-name" type="text" name="name" value="<?= e($profileData['name']); ?>" required>
                 </div>
                 <div class="field">
-                    <label for="settings-email">Email</label>
+                    <label for="settings-email"><?= e(t('Email')); ?></label>
                     <input id="settings-email" type="email" name="email" value="<?= e($profileData['email']); ?>" required>
                 </div>
                 <div class="field full">
-                    <label>Avatar</label>
+                    <label><?= e(t('Avatar')); ?></label>
                     <div class="avatar-choice-row">
-                        <button class="button secondary avatar-choice-button <?= $profileData['avatar_mode'] === 'generated' ? 'is-active' : ''; ?>" type="button" data-avatar-choice="generated">Auto-generated</button>
-                        <button class="button secondary avatar-choice-button <?= $profileData['avatar_mode'] === 'uploaded' ? 'is-active' : ''; ?>" type="button" data-avatar-choice="uploaded">Upload / URL</button>
+                        <button class="button secondary avatar-choice-button <?= $profileData['avatar_mode'] === 'generated' ? 'is-active' : ''; ?>" type="button" data-avatar-choice="generated"><?= e(t('Auto-generated')); ?></button>
+                        <button class="button secondary avatar-choice-button <?= $profileData['avatar_mode'] === 'uploaded' ? 'is-active' : ''; ?>" type="button" data-avatar-choice="uploaded"><?= e(t('Upload / URL')); ?></button>
                     </div>
                     <div class="avatar-upload-panel <?= $profileData['avatar_mode'] === 'uploaded' ? 'is-visible' : ''; ?>" id="avatarUploadPanel">
                         <input id="settings-avatar-url" type="url" name="avatar_url" value="<?= e($profileData['avatar_url']); ?>" placeholder="https://example.com/avatar.jpg">
                         <input id="settings-avatar-file" type="file" name="avatar_file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
                     </div>
-                    <small class="field-note">Leave it on auto-generated to use initials, or upload an image up to 2MB.</small>
+                    <small class="field-note"><?= e(t('Leave it on auto-generated to use initials, or upload an image up to 2MB.')); ?></small>
                 </div>
             </div>
 
             <div class="settings-actions">
-                <button class="button" type="submit" data-loading-button data-loading-text="Saving...">Save Profile</button>
+                <button class="button" type="submit" data-loading-button data-loading-text="<?= e(t('Saving...')); ?>"><?= e(t('Save Profile')); ?></button>
             </div>
         </form>
     </section>
@@ -176,9 +176,9 @@ require_once __DIR__ . '/../includes/header.php';
     <section class="card settings-card">
         <div class="settings-card-header">
             <div>
-                <p class="eyebrow settings-eyebrow">Security</p>
-                <h2>Change Password</h2>
-                <p class="muted">Use a strong password to keep your account protected.</p>
+                <p class="eyebrow settings-eyebrow"><?= e(t('Security')); ?></p>
+                <h2><?= e(t('Change Password')); ?></h2>
+                <p class="muted"><?= e(t('Use a strong password to keep your account protected.')); ?></p>
             </div>
         </div>
 
@@ -188,24 +188,24 @@ require_once __DIR__ . '/../includes/header.php';
 
             <div class="form-grid">
                 <div class="field full">
-                    <label for="settings-password">New Password</label>
+                    <label for="settings-password"><?= e(t('New Password')); ?></label>
                     <div class="password-field">
                         <input id="settings-password" type="password" name="password" minlength="8" required data-password-input>
-                        <button class="password-toggle" type="button" data-password-toggle aria-label="Show password" title="Show password"></button>
+                        <button class="password-toggle" type="button" data-password-toggle aria-label="<?= e(t('Show password')); ?>" title="<?= e(t('Show password')); ?>"></button>
                     </div>
-                    <small class="field-note">Use at least 8 characters.</small>
+                    <small class="field-note"><?= e(t('Use at least 8 characters.')); ?></small>
                 </div>
                 <div class="field full">
-                    <label for="settings-confirm-password">Confirm Password</label>
+                    <label for="settings-confirm-password"><?= e(t('Confirm Password')); ?></label>
                     <div class="password-field">
                         <input id="settings-confirm-password" type="password" name="confirm_password" minlength="8" required data-password-input>
-                        <button class="password-toggle" type="button" data-password-toggle aria-label="Show password" title="Show password"></button>
+                        <button class="password-toggle" type="button" data-password-toggle aria-label="<?= e(t('Show password')); ?>" title="<?= e(t('Show password')); ?>"></button>
                     </div>
                 </div>
             </div>
 
             <div class="settings-actions">
-                <button class="button" type="submit" data-loading-button data-loading-text="Updating...">Update Password</button>
+                <button class="button" type="submit" data-loading-button data-loading-text="<?= e(t('Updating...')); ?>"><?= e(t('Update Password')); ?></button>
             </div>
         </form>
     </section>
@@ -213,9 +213,9 @@ require_once __DIR__ . '/../includes/header.php';
     <section class="card settings-card">
         <div class="settings-card-header">
             <div>
-                <p class="eyebrow settings-eyebrow">Preferences</p>
-                <h2>Workspace Preferences</h2>
-                <p class="muted">Choose how your dashboard feels and displays money.</p>
+                <p class="eyebrow settings-eyebrow"><?= e(t('Preferences')); ?></p>
+                <h2><?= e(t('Workspace Preferences')); ?></h2>
+                <p class="muted"><?= e(t('Choose how your dashboard feels and displays money.')); ?></p>
             </div>
         </div>
 
@@ -225,7 +225,7 @@ require_once __DIR__ . '/../includes/header.php';
 
             <div class="form-grid">
                 <div class="field">
-                    <label for="settings-currency">Currency</label>
+                    <label for="settings-currency"><?= e(t('Currency')); ?></label>
                     <select id="settings-currency" name="preferred_currency">
                         <?php foreach ($currencies as $code => $label): ?>
                             <option value="<?= e($code); ?>" <?= $preferencesData['preferred_currency'] === $code ? 'selected' : ''; ?>>
@@ -235,58 +235,54 @@ require_once __DIR__ . '/../includes/header.php';
                     </select>
                 </div>
                 <div class="field">
-                    <label for="settings-language">Language</label>
-                    <select id="settings-language" name="language" disabled>
-                        <option value="en">English (Default)</option>
-                        <option value="ar">Arabic (Soon)</option>
-                        <option value="es">Spanish (Soon)</option>
-                    </select>
-                    <small class="field-note">Language switching is planned for an upcoming release.</small>
+                    <span class="field-label"><?= e(t('Language')); ?></span>
+                    <?= languageSwitch('pages/settings.php'); ?>
+                    <small class="field-note"><?= e(t('Your choice is saved to your account.')); ?></small>
                 </div>
                 <div class="field">
-                    <label>Theme</label>
+                    <label><?= e(t('Theme')); ?></label>
                     <div class="radio-group">
                         <label class="radio-pill">
                             <input type="radio" name="theme_preference" value="light" <?= $preferencesData['theme_preference'] === 'light' ? 'checked' : ''; ?> data-theme-option>
-                            <span>Light</span>
+                            <span><?= e(t('Light')); ?></span>
                         </label>
                         <label class="radio-pill">
                             <input type="radio" name="theme_preference" value="dark" <?= $preferencesData['theme_preference'] === 'dark' ? 'checked' : ''; ?> data-theme-option>
-                            <span>Dark</span>
+                            <span><?= e(t('Dark')); ?></span>
                         </label>
                     </div>
                 </div>
             </div>
 
             <div class="settings-actions">
-                <button class="button" type="submit" data-loading-button data-loading-text="Saving...">Save Preferences</button>
+                <button class="button" type="submit" data-loading-button data-loading-text="<?= e(t('Saving...')); ?>"><?= e(t('Save Preferences')); ?></button>
             </div>
         </form>
         <div class="settings-actions" style="margin-top:0.5rem;">
-            <a class="button secondary" href="<?= e(url('api/export.php')); ?>">Export Data</a>
+            <a class="button secondary" href="<?= e(url('api/export.php')); ?>"><?= e(t('Export Data')); ?></a>
         </div>
     </section>
 
     <section class="card settings-card" id="notifications">
         <div class="settings-card-header">
             <div>
-                <p class="eyebrow settings-eyebrow">Notifications</p>
-                <h2>Alerts and summaries</h2>
-                <p class="muted">Get a heads-up before you overspend, on your phone, your computer and by email.</p>
+                <p class="eyebrow settings-eyebrow"><?= e(t('Notifications')); ?></p>
+                <h2><?= e(t('Alerts and summaries')); ?></h2>
+                <p class="muted"><?= e(t('Get a heads-up before you overspend, on your phone, your computer and by email.')); ?></p>
             </div>
         </div>
 
         <div class="push-card" data-push-card>
             <div class="push-card-text">
-                <strong>Notifications on this device</strong>
-                <small class="muted" data-push-status>Checking this browser...</small>
+                <strong><?= e(t('Notifications on this device')); ?></strong>
+                <small class="muted" data-push-status><?= e(t('Checking this browser...')); ?></small>
             </div>
             <div class="push-card-actions">
-                <button class="button" type="button" data-push-enable hidden>Turn on</button>
-                <button class="button secondary" type="button" data-push-test hidden>Send a test</button>
-                <button class="button secondary" type="button" data-push-disable hidden>Turn off</button>
+                <button class="button" type="button" data-push-enable hidden><?= e(t('Turn on')); ?></button>
+                <button class="button secondary" type="button" data-push-test hidden><?= e(t('Send a test')); ?></button>
+                <button class="button secondary" type="button" data-push-disable hidden><?= e(t('Turn off')); ?></button>
             </div>
-            <p class="push-help muted" data-push-ios-help hidden>On iPhone and iPad, first add Expense Tracker to your Home Screen (Share, then Add to Home Screen), then open it from there and turn notifications on.</p>
+            <p class="push-help muted" data-push-ios-help hidden><?= e(t('On iPhone and iPad, first add Expense Tracker to your Home Screen (Share, then Add to Home Screen), then open it from there and turn notifications on.')); ?></p>
         </div>
 
         <form method="post" class="settings-form" data-settings-form>
@@ -296,8 +292,8 @@ require_once __DIR__ . '/../includes/header.php';
             <div class="settings-switch-list">
                 <label class="settings-switch-row">
                     <span>
-                        <strong>Bill and budget alerts</strong>
-                        <small class="muted">A reminder 3 days before a bill is due and on the day, and a heads-up when this month's spending reaches 80% and 100% of your income. Sent as a notification and an email.</small>
+                        <strong><?= e(t('Bill and budget alerts')); ?></strong>
+                        <small class="muted"><?= e(t('A reminder 3 days before a bill is due and on the day, and a heads-up when this month\'s spending reaches 80% and 100% of your income. Sent as a notification and an email.')); ?></small>
                     </span>
                     <span class="switch">
                         <input type="checkbox" name="notify_reminders" <?= (int) $preferencesData['notify_reminders'] === 1 ? 'checked' : ''; ?>>
@@ -307,8 +303,8 @@ require_once __DIR__ . '/../includes/header.php';
 
                 <label class="settings-switch-row">
                     <span>
-                        <strong>Monthly summary email</strong>
-                        <small class="muted">At the start of each month: what you spent, what you earned and your top categories.</small>
+                        <strong><?= e(t('Monthly summary email')); ?></strong>
+                        <small class="muted"><?= e(t('At the start of each month: what you spent, what you earned and your top categories.')); ?></small>
                     </span>
                     <span class="switch">
                         <input type="checkbox" name="notify_updates" <?= (int) $preferencesData['notify_updates'] === 1 ? 'checked' : ''; ?>>
@@ -318,7 +314,7 @@ require_once __DIR__ . '/../includes/header.php';
             </div>
 
             <div class="settings-actions">
-                <button class="button" type="submit" data-loading-button data-loading-text="Saving...">Save Notifications</button>
+                <button class="button" type="submit" data-loading-button data-loading-text="<?= e(t('Saving...')); ?>"><?= e(t('Save Notifications')); ?></button>
             </div>
         </form>
     </section>
@@ -326,9 +322,9 @@ require_once __DIR__ . '/../includes/header.php';
     <section class="card settings-card danger-zone-card settings-card-wide">
         <div class="settings-card-header">
             <div>
-                <p class="eyebrow settings-eyebrow settings-eyebrow-danger">Danger Zone</p>
-                <h2>Delete Account</h2>
-                <p class="muted">This permanently removes your account, categories, and expenses.</p>
+                <p class="eyebrow settings-eyebrow settings-eyebrow-danger"><?= e(t('Danger Zone')); ?></p>
+                <h2><?= e(t('Delete Account')); ?></h2>
+                <p class="muted"><?= e(t('This permanently removes your account, categories, and expenses.')); ?></p>
             </div>
         </div>
 
@@ -338,24 +334,24 @@ require_once __DIR__ . '/../includes/header.php';
 
             <div class="form-grid">
                 <div class="field full">
-                    <label for="delete-confirmation">Type DELETE to confirm</label>
+                    <label for="delete-confirmation"><?= e(t('Type DELETE to confirm')); ?></label>
                     <input id="delete-confirmation" type="text" name="delete_confirmation" placeholder="DELETE">
                 </div>
                 <div class="field full">
-                    <label for="delete-password">Current Password</label>
+                    <label for="delete-password"><?= e(t('Current Password')); ?></label>
                     <div class="password-field">
                         <input id="delete-password" type="password" name="current_password" required data-password-input>
-                        <button class="password-toggle" type="button" data-password-toggle aria-label="Show password" title="Show password"></button>
+                        <button class="password-toggle" type="button" data-password-toggle aria-label="<?= e(t('Show password')); ?>" title="<?= e(t('Show password')); ?>"></button>
                     </div>
                 </div>
             </div>
 
             <div class="settings-danger-banner">
-                <strong>Warning:</strong> This action cannot be undone.
+                <strong><?= e(t('Warning:')); ?></strong> <?= e(t('This action cannot be undone.')); ?>
             </div>
 
             <div class="settings-actions">
-                <button class="button danger" type="button" id="openDeleteAccountModal">Delete Account</button>
+                <button class="button danger" type="button" id="openDeleteAccountModal"><?= e(t('Delete Account')); ?></button>
             </div>
         </form>
     </section>
@@ -365,17 +361,17 @@ require_once __DIR__ . '/../includes/header.php';
     <div class="modal-card modal-card-sm" role="dialog" aria-modal="true" aria-labelledby="deleteAccountModalTitle">
         <div class="modal-header">
             <div>
-                <h3 id="deleteAccountModalTitle">Delete account?</h3>
-                <p class="muted">This will permanently remove your profile, categories, and expenses.</p>
+                <h3 id="deleteAccountModalTitle"><?= e(t('Delete account?')); ?></h3>
+                <p class="muted"><?= e(t('This will permanently remove your profile, categories, and expenses.')); ?></p>
             </div>
-            <button class="modal-close" type="button" data-modal-close aria-label="Close delete account modal">×</button>
+            <button class="modal-close" type="button" data-modal-close aria-label="<?= e(t('Close delete account modal')); ?>">×</button>
         </div>
         <div class="settings-danger-banner">
-            Type <strong>DELETE</strong> and enter your current password before continuing.
+            <?= e(t('Type')); ?> <strong>DELETE</strong> <?= e(t('and enter your current password before continuing.')); ?>
         </div>
         <div class="modal-actions">
-            <button class="button secondary" type="button" data-modal-close>Cancel</button>
-            <button class="button danger" type="button" id="confirmDeleteAccount" data-loading-button data-loading-text="Deleting...">Yes, Delete Account</button>
+            <button class="button secondary" type="button" data-modal-close><?= e(t('Cancel')); ?></button>
+            <button class="button danger" type="button" id="confirmDeleteAccount" data-loading-button data-loading-text="<?= e(t('Deleting...')); ?>"><?= e(t('Yes, Delete Account')); ?></button>
         </div>
     </div>
 </div>

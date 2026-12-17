@@ -1,3 +1,15 @@
+const T = function (text, vars) {
+    const dict = window.APP_I18N || {};
+    let out = Object.prototype.hasOwnProperty.call(dict, text) ? dict[text] : text;
+    if (vars) {
+        Object.keys(vars).forEach(function (key) {
+            out = out.split('{' + key + '}').join(String(vars[key]));
+        });
+    }
+    return out;
+};
+const IS_RTL = document.documentElement.getAttribute('dir') === 'rtl';
+
 document.addEventListener('DOMContentLoaded', function () {
     const chartCanvases = document.querySelectorAll('[data-chart-type]');
     const menuToggle = document.getElementById('menuToggle');
@@ -194,10 +206,10 @@ document.addEventListener('DOMContentLoaded', function () {
             modal.setAttribute('data-install-help-modal', 'true');
             modal.innerHTML = ''
                 + '<div class="install-help-card" role="dialog" aria-modal="true" aria-label="Install App Help">'
-                + '  <h3>Install Expense Tracker</h3>'
+                + '  <h3>' + T('Install Expense Tracker') + '</h3>'
                 + '  <p class="install-help-message"></p>'
                 + '  <div class="install-help-actions">'
-                + '    <button type="button" class="button" data-install-help-close>OK</button>'
+                + '    <button type="button" class="button" data-install-help-close>' + T('OK') + '</button>'
                 + '  </div>'
                 + '</div>';
             document.body.appendChild(modal);
@@ -234,10 +246,10 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         const bannerMessage = isIos
-            ? 'Install Expense Tracker. On iPhone: tap Share in Safari, then tap "Add to Home Screen".'
+            ? T('Install Expense Tracker. On iPhone: tap Share in Safari, then tap "Add to Home Screen".')
             : isAndroid
-                ? 'Install Expense Tracker. On Android: open browser menu (⋮), then tap "Install app" or "Add to Home screen".'
-                : 'Install Expense Tracker for faster access.';
+                ? T('Install Expense Tracker. On Android: open browser menu (⋮), then tap "Install app" or "Add to Home screen".')
+                : T('Install Expense Tracker for faster access.');
 
         const banner = document.createElement('div');
         banner.className = 'install-banner';
@@ -245,8 +257,8 @@ document.addEventListener('DOMContentLoaded', function () {
         banner.innerHTML = ''
             + '<p class="install-banner-text">' + bannerMessage + '</p>'
             + '<div class="install-banner-actions">'
-            + '  <button type="button" class="button" data-install-app-button>Install App</button>'
-            + '  <button type="button" class="button secondary" data-install-dismiss-button>Later</button>'
+            + '  <button type="button" class="button" data-install-app-button>' + T('Install App') + '</button>'
+            + '  <button type="button" class="button secondary" data-install-dismiss-button>' + T('Later') + '</button>'
             + '</div>';
 
         document.body.appendChild(banner);
@@ -265,16 +277,16 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
 
                 if (isIos) {
-                    showInstallHelpModal('On iPhone: tap Share in Safari, then tap "Add to Home Screen".');
+                    showInstallHelpModal(T('On iPhone: tap Share in Safari, then tap "Add to Home Screen".'));
                     return;
                 }
 
                 if (isAndroid) {
-                    showInstallHelpModal('On Android: open browser menu (⋮) and tap "Install app" or "Add to Home screen".');
+                    showInstallHelpModal(T('On Android: open browser menu (⋮) and tap "Install app" or "Add to Home screen".'));
                     return;
                 }
 
-                showInstallHelpModal('Use your browser menu and choose "Install app" or "Add to Home Screen".');
+                showInstallHelpModal(T('Use your browser menu and choose "Install app" or "Add to Home Screen".'));
             });
         }
 
@@ -330,7 +342,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (isLoading) {
             button.dataset.originalText = button.dataset.originalText || button.textContent;
-            button.textContent = button.dataset.loadingText || 'Saving...';
+            button.textContent = button.dataset.loadingText || T('Saving...');
             button.disabled = true;
             button.classList.add('is-loading');
             return;
@@ -353,7 +365,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const payload = await response.json();
 
         if (!response.ok || !payload.success) {
-            throw new Error(payload.message || 'Request failed.');
+            throw new Error(payload.message || T('Request failed.'));
         }
 
         return payload;
@@ -368,7 +380,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const payload = await response.json();
 
         if (!response.ok || !payload.success) {
-            throw new Error(payload.message || 'Request failed.');
+            throw new Error(payload.message || T('Request failed.'));
         }
 
         return payload;
@@ -420,13 +432,13 @@ document.addEventListener('DOMContentLoaded', function () {
         const existingNames = JSON.parse(form.dataset.existingNames || '[]');
 
         if (!normalizedName) {
-            showToast('Category name is required.', 'error');
+            showToast(T('Category name is required.'), 'error');
             nameInput.focus();
             return true;
         }
 
         if (existingNames.includes(normalizedName) && normalizedName !== originalName) {
-            showToast('You already have a category with this name.', 'error');
+            showToast(T('You already have a category with this name.'), 'error');
             nameInput.focus();
             return true;
         }
@@ -550,14 +562,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (!normalizedName) {
                 event.preventDefault();
-                showToast('Category name is required.', 'error');
+                showToast(T('Category name is required.'), 'error');
                 nameInput.focus();
                 return;
             }
 
             if (existingNames.includes(normalizedName) && normalizedName !== originalName) {
                 event.preventDefault();
-                showToast('You already have a category with this name.', 'error');
+                showToast(T('You already have a category with this name.'), 'error');
                 nameInput.focus();
             }
         });
@@ -651,10 +663,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 + '<td class="category-icon-cell"><span class="category-icon">' + categoryIcon(category.name) + '</span></td>'
                 + '<td><strong>' + safeName + '</strong></td>'
                 + '<td>' + (isDefault
-                    ? '<span class="badge badge-soft-green">Default</span>'
-                    : '<span class="badge badge-soft">Custom</span>') + '</td>'
+                    ? '<span class="badge badge-soft-green">' + T('Default') + '</span>'
+                    : '<span class="badge badge-soft">' + T('Custom') + '</span>') + '</td>'
                 + '<td class="category-actions">' + (isDefault
-                    ? '<span class="muted">Protected</span>'
+                    ? '<span class="muted">' + T('Protected') + '</span>'
                     : '<button class="icon-outline-button" type="button" data-category-edit data-category-id="' + escapeHtml(category.id) + '" data-category-name="' + safeName + '" aria-label="Edit ' + safeName + '" title="Edit"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20h4l9.5-9.5-4-4L4.5 16V20Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path><path d="m12.5 7.5 4 4 1.5-1.5a1.414 1.414 0 0 0 0-2l-2-2a1.414 1.414 0 0 0-2 0L12.5 7.5Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>'
                         + '<form method="post" class="inline-form" data-category-delete-form><input type="hidden" name="csrf_token" value="' + escapeHtml(document.querySelector('input[name="csrf_token"]').value) + '"><input type="hidden" name="action" value="delete"><input type="hidden" name="category_id" value="' + escapeHtml(category.id) + '"><button class="icon-outline-button icon-outline-danger" type="button" data-category-delete data-category-id="' + escapeHtml(category.id) + '" data-category-name="' + safeName + '" aria-label="Delete ' + safeName + '" title="Delete"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7h14M10 11v5M14 11v5M8 7l1-2h6l1 2M8 7v11a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></button></form>') + '</td>'
                 + '</tr>';
@@ -777,32 +789,32 @@ document.addEventListener('DOMContentLoaded', function () {
         const rowsHtml = expenses.map(function (expense) {
             const isPaid = String(expense.payment_status) === 'paid';
             const safeTitle = escapeHtml(expense.title);
-            const safeCategory = escapeHtml(expense.category_name || 'Uncategorized');
+            const safeCategory = escapeHtml(T(expense.category_name || 'Uncategorized'));
             const safeDate = escapeHtml(expense.expense_date);
             const safeId = escapeHtml(expense.id);
 
             return '<tr>'
                 + '<td data-label="Title"><strong>' + safeTitle + '</strong><div class="table-meta">' + (isPaid
-                    ? '<span class="badge badge-success">Paid</span>'
-                    : '<span class="badge badge-warning">Not Paid</span>') + '</div></td>'
+                    ? '<span class="badge badge-success">' + T('Paid') + '</span>'
+                    : '<span class="badge badge-warning">' + T('Not Paid') + '</span>') + '</div></td>'
                 + '<td data-label="Category">' + safeCategory + '</td>'
                 + '<td data-label="Date">' + safeDate + '</td>'
                 + '<td data-label="Amount" class="' + (isPaid ? 'amount-positive' : 'amount-negative') + '">'
                 + formatCurrency(expense.amount || 0)
                 + '<div class="table-actions-inline">'
-                + '<button class="button secondary" type="button" data-expense-edit data-expense-id="' + safeId + '" data-expense-title="' + safeTitle + '" data-expense-amount="' + escapeHtml(expense.amount || 0) + '" data-expense-date="' + safeDate + '" data-expense-category-id="' + escapeHtml(expense.category_id || '') + '" data-expense-payment-status="' + escapeHtml(expense.payment_status || 'pending') + '">Edit</button>'
-                + '<form method="post" class="inline-form" data-expense-delete-form><input type="hidden" name="csrf_token" value="' + escapeHtml(document.querySelector('input[name="csrf_token"]').value) + '"><input type="hidden" name="action" value="delete"><input type="hidden" name="expense_id" value="' + safeId + '"><button class="danger" type="submit" data-loading-button data-loading-text="Deleting...">Delete</button></form>'
+                + '<button class="button secondary" type="button" data-expense-edit data-expense-id="' + safeId + '" data-expense-title="' + safeTitle + '" data-expense-amount="' + escapeHtml(expense.amount || 0) + '" data-expense-date="' + safeDate + '" data-expense-category-id="' + escapeHtml(expense.category_id || '') + '" data-expense-payment-status="' + escapeHtml(expense.payment_status || 'pending') + '">' + T('Edit') + '</button>'
+                + '<form method="post" class="inline-form" data-expense-delete-form><input type="hidden" name="csrf_token" value="' + escapeHtml(document.querySelector('input[name="csrf_token"]').value) + '"><input type="hidden" name="action" value="delete"><input type="hidden" name="expense_id" value="' + safeId + '"><button class="danger" type="submit" data-loading-button data-loading-text="' + T('Deleting...') + '">' + T('Delete') + '</button></form>'
                 + '</div></td></tr>';
         }).join('');
 
         if (tbody) {
-            tbody.innerHTML = rowsHtml || '<tr><td colspan="4" class="muted">No expenses found for the selected filters.</td></tr>';
+            tbody.innerHTML = rowsHtml || '<tr><td colspan="4" class="muted">' + T('No expenses found for the selected filters.') + '</td></tr>';
         }
 
         if (mobileList) {
             mobileList.innerHTML = expenses.map(function (expense) {
                 const safeTitle = escapeHtml(expense.title);
-                const safeCategory = escapeHtml(expense.category_name || 'Uncategorized');
+                const safeCategory = escapeHtml(T(expense.category_name || 'Uncategorized'));
                 const safeDate = escapeHtml(expense.expense_date);
                 const safeId = escapeHtml(expense.id);
                 const isPaid = String(expense.payment_status) === 'paid';
@@ -814,12 +826,12 @@ document.addEventListener('DOMContentLoaded', function () {
                     + '<div class="' + (isPaid ? 'amount-positive' : 'amount-negative') + '">' + formatCurrency(expense.amount || 0) + '</div>'
                     + '</div>'
                     + '<div class="expense-mobile-actions">'
-                    + '<button class="button secondary button-sm" type="button" data-expense-edit data-expense-id="' + safeId + '" data-expense-title="' + safeTitle + '" data-expense-amount="' + escapeHtml(expense.amount || 0) + '" data-expense-date="' + safeDate + '" data-expense-category-id="' + escapeHtml(expense.category_id || '') + '" data-expense-payment-status="' + escapeHtml(expense.payment_status || 'pending') + '">Edit</button>'
+                    + '<button class="button secondary button-sm" type="button" data-expense-edit data-expense-id="' + safeId + '" data-expense-title="' + safeTitle + '" data-expense-amount="' + escapeHtml(expense.amount || 0) + '" data-expense-date="' + safeDate + '" data-expense-category-id="' + escapeHtml(expense.category_id || '') + '" data-expense-payment-status="' + escapeHtml(expense.payment_status || 'pending') + '">' + T('Edit') + '</button>'
                     + '<form method="post" class="inline-form" data-expense-delete-form>'
                     + '<input type="hidden" name="csrf_token" value="' + escapeHtml(document.querySelector('input[name="csrf_token"]').value) + '">'
                     + '<input type="hidden" name="action" value="delete">'
                     + '<input type="hidden" name="expense_id" value="' + safeId + '">'
-                    + '<button class="danger button-sm" type="submit" data-loading-button data-loading-text="Deleting...">Delete</button>'
+                    + '<button class="danger button-sm" type="submit" data-loading-button data-loading-text="' + T('Deleting...') + '">' + T('Delete') + '</button>'
                     + '</form>'
                     + '</div>'
                     + '</article>';
@@ -882,8 +894,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     const payload = await submitApiForm(expensesApiUrl, expenseForm);
                     showToast(
                         isUpdatingExpense
-                            ? 'Expense updated successfully.'
-                            : (payload.message || 'Expense added successfully.'),
+                            ? T('Expense updated successfully.')
+                            : (payload.message || T('Expense added successfully.')),
                         'success'
                     );
                     expenseForm.reset();
@@ -911,7 +923,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 try {
                     const queryString = new URLSearchParams(new FormData(expenseFilterForm)).toString();
                     await refreshExpenses(queryString);
-                    showToast('Expenses filtered successfully.', 'success');
+                    showToast(T('Expenses filtered successfully.'), 'success');
                 } catch (error) {
                     showToast(error.message, 'error');
                 } finally {
@@ -967,7 +979,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 try {
                     await submitApiForm(expensesApiUrl, expenseEditForm);
-                    showToast('Expense successfully edited.', 'success');
+                    showToast(T('Expense successfully edited.'), 'success');
                     closeModal(expenseEditModal);
                     const activeQuery = expenseFilterForm ? new URLSearchParams(new FormData(expenseFilterForm)).toString() : '';
                     const payload = await fetchJson(expensesApiUrl + (activeQuery ? '?' + activeQuery : ''));
@@ -980,7 +992,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (!updatedStillVisible && expenseFilterForm) {
                         expenseFilterForm.reset();
                         await refreshExpenses('');
-                        showToast('Expense updated. Filters were reset so you can see it.', 'warning');
+                        showToast(T('Expense updated. Filters were reset so you can see it.'), 'warning');
                     }
                 } catch (error) {
                     showToast(error.message, 'error');
@@ -999,7 +1011,7 @@ document.addEventListener('DOMContentLoaded', function () {
     themeOptions.forEach(function (option) {
         option.addEventListener('change', function () {
             setTheme(option.value === 'dark' ? 'dark' : 'light');
-            showToast('Theme preview updated', 'success');
+            showToast(T('Theme preview updated'), 'success');
         });
     });
 
@@ -1032,8 +1044,8 @@ document.addEventListener('DOMContentLoaded', function () {
             const isPassword = input.getAttribute('type') === 'password';
             input.setAttribute('type', isPassword ? 'text' : 'password');
             button.classList.toggle('is-visible', isPassword);
-            button.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
-            button.setAttribute('title', isPassword ? 'Hide password' : 'Show password');
+            button.setAttribute('aria-label', isPassword ? T('Hide password') : T('Show password'));
+            button.setAttribute('title', isPassword ? T('Hide password') : T('Show password'));
         });
     });
 
@@ -1057,7 +1069,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (password && confirmPassword && password.value !== confirmPassword.value) {
                     event.preventDefault();
                     form.dataset.validationFailed = '1';
-                    showToast('Passwords do not match.', 'error');
+                    showToast(T('Passwords do not match.'), 'error');
                     confirmPassword.focus();
                     return;
                 }
@@ -1091,7 +1103,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     if (password && confirmPassword && password.value !== confirmPassword.value) {
-                        showToast('Passwords do not match.', 'error');
+                        showToast(T('Passwords do not match.'), 'error');
                         confirmPassword.focus();
                         return;
                     }
@@ -1126,7 +1138,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const currentPassword = deleteAccountForm.querySelector('input[name="current_password"]');
 
             if (!deleteConfirmation || deleteConfirmation.value.trim().toUpperCase() !== 'DELETE') {
-                showToast('Type DELETE to confirm account deletion.', 'error');
+                showToast(T('Type DELETE to confirm account deletion.'), 'error');
                 if (deleteConfirmation) {
                     deleteConfirmation.focus();
                 }
@@ -1135,7 +1147,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             if (!currentPassword || currentPassword.value.trim() === '') {
-                showToast('Enter your current password to continue.', 'error');
+                showToast(T('Enter your current password to continue.'), 'error');
                 if (currentPassword) {
                     currentPassword.focus();
                 }
@@ -1205,7 +1217,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     labels: labels,
                     datasets: [
                         {
-                            label: 'Monthly Expenses',
+                            label: T('Monthly Expenses'),
                             data: values,
                             borderColor: '#22c55e',
                             backgroundColor: 'rgba(34, 197, 94, 0.12)',
@@ -1231,6 +1243,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             },
                         },
                         x: {
+                            reverse: IS_RTL,
                             grid: {
                                 display: false,
                             },
@@ -1240,6 +1253,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         legend: {
                             display: false,
                         },
+                        tooltip: { rtl: IS_RTL },
                     },
                 },
             });
@@ -1267,8 +1281,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     resizeDelay: 180,
                     cutout: '62%',
                     plugins: {
+                        tooltip: { rtl: IS_RTL },
                         legend: {
                             position: 'bottom',
+                            rtl: IS_RTL,
                             labels: {
                                 boxWidth: 12,
                                 usePointStyle: true,
@@ -1324,7 +1340,7 @@ document.addEventListener('DOMContentLoaded', function () {
             headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf, 'Accept': 'application/json' },
             body: JSON.stringify(payload),
         }).then(function (response) {
-            return response.json().catch(function () { return { success: false, message: 'Something went wrong.' }; });
+            return response.json().catch(function () { return { success: false, message: T('Something went wrong.') }; });
         });
     };
 
@@ -1352,7 +1368,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         if (!items || items.length === 0) {
-            list.innerHTML = '<li class="notifications-empty muted">No notifications yet. Bill reminders, budget alerts and monthly summaries will show up here.</li>';
+            list.innerHTML = '<li class="notifications-empty muted">' + T('No notifications yet. Bill reminders, budget alerts and monthly summaries will show up here.') + '</li>';
             return;
         }
 
@@ -1474,15 +1490,15 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!supported) {
             if (isIos && !isStandalone) {
                 iosHelp.hidden = false;
-                setStatus('Add the app to your Home Screen to get notifications on this device.', 'none');
+                setStatus(T('Add the app to your Home Screen to get notifications on this device.'), 'none');
             } else {
-                setStatus('This browser does not support notifications. Bill reminders still come by email.', 'none');
+                setStatus(T('This browser does not support notifications. Bill reminders still come by email.'), 'none');
             }
             return Promise.resolve();
         }
 
         if (Notification.permission === 'denied') {
-            setStatus('Notifications are blocked for this site in your browser settings. Allow them there, then reload this page.', 'none');
+            setStatus(T('Notifications are blocked for this site in your browser settings. Allow them there, then reload this page.'), 'none');
             return Promise.resolve();
         }
 
@@ -1490,12 +1506,12 @@ document.addEventListener('DOMContentLoaded', function () {
             return registration.pushManager.getSubscription();
         }).then(function (subscription) {
             if (subscription && Notification.permission === 'granted') {
-                setStatus('On. Bill reminders and budget alerts will pop up on this device.', 'on');
+                setStatus(T('On. Bill reminders and budget alerts will pop up on this device.'), 'on');
             } else {
-                setStatus('Off on this device.', 'off');
+                setStatus(T('Off on this device.'), 'off');
             }
         }).catch(function () {
-            setStatus('This browser could not start notifications for the site. Try reloading the page, or use Chrome, Edge, Firefox or the installed app.', 'none');
+            setStatus(T('This browser could not start notifications for the site. Try reloading the page, or use Chrome, Edge, Firefox or the installed app.'), 'none');
         });
     };
 
@@ -1503,19 +1519,19 @@ document.addEventListener('DOMContentLoaded', function () {
         const push = result && result.data ? result.data.push : null;
 
         if (!push || !push.configured || !push.public_key) {
-            setStatus('Device notifications are not set up on the server yet. Bill reminders still come by email.', 'none');
+            setStatus(T('Device notifications are not set up on the server yet. Bill reminders still come by email.'), 'none');
             return;
         }
 
         publicKey = push.public_key;
         return refresh();
     }).catch(function () {
-        setStatus('Could not check notifications right now.', 'none');
+        setStatus(T('Could not check notifications right now.'), 'none');
     });
 
     enableButton.addEventListener('click', function () {
         enableButton.disabled = true;
-        statusText.textContent = 'Asking your browser for permission...';
+        statusText.textContent = T('Asking your browser for permission...');
 
         Notification.requestPermission().then(function (permission) {
             if (permission !== 'granted') {
@@ -1540,7 +1556,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (error && error.message === 'permission') {
                 setStatus('Permission was not given, so notifications stay off on this device.', Notification.permission === 'denied' ? 'none' : 'off');
             } else {
-                setStatus('Could not turn notifications on. Please try again.', 'off');
+                setStatus(T('Could not turn notifications on. Please try again.'), 'off');
             }
         }).finally(function () {
             enableButton.disabled = false;
@@ -1550,7 +1566,7 @@ document.addEventListener('DOMContentLoaded', function () {
     testButton.addEventListener('click', function () {
         testButton.disabled = true;
         post({ action: 'test' }).then(function (result) {
-            statusText.textContent = result.message || 'Test sent.';
+            statusText.textContent = result.message || T('Test sent.');
             setUnread(0);
         }).finally(function () {
             testButton.disabled = false;
@@ -1636,9 +1652,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 legend: {
                     display: !isDoughnut,
                     position: 'bottom',
+                    rtl: IS_RTL,
                     labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, boxHeight: 8, padding: 14 },
                 },
                 tooltip: {
+                    rtl: IS_RTL,
                     callbacks: {
                         label: function (context) {
                             const value = isDoughnut ? context.parsed : context.parsed.y;
@@ -1653,9 +1671,10 @@ document.addEventListener('DOMContentLoaded', function () {
             options.cutout = '68%';
         } else {
             options.scales = {
-                x: { stacked: !!config.stacked, grid: { display: false }, border: { display: false } },
+                x: { reverse: IS_RTL, stacked: !!config.stacked, grid: { display: false }, border: { display: false } },
                 y: {
                     stacked: !!config.stacked,
+                    position: IS_RTL ? 'right' : 'left',
                     beginAtZero: true,
                     grid: { color: gridColor },
                     border: { display: false },

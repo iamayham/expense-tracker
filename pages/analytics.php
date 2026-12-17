@@ -47,7 +47,7 @@ $monthLabels = [];
 for ($i = 0; $i < 6; $i++) {
     $month = $rangeStart->modify("+{$i} months");
     $monthKeys[] = $month->format('Y-m');
-    $monthLabels[] = $month->format('M');
+    $monthLabels[] = monthNameLocal((int) $month->format('n'), true);
 }
 $rangeEnd = $monthStart->modify('+1 month')->format('Y-m-d');
 
@@ -101,43 +101,43 @@ $trendConfig = [
     'type' => 'bar',
     'labels' => $monthLabels,
     'datasets' => [
-        ['label' => 'Income', 'data' => array_map(static fn(string $k): float => round($incomeByMonth[$k] ?? 0, 2), $monthKeys), 'color' => 'income'],
-        ['label' => 'Spending', 'data' => array_map(static fn(string $k): float => round($spendByMonth[$k], 2), $monthKeys), 'color' => 'spend'],
+        ['label' => t('Income'), 'data' => array_map(static fn(string $k): float => round($incomeByMonth[$k] ?? 0, 2), $monthKeys), 'color' => 'income'],
+        ['label' => t('Spending'), 'data' => array_map(static fn(string $k): float => round($spendByMonth[$k], 2), $monthKeys), 'color' => 'spend'],
     ],
 ];
 
 $stackDatasets = [];
 foreach ($stackSeries as $name => $values) {
-    $stackDatasets[] = ['label' => $name, 'data' => array_map(static fn(float $v): float => round($v, 2), array_values($values))];
+    $stackDatasets[] = ['label' => categoryLabel((string) $name), 'data' => array_map(static fn(float $v): float => round($v, 2), array_values($values))];
 }
 if (array_sum($otherSeries) > 0) {
-    $stackDatasets[] = ['label' => 'Everything else', 'data' => array_map(static fn(float $v): float => round($v, 2), array_values($otherSeries)), 'color' => 'muted'];
+    $stackDatasets[] = ['label' => t('Everything else'), 'data' => array_map(static fn(float $v): float => round($v, 2), array_values($otherSeries)), 'color' => 'muted'];
 }
 $stackConfig = ['type' => 'bar', 'stacked' => true, 'labels' => $monthLabels, 'datasets' => $stackDatasets];
 
 $doughnutConfig = [
     'type' => 'doughnut',
-    'labels' => array_map(static fn(array $r): string => (string) $r['category_name'], $monthCategories),
-    'datasets' => [['label' => 'Spent', 'data' => array_map(static fn(array $r): float => round((float) $r['total'], 2), $monthCategories)]],
+    'labels' => array_map(static fn(array $r): string => categoryLabel((string) $r['category_name']), $monthCategories),
+    'datasets' => [['label' => t('Spent'), 'data' => array_map(static fn(array $r): float => round((float) $r['total'], 2), $monthCategories)]],
 ];
 
-$monthTitle = $monthStart->format('F Y');
+$monthTitle = monthNameLocal((int) $monthStart->format('n')) . ' ' . $monthStart->format('Y');
 $selfUrl = static fn(string $month): string => 'analytics.php?month=' . rawurlencode($month);
 
-$pageTitle = 'Analytics';
-$pageSubtitle = 'Where your money went, month by month';
+$pageTitle = t('Analytics');
+$pageSubtitle = t('Where your money went, month by month');
 require_once __DIR__ . '/../includes/header.php';
 ?>
 <div class="analytics-month-bar card">
-    <a class="button secondary icon-button" href="<?= e($selfUrl($previousMonth)); ?>" aria-label="Previous month">
+    <a class="button secondary icon-button" href="<?= e($selfUrl($previousMonth)); ?>" aria-label="<?= e(t('Previous month')); ?>">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
     </a>
     <div class="analytics-month-title">
-        <span class="muted"><?= $isCurrentMonth ? 'This month' : 'Month'; ?></span>
+        <span class="muted"><?= $isCurrentMonth ? t('This month') : t('Month'); ?></span>
         <strong><?= e($monthTitle); ?></strong>
     </div>
     <?php if ($hasNextMonth): ?>
-        <a class="button secondary icon-button" href="<?= e($selfUrl($nextMonth)); ?>" aria-label="Next month">
+        <a class="button secondary icon-button" href="<?= e($selfUrl($nextMonth)); ?>" aria-label="<?= e(t('Next month')); ?>">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         </a>
     <?php else: ?>
@@ -149,30 +149,30 @@ require_once __DIR__ . '/../includes/header.php';
 
 <div class="analytics-tiles">
     <section class="card analytics-tile">
-        <p class="muted">Spent</p>
+        <p class="muted"><?= e(t('Spent')); ?></p>
         <p class="analytics-tile-value"><?= e(formatCurrency($selectedTotals['spent'])); ?></p>
         <?php if ($changePercent !== null): ?>
             <p class="analytics-change <?= $changePercent > 0 ? 'is-up' : 'is-down'; ?>">
-                <?= $changePercent > 0 ? '▲' : '▼'; ?> <?= e(number_format(abs($changePercent), 0)); ?>% vs <?= e($monthStart->modify('-1 month')->format('M')); ?>
+                <?= $changePercent > 0 ? '▲' : '▼'; ?> <?= e(t('{p}% vs {month}', ['p' => number_format(abs($changePercent), 0), 'month' => monthNameLocal((int) $monthStart->modify('-1 month')->format('n'), true)])); ?>
             </p>
         <?php else: ?>
-            <p class="analytics-change muted">No spending last month</p>
+            <p class="analytics-change muted"><?= e(t('No spending last month')); ?></p>
         <?php endif; ?>
     </section>
     <section class="card analytics-tile">
-        <p class="muted">Income</p>
+        <p class="muted"><?= e(t('Income')); ?></p>
         <p class="analytics-tile-value"><?= e(formatCurrency($selectedTotals['income'])); ?></p>
-        <p class="analytics-change muted">Left: <?= e(formatCurrency($selectedTotals['income'] - $selectedTotals['spent'])); ?></p>
+        <p class="analytics-change muted"><?= e(t('Left: {amount}', ['amount' => formatCurrency($selectedTotals['income'] - $selectedTotals['spent'])])); ?></p>
     </section>
     <section class="card analytics-tile">
-        <p class="muted">Daily average</p>
+        <p class="muted"><?= e(t('Daily average')); ?></p>
         <p class="analytics-tile-value"><?= e(formatCurrency($dailyAverage)); ?></p>
-        <p class="analytics-change muted">Over <?= $daysCounted; ?> days</p>
+        <p class="analytics-change muted"><?= e(tn($daysCounted, 'Over {n} day', 'Over {n} days')); ?></p>
     </section>
     <section class="card analytics-tile">
-        <p class="muted">Top category</p>
-        <p class="analytics-tile-value analytics-tile-text"><?= e($monthCategories ? (string) $monthCategories[0]['category_name'] : '—'); ?></p>
-        <p class="analytics-change muted"><?= $monthCategories ? e(formatCurrency((float) $monthCategories[0]['total'])) : 'Nothing spent yet'; ?></p>
+        <p class="muted"><?= e(t('Top category')); ?></p>
+        <p class="analytics-tile-value analytics-tile-text"><?= e($monthCategories ? categoryLabel((string) $monthCategories[0]['category_name']) : '—'); ?></p>
+        <p class="analytics-change muted"><?= $monthCategories ? e(formatCurrency((float) $monthCategories[0]['total'])) : t('Nothing spent yet'); ?></p>
     </section>
 </div>
 
@@ -180,20 +180,20 @@ require_once __DIR__ . '/../includes/header.php';
     <section class="card chart-card analytics-categories">
         <div class="section-header">
             <div>
-                <h2>By category</h2>
+                <h2><?= e(t('By category')); ?></h2>
                 <p class="muted"><?= e($monthTitle); ?></p>
             </div>
         </div>
         <?php if ($monthCategories): ?>
             <div class="analytics-doughnut">
-                <canvas data-chart-config='<?= e(json_encode($doughnutConfig, JSON_THROW_ON_ERROR)); ?>' aria-label="Spending by category"></canvas>
+                <canvas data-chart-config='<?= e(json_encode($doughnutConfig, JSON_THROW_ON_ERROR)); ?>' aria-label="<?= e(t('Spending by category')); ?>"></canvas>
             </div>
             <ul class="category-rank">
                 <?php foreach ($monthCategories as $index => $row):
                     $share = $selectedTotals['spent'] > 0 ? ((float) $row['total'] / $selectedTotals['spent']) * 100 : 0; ?>
                     <li>
                         <span class="category-rank-dot" data-palette-index="<?= (int) $index; ?>"></span>
-                        <span class="category-rank-name"><?= e((string) $row['category_name']); ?></span>
+                        <span class="category-rank-name"><?= e(categoryLabel((string) $row['category_name'])); ?></span>
                         <span class="category-rank-bar"><span style="width: <?= e(number_format($share, 1, '.', '')); ?>%" data-palette-index="<?= (int) $index; ?>"></span></span>
                         <span class="category-rank-share"><?= e(number_format($share, 0)); ?>%</span>
                         <span class="category-rank-amount"><?= e(formatCurrency((float) $row['total'])); ?></span>
@@ -201,39 +201,39 @@ require_once __DIR__ . '/../includes/header.php';
                 <?php endforeach; ?>
             </ul>
         <?php else: ?>
-            <p class="muted empty-chart">No spending in <?= e($monthTitle); ?>.</p>
+            <p class="muted empty-chart"><?= e(t('No spending in {month}.', ['month' => $monthTitle])); ?></p>
         <?php endif; ?>
     </section>
 
     <section class="card chart-card">
         <div class="section-header">
             <div>
-                <h2>Income vs spending</h2>
-                <p class="muted">Six months to <?= e($monthStart->format('M Y')); ?></p>
+                <h2><?= e(t('Income vs spending')); ?></h2>
+                <p class="muted"><?= e(t('Six months to {month}', ['month' => monthNameLocal((int) $monthStart->format('n'), true) . ' ' . $monthStart->format('Y')])); ?></p>
             </div>
         </div>
         <?php if ($hasRangeData): ?>
             <div class="analytics-chart-box">
-                <canvas data-chart-config='<?= e(json_encode($trendConfig, JSON_THROW_ON_ERROR)); ?>' aria-label="Income and spending by month"></canvas>
+                <canvas data-chart-config='<?= e(json_encode($trendConfig, JSON_THROW_ON_ERROR)); ?>' aria-label="<?= e(t('Income and spending by month')); ?>"></canvas>
             </div>
         <?php else: ?>
-            <p class="muted empty-chart">No data for these months yet.</p>
+            <p class="muted empty-chart"><?= e(t('No data for these months yet.')); ?></p>
         <?php endif; ?>
     </section>
 
     <section class="card chart-card analytics-wide">
         <div class="section-header">
             <div>
-                <h2>Categories by month</h2>
-                <p class="muted">Your top <?= count($topCategories); ?> categories over six months</p>
+                <h2><?= e(t('Categories by month')); ?></h2>
+                <p class="muted"><?= e(t('Your top {n} categories over six months', ['n' => count($topCategories)])); ?></p>
             </div>
         </div>
         <?php if ($stackDatasets): ?>
             <div class="analytics-chart-box is-tall">
-                <canvas data-chart-config='<?= e(json_encode($stackConfig, JSON_THROW_ON_ERROR)); ?>' aria-label="Spending by category for each month"></canvas>
+                <canvas data-chart-config='<?= e(json_encode($stackConfig, JSON_THROW_ON_ERROR)); ?>' aria-label="<?= e(t('Spending by category for each month')); ?>"></canvas>
             </div>
         <?php else: ?>
-            <p class="muted empty-chart">No spending in these months yet.</p>
+            <p class="muted empty-chart"><?= e(t('No spending in these months yet.')); ?></p>
         <?php endif; ?>
     </section>
 </div>

@@ -14,8 +14,8 @@ $isNegativeBalance = (float) $summary['total_balance'] < 0;
 $upcomingBills = listBillsForUser(currentUserId(), 'upcoming', 3);
 $billsSummary = billsSummaryForUser(currentUserId());
 
-$pageTitle = 'Dashboard';
-$pageSubtitle = 'Here is how your month looks.';
+$pageTitle = t('Dashboard');
+$pageSubtitle = t('Here is how your month looks.');
 $pageActions = '';
 require_once __DIR__ . '/includes/header.php';
 ?>
@@ -26,16 +26,16 @@ $recentTransactions = array_slice($summary['recent_transactions'], 0, 5);
 ?>
 <section class="dash-hero">
     <div class="dash-hero-main">
-        <p class="dash-hero-label">Total balance</p>
+        <p class="dash-hero-label"><?= e(t('Total balance')); ?></p>
         <p class="dash-hero-amount <?= $isNegativeBalance ? 'is-negative' : ''; ?>"><?= e(formatCurrency($summary['total_balance'])); ?></p>
-        <p class="dash-hero-note"><?= $isNegativeBalance ? 'Your paid expenses are higher than your income.' : 'Income minus paid expenses.'; ?></p>
+        <p class="dash-hero-note"><?= $isNegativeBalance ? t('Your paid expenses are higher than your income.') : t('Income minus paid expenses.'); ?></p>
     </div>
     <div class="dash-hero-actions">
         <a class="dash-hero-button is-primary" href="<?= e(url('?add=1')); ?>" data-open-quick-add-modal>
-            <span aria-hidden="true">+</span> Add expense
+            <span aria-hidden="true">+</span> <?= e(t('Add expense')); ?>
         </a>
         <a class="dash-hero-button" href="<?= e(url('pages/income.php#income-form')); ?>">
-            <span aria-hidden="true">+</span> Add income
+            <span aria-hidden="true">+</span> <?= e(t('Add income')); ?>
         </a>
     </div>
 </section>
@@ -44,23 +44,23 @@ $recentTransactions = array_slice($summary['recent_transactions'], 0, 5);
     <section class="card stat-tile">
         <span class="stat-tile-icon is-income" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 19V5m0 0-5 5m5-5 5 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         <div>
-            <p class="stat-tile-label">Income this month</p>
+            <p class="stat-tile-label"><?= e(t('Income this month')); ?></p>
             <p class="stat-tile-value"><?= e(formatCurrency($monthlyIncome)); ?></p>
         </div>
     </section>
     <section class="card stat-tile">
         <span class="stat-tile-icon is-expense" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         <div>
-            <p class="stat-tile-label">Spent this month</p>
+            <p class="stat-tile-label"><?= e(t('Spent this month')); ?></p>
             <p class="stat-tile-value"><?= e(formatCurrency($monthlyExpenses)); ?></p>
         </div>
     </section>
     <a class="card stat-tile stat-tile-link" href="<?= e(url('pages/bills.php')); ?>">
         <span class="stat-tile-icon is-pending" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="5.5" width="16" height="14" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M8 3.5v4M16 3.5v4M4 10h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
         <div>
-            <p class="stat-tile-label">Bills due soon</p>
+            <p class="stat-tile-label"><?= e(t('Bills due soon')); ?></p>
             <p class="stat-tile-value"><?= e(formatCurrency($billsSummary['month_total'] + $billsSummary['overdue_total'])); ?></p>
-            <p class="stat-tile-note"><?= $billsSummary['overdue_count'] > 0 ? e($billsSummary['overdue_count'] . ' overdue') : 'Next 30 days'; ?></p>
+            <p class="stat-tile-note"><?= $billsSummary['overdue_count'] > 0 ? e(t('{n} overdue', ['n' => $billsSummary['overdue_count']])) : e(t('Next 30 days')); ?></p>
         </div>
     </a>
 </div>
@@ -69,8 +69,8 @@ $recentTransactions = array_slice($summary['recent_transactions'], 0, 5);
     <section class="card budget-card">
         <div class="section-header">
             <div>
-                <h2>Monthly budget</h2>
-                <p class="muted">Spending compared with this month's income</p>
+                <h2><?= e(t('Monthly budget')); ?></h2>
+                <p class="muted"><?= e(t('Spending compared with this month\'s income')); ?></p>
             </div>
             <span class="budget-percent <?= e($budgetTone); ?>"><?= e(number_format($budgetProgress, 0)); ?>%</span>
         </div>
@@ -79,15 +79,15 @@ $recentTransactions = array_slice($summary['recent_transactions'], 0, 5);
         </div>
         <dl class="budget-figures">
             <div>
-                <dt>Income</dt>
+                <dt><?= e(t('Income')); ?></dt>
                 <dd><?= e(formatCurrency($monthlyIncome)); ?></dd>
             </div>
             <div>
-                <dt>Spent</dt>
+                <dt><?= e(t('Spent')); ?></dt>
                 <dd><?= e(formatCurrency($monthlyExpenses)); ?></dd>
             </div>
             <div>
-                <dt><?= $leftToSpend < 0 ? 'Over by' : 'Left'; ?></dt>
+                <dt><?= $leftToSpend < 0 ? t('Over by') : t('Left'); ?></dt>
                 <dd class="<?= $leftToSpend < 0 ? 'is-negative' : 'is-positive'; ?>"><?= e(formatCurrency(abs($leftToSpend))); ?></dd>
             </div>
         </dl>
@@ -96,10 +96,10 @@ $recentTransactions = array_slice($summary['recent_transactions'], 0, 5);
     <section class="card bills-dash-card">
         <div class="section-header">
             <div>
-                <h2>Upcoming bills</h2>
-                <p class="muted"><?= $billsSummary['month_count'] > 0 ? e(formatCurrency($billsSummary['month_total'])) . ' due in the next 30 days' : 'Nothing due in the next 30 days'; ?></p>
+                <h2><?= e(t('Upcoming bills')); ?></h2>
+                <p class="muted"><?= $billsSummary['month_count'] > 0 ? e(t('{amount} due in the next 30 days', ['amount' => formatCurrency($billsSummary['month_total'])])) : t('Nothing due in the next 30 days'); ?></p>
             </div>
-            <a class="text-link" href="<?= e(url('pages/bills.php')); ?>"><?= $upcomingBills ? 'See all' : 'Add a bill'; ?></a>
+            <a class="text-link" href="<?= e(url('pages/bills.php')); ?>"><?= $upcomingBills ? t('See all') : t('Add a bill'); ?></a>
         </div>
         <?php if ($upcomingBills): ?>
             <ul class="tx-list">
@@ -116,22 +116,22 @@ $recentTransactions = array_slice($summary['recent_transactions'], 0, 5);
                 <?php endforeach; ?>
             </ul>
         <?php else: ?>
-            <p class="muted bills-dash-empty">Add rent, a loan payment or a subscription and get a reminder before it is due.</p>
+            <p class="muted bills-dash-empty"><?= e(t('Add rent, a loan payment or a subscription and get a reminder before it is due.')); ?></p>
         <?php endif; ?>
     </section>
 
     <section class="card recent-list-card">
         <div class="section-header">
             <div>
-                <h2>Recent expenses</h2>
-                <p class="muted">Your latest entries</p>
+                <h2><?= e(t('Recent expenses')); ?></h2>
+                <p class="muted"><?= e(t('Your latest entries')); ?></p>
             </div>
-            <a class="text-link" href="<?= e(url('pages/expenses.php')); ?>">See all</a>
+            <a class="text-link" href="<?= e(url('pages/expenses.php')); ?>"><?= e(t('See all')); ?></a>
         </div>
         <?php if ($recentTransactions): ?>
             <ul class="tx-list">
                 <?php foreach ($recentTransactions as $transaction): ?>
-                    <?php $categoryName = (string) ($transaction['category_name'] ?? 'Uncategorized'); ?>
+                    <?php $categoryName = categoryLabel((string) ($transaction['category_name'] ?? 'Uncategorized')); ?>
                     <li class="tx-row">
                         <span class="tx-avatar" aria-hidden="true"><?= e(strtoupper(mb_substr($categoryName, 0, 1))); ?></span>
                         <div class="tx-main">
@@ -144,8 +144,8 @@ $recentTransactions = array_slice($summary['recent_transactions'], 0, 5);
             </ul>
         <?php else: ?>
             <div class="empty-state">
-                <p>No expenses yet.</p>
-                <a class="button button-sm" href="<?= e(url('?add=1')); ?>" data-open-quick-add-modal>Add your first expense</a>
+                <p><?= e(t('No expenses yet.')); ?></p>
+                <a class="button button-sm" href="<?= e(url('?add=1')); ?>" data-open-quick-add-modal><?= e(t('Add your first expense')); ?></a>
             </div>
         <?php endif; ?>
     </section>

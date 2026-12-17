@@ -12,17 +12,17 @@ if ($method === 'GET') {
     $user = getCurrentUser($userId);
 
     if (!$user) {
-        jsonResponse(false, 'User profile could not be loaded.', [], 404);
+        jsonResponse(false, t('User profile could not be loaded.'), [], 404);
     }
 
-    jsonResponse(true, 'Settings loaded successfully.', [
+    jsonResponse(true, t('Settings loaded successfully.'), [
         'user' => $user,
         'currencies' => availableCurrencies(),
     ]);
 }
 
 if ($method !== 'POST') {
-    jsonResponse(false, 'Method not allowed.', [], 405);
+    jsonResponse(false, t('Method not allowed.'), [], 405);
 }
 
 verifyCsrf();
@@ -90,4 +90,4 @@ if ($action === 'delete_account') {
     jsonResponse(true, $result['message'] ?? 'Your account was deleted.');
 }
 
-jsonResponse(false, 'Unsupported settings action.', [], 400);
+jsonResponse(false, t('Unsupported settings action.'), [], 400);

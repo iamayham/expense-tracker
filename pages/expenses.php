@@ -31,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $result = saveExpenseForUser($userId, $_POST, $expenseId);
 
     if ($result['success']) {
-        setFlash('success', $result['message'] ?? 'Expense saved successfully.');
+        setFlash('success', $result['message'] ?? t('Expense saved successfully.'));
         redirect('pages/expenses.php');
     }
 
@@ -49,11 +49,11 @@ $expenses = listExpensesForUser($userId, [
     'search' => $filterSearch,
 ]);
 $expenseSummary = getExpenseSummaryForUser($userId);
-$currentMonthLabel = date('F');
+$currentMonthLabel = monthNameLocal((int) date('n'));
 
-$pageTitle = 'Expenses';
-$pageSubtitle = 'Everything you have spent';
-$pageActions = '<button class="button button-lg" type="button" data-open-quick-add-modal>Add expense</button>';
+$pageTitle = t('Expenses');
+$pageSubtitle = t('Everything you have spent');
+$pageActions = '<button class="button button-lg" type="button" data-open-quick-add-modal>' . e(t('Add expense')) . '</button>';
 require_once __DIR__ . '/../includes/header.php';
 ?>
 <?php if ($errors): ?>
@@ -70,32 +70,32 @@ require_once __DIR__ . '/../includes/header.php';
         <form method="get" data-expense-filter-form>
             <div class="form-grid">
                 <div class="field full">
-                    <label for="search">Search</label>
-                    <input id="search" type="search" name="search" value="<?= e($filterSearch); ?>" placeholder="Search by name or category">
+                    <label for="search"><?= e(t('Search')); ?></label>
+                    <input id="search" type="search" name="search" value="<?= e($filterSearch); ?>" placeholder="<?= e(t('Search by name or category')); ?>">
                 </div>
                 <div class="field full">
-                    <label for="filter_category_id">Category</label>
+                    <label for="filter_category_id"><?= e(t('Category')); ?></label>
                     <select id="filter_category_id" name="category_id">
-                        <option value="">All categories</option>
+                        <option value=""><?= e(t('All categories')); ?></option>
                         <?php foreach ($categories as $category): ?>
                             <option value="<?= e((string) $category['id']); ?>" <?= $filterCategory === (int) $category['id'] ? 'selected' : ''; ?>>
-                                <?= e($category['name']); ?>
+                                <?= e(categoryLabel($category['name'])); ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div class="field">
-                    <label for="from_date">From</label>
+                    <label for="from_date"><?= e(t('From')); ?></label>
                     <input id="from_date" type="date" name="from_date" value="<?= e($filterFrom); ?>">
                 </div>
                 <div class="field">
-                    <label for="to_date">To</label>
+                    <label for="to_date"><?= e(t('To')); ?></label>
                     <input id="to_date" type="date" name="to_date" value="<?= e($filterTo); ?>">
                 </div>
             </div>
             <div class="actions" style="margin-top: 1rem;">
-                <button type="submit" data-loading-button data-loading-text="Searching...">Search</button>
-                <a class="button secondary" href="<?= e(url('pages/expenses.php')); ?>">Reset</a>
+                <button type="submit" data-loading-button data-loading-text="<?= e(t('Searching...')); ?>"><?= e(t('Search')); ?></button>
+                <a class="button secondary" href="<?= e(url('pages/expenses.php')); ?>"><?= e(t('Reset')); ?></a>
             </div>
         </form>
     </section>
@@ -103,17 +103,17 @@ require_once __DIR__ . '/../includes/header.php';
 
 <section class="card section-gap table-card">
     <div class="card-header-block">
-        <h2>All expenses</h2>
-        <p class="muted">Every transaction in one place.</p>
+        <h2><?= e(t('All expenses')); ?></h2>
+        <p class="muted"><?= e(t('Every transaction in one place.')); ?></p>
     </div>
     <div class="table-wrap">
         <table>
             <thead>
             <tr>
-                <th>Title</th>
-                <th>Category</th>
-                <th>Date</th>
-                <th>Amount</th>
+                <th><?= e(t('Title')); ?></th>
+                <th><?= e(t('Category')); ?></th>
+                <th><?= e(t('Date')); ?></th>
+                <th><?= e(t('Amount')); ?></th>
             </tr>
             </thead>
             <tbody data-expenses-tbody>
@@ -124,13 +124,13 @@ require_once __DIR__ . '/../includes/header.php';
                             <strong><?= e($expense['title']); ?></strong>
                             <div class="table-meta">
                                 <?php if (($expense['payment_status'] ?? 'pending') === 'paid'): ?>
-                                    <span class="badge badge-success">Paid</span>
+                                    <span class="badge badge-success"><?= e(t('Paid')); ?></span>
                                 <?php else: ?>
-                                    <span class="badge badge-warning">Not Paid</span>
+                                    <span class="badge badge-warning"><?= e(t('Not Paid')); ?></span>
                                 <?php endif; ?>
                             </div>
                         </td>
-                        <td data-label="Category"><?= e($expense['category_name'] ?? 'Uncategorized'); ?></td>
+                        <td data-label="Category"><?= e(categoryLabel($expense['category_name'] ?? 'Uncategorized')); ?></td>
                         <td data-label="Date"><?= e(formatDate($expense['expense_date'])); ?></td>
                         <td data-label="Amount" class="<?= ($expense['payment_status'] ?? 'pending') === 'paid' ? 'amount-positive' : 'amount-negative'; ?>">
                             <?= e(formatCurrency((float) $expense['amount'])); ?>
@@ -145,12 +145,12 @@ require_once __DIR__ . '/../includes/header.php';
                                     data-expense-date="<?= e($expense['expense_date']); ?>"
                                     data-expense-category-id="<?= e((string) ($expense['category_id'] ?? '')); ?>"
                                     data-expense-payment-status="<?= e($expense['payment_status'] ?? 'pending'); ?>"
-                                >Edit</button>
+                                ><?= e(t('Edit')); ?></button>
                                 <form method="post" class="inline-form" data-expense-delete-form>
                                     <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
                                     <input type="hidden" name="action" value="delete">
                                     <input type="hidden" name="expense_id" value="<?= e((string) $expense['id']); ?>">
-                                    <button class="danger" type="submit" data-loading-button data-loading-text="Deleting...">Delete</button>
+                                    <button class="danger" type="submit" data-loading-button data-loading-text="<?= e(t('Deleting...')); ?>"><?= e(t('Delete')); ?></button>
                                 </form>
                             </div>
                         </td>
@@ -158,7 +158,7 @@ require_once __DIR__ . '/../includes/header.php';
                 <?php endforeach; ?>
             <?php else: ?>
                 <tr>
-                    <td colspan="4" class="muted">No expenses found for the selected filters.</td>
+                    <td colspan="4" class="muted"><?= e(t('No expenses found for the selected filters.')); ?></td>
                 </tr>
             <?php endif; ?>
             </tbody>
@@ -169,7 +169,7 @@ require_once __DIR__ . '/../includes/header.php';
             <article class="expense-mobile-card" data-swipe-card>
                 <div class="expense-mobile-main">
                     <strong><?= e($expense['title']); ?></strong>
-                    <span class="muted"><?= e($expense['category_name'] ?? 'Uncategorized'); ?> • <?= e(formatDate($expense['expense_date'])); ?></span>
+                    <span class="muted"><?= e(categoryLabel($expense['category_name'] ?? 'Uncategorized')); ?> • <?= e(formatDate($expense['expense_date'])); ?></span>
                     <div class="<?= ($expense['payment_status'] ?? 'pending') === 'paid' ? 'amount-positive' : 'amount-negative'; ?>">
                         <?= e(formatCurrency((float) $expense['amount'])); ?>
                     </div>
@@ -185,12 +185,12 @@ require_once __DIR__ . '/../includes/header.php';
                         data-expense-date="<?= e($expense['expense_date']); ?>"
                         data-expense-category-id="<?= e((string) ($expense['category_id'] ?? '')); ?>"
                         data-expense-payment-status="<?= e($expense['payment_status'] ?? 'pending'); ?>"
-                    >Edit</button>
+                    ><?= e(t('Edit')); ?></button>
                     <form method="post" class="inline-form" data-expense-delete-form>
                         <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
                         <input type="hidden" name="action" value="delete">
                         <input type="hidden" name="expense_id" value="<?= e((string) $expense['id']); ?>">
-                        <button class="danger button-sm" type="submit" data-loading-button data-loading-text="Deleting...">Delete</button>
+                        <button class="danger button-sm" type="submit" data-loading-button data-loading-text="<?= e(t('Deleting...')); ?>"><?= e(t('Delete')); ?></button>
                     </form>
                 </div>
             </article>
@@ -199,13 +199,13 @@ require_once __DIR__ . '/../includes/header.php';
 </section>
 </div>
 <div class="modal-backdrop quick-add-sheet" id="expenseEditModal" hidden>
-    <div class="modal-card" role="dialog" aria-modal="true" aria-label="Edit Expense">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-label="<?= e(t('Edit Expense')); ?>">
         <div class="modal-header">
             <div>
-                <h3>Edit Expense</h3>
-                <p class="muted">Update details without leaving this page.</p>
+                <h3><?= e(t('Edit Expense')); ?></h3>
+                <p class="muted"><?= e(t('Update details without leaving this page.')); ?></p>
             </div>
-            <button class="modal-close" type="button" data-modal-close aria-label="Close">&times;</button>
+            <button class="modal-close" type="button" data-modal-close aria-label="<?= e(t('Close')); ?>">&times;</button>
         </div>
         <form method="post" data-expense-edit-form>
             <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
@@ -213,44 +213,44 @@ require_once __DIR__ . '/../includes/header.php';
             <input type="hidden" name="expense_id" value="0" data-edit-expense-id>
             <div class="form-grid">
                 <div class="field full">
-                    <label for="edit_expense_title">Title</label>
+                    <label for="edit_expense_title"><?= e(t('Title')); ?></label>
                     <input id="edit_expense_title" type="text" name="title" required>
                 </div>
                 <div class="field">
-                    <label for="edit_expense_amount">Amount</label>
+                    <label for="edit_expense_amount"><?= e(t('Amount')); ?></label>
                     <input id="edit_expense_amount" type="number" step="0.01" min="0.01" name="amount" required>
                 </div>
                 <div class="field">
-                    <label for="edit_expense_date">Date</label>
+                    <label for="edit_expense_date"><?= e(t('Date')); ?></label>
                     <input id="edit_expense_date" type="date" name="expense_date" required>
                 </div>
                 <div class="field">
-                    <label for="edit_expense_category">Category</label>
+                    <label for="edit_expense_category"><?= e(t('Category')); ?></label>
                     <select id="edit_expense_category" name="category_id" required>
-                        <option value="">Select a category</option>
+                        <option value=""><?= e(t('Select a category')); ?></option>
                         <?php foreach ($categories as $category): ?>
                             <option value="<?= e((string) $category['id']); ?>">
-                                <?= e($category['name']); ?><?= (int) $category['is_default'] === 1 ? ' (Default)' : ''; ?>
+                                <?= e(categoryLabel($category['name'])); ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div class="field">
-                    <label>Payment Status</label>
+                    <label><?= e(t('Payment Status')); ?></label>
                     <div class="radio-group">
                         <label class="radio-pill">
                             <input type="radio" name="payment_status" value="paid">
-                            <span>Paid</span>
+                            <span><?= e(t('Paid')); ?></span>
                         </label>
                         <label class="radio-pill">
                             <input type="radio" name="payment_status" value="pending" checked>
-                            <span>Not Paid</span>
+                            <span><?= e(t('Not Paid')); ?></span>
                         </label>
                     </div>
                 </div>
             </div>
             <div class="actions" style="margin-top: 1rem;">
-                <button class="button-lg" type="submit" data-loading-button data-loading-text="Updating...">Update Expense</button>
+                <button class="button-lg" type="submit" data-loading-button data-loading-text="<?= e(t('Updating...')); ?>"><?= e(t('Update Expense')); ?></button>
             </div>
         </form>
     </div>

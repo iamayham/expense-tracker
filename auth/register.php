@@ -16,19 +16,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $confirmPassword = (string) ($_POST['confirm_password'] ?? '');
 
     if ($name === '' || mb_strlen($name) < 2) {
-        $errors[] = 'Name must be at least 2 characters.';
+        $errors[] = t('Name must be at least 2 characters.');
     }
 
     if (!validateEmail($email)) {
-        $errors[] = 'Please enter a valid email address.';
+        $errors[] = t('Please enter a valid email address.');
     }
 
     if (strlen($password) < 8) {
-        $errors[] = 'Password must be at least 8 characters.';
+        $errors[] = t('Password must be at least 8 characters.');
     }
 
     if ($password !== $confirmPassword) {
-        $errors[] = 'Password confirmation does not match.';
+        $errors[] = t('Password confirmation does not match.');
     }
 
     if (!$errors) {
@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $existsStatement->execute(['email' => $email]);
 
         if ((int) $existsStatement->fetchColumn() > 0) {
-            $errors[] = 'An account with this email already exists.';
+            $errors[] = t('An account with this email already exists.');
         }
     }
 
@@ -51,15 +51,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'password_hash' => password_hash($password, PASSWORD_DEFAULT),
         ]);
 
-        setFlash('success', 'Registration successful. You can log in now.');
+        setFlash('success', t('Registration successful. You can log in now.'));
         redirect('auth/login.php');
     }
 }
 
-$pageTitle = 'Register';
+$pageTitle = t('Register');
 require_once __DIR__ . '/../includes/header.php';
 ?>
 <div class="card auth-card">
+    <?= languageSwitch('auth/register.php', 'auth-lang-switch'); ?>
     <div class="auth-logo-wrap" aria-label="<?= e(appName()); ?>">
         <span class="auth-logo-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none">
@@ -76,8 +77,8 @@ require_once __DIR__ . '/../includes/header.php';
     </div>
     <div class="auth-header">
         <div>
-            <h1 class="auth-title">Create Account</h1>
-            <p class="auth-subtitle">Create your account and start tracking spending with clarity.</p>
+            <h1 class="auth-title"><?= e(t('Create Account')); ?></h1>
+            <p class="auth-subtitle"><?= e(t('Create your account and start tracking spending with clarity.')); ?></p>
         </div>
     </div>
 
@@ -91,24 +92,24 @@ require_once __DIR__ . '/../includes/header.php';
         <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
         <div class="form-grid">
             <div class="field full">
-                <label for="name">Full Name</label>
+                <label for="name"><?= e(t('Full Name')); ?></label>
                 <input id="name" type="text" name="name" value="<?= old('name'); ?>" required>
             </div>
             <div class="field full">
-                <label for="email">Email</label>
+                <label for="email"><?= e(t('Email')); ?></label>
                 <input id="email" type="email" name="email" value="<?= old('email'); ?>" required>
             </div>
             <div class="field">
-                <label for="password">Password</label>
+                <label for="password"><?= e(t('Password')); ?></label>
                 <input id="password" type="password" name="password" required>
             </div>
             <div class="field">
-                <label for="confirm_password">Confirm Password</label>
+                <label for="confirm_password"><?= e(t('Confirm Password')); ?></label>
                 <input id="confirm_password" type="password" name="confirm_password" required>
             </div>
         </div>
-        <p class="auth-link muted">Already registered? <a href="<?= e(url('auth/login.php')); ?>">Log in here</a>.</p>
-        <button class="auth-submit" type="submit">Register</button>
+        <p class="auth-link muted"><?= e(t('Already registered?')); ?> <a href="<?= e(url('auth/login.php')); ?>"><?= e(t('Log in here')); ?></a>.</p>
+        <button class="auth-submit" type="submit"><?= e(t('Register')); ?></button>
     </form>
 </div>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

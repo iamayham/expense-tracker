@@ -397,7 +397,7 @@ function savePushSubscription(int $userId, string $endpoint, string $p256dh, str
 
     if (!str_starts_with($endpoint, 'https://') || strlen($endpoint) > 2000
         || strlen(b64urlDecode($p256dh)) !== 65 || strlen(b64urlDecode($authSecret)) < 16) {
-        return ['success' => false, 'message' => 'This browser sent a subscription we could not use.'];
+        return ['success' => false, 'message' => t('This browser sent a subscription we could not use.')];
     }
 
     $statement = db()->prepare(
@@ -415,7 +415,7 @@ function savePushSubscription(int $userId, string $endpoint, string $p256dh, str
         'user_agent' => substr($userAgent, 0, 255),
     ]);
 
-    return ['success' => true, 'message' => 'Notifications are on for this device.'];
+    return ['success' => true, 'message' => t('Notifications are on for this device.')];
 }
 
 function deletePushSubscription(int $userId, string $endpoint): void
@@ -550,15 +550,17 @@ function notifyUser(array $user, string $title, string $body, string $link, ?str
     }
 }
 
-function emailLayout(string $heading, string $innerHtml, string $buttonLabel, string $buttonUrl): string
+function emailLayout(string $heading, string $innerHtml, string $buttonLabel, string $buttonUrl, string $lang = 'en'): string
 {
-    return '<div style="font-family:Arial,sans-serif;background:#f3f5f8;padding:24px;color:#0f172a;">'
+    $dir = langDir($lang);
+
+    return '<div dir="' . $dir . '" style="font-family:Arial,Tahoma,sans-serif;background:#f3f5f8;padding:24px;color:#0f172a;text-align:' . ($dir === 'rtl' ? 'right' : 'left') . ';">'
         . '<div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;padding:24px;border:1px solid #e4e8ee;">'
         . '<p style="margin:0 0 4px;color:#16a34a;font-weight:bold;">' . e(appName()) . '</p>'
         . '<h2 style="margin:0 0 12px;font-size:20px;">' . e($heading) . '</h2>'
         . $innerHtml
         . '<p style="margin:20px 0 0;"><a href="' . e($buttonUrl) . '" style="background:#16a34a;color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:10px;font-weight:bold;">' . e($buttonLabel) . '</a></p>'
-        . '<p style="margin:20px 0 0;font-size:12px;color:#8a94a6;">You can turn these emails off in Settings, Notifications.</p>'
+        . '<p style="margin:20px 0 0;font-size:12px;color:#8a94a6;">' . e(tl($lang, 'You can turn these emails off in Settings, Notifications.')) . '</p>'
         . '</div></div>';
 }
 
@@ -613,6 +615,7 @@ function checkBudgetAlerts(int $userId): void
         }
 
         $percent = (int) floor($totals['spent'] / $totals['income'] * 100);
+        $lang = (string) ($user['language'] ?? 'en');
         $currency = (string) $user['preferred_currency'];
         $spent = formatCurrencyFor($totals['spent'], $currency);
         $income = formatCurrencyFor($totals['income'], $currency);
@@ -620,14 +623,14 @@ function checkBudgetAlerts(int $userId): void
 
         if ($percent >= 100 && claimNotificationEvent($userId, 'budget-100-' . $monthKey)) {
             claimNotificationEvent($userId, 'budget-80-' . $monthKey);
-            $title = 'You have spent more than this month\'s income';
-            $body = 'You have spent ' . $spent . ' this month, which is ' . $percent . '% of your ' . $income . ' income.';
-            notifyUser($user, $title, $body, $link, emailLayout($title, '<p style="margin:0;">' . e($body) . '</p>', 'Open dashboard', absoluteAppUrl('index.php')));
+            $title = tl($lang, 'You have spent more than this month\'s income');
+            $body = tl($lang, 'You have spent {spent} this month, which is {p}% of your {income} income.', ['spent' => $spent, 'p' => $percent, 'income' => $income]);
+            notifyUser($user, $title, $body, $link, emailLayout($title, '<p style="margin:0;">' . e($body) . '</p>', tl($lang, 'Open dashboard'), absoluteAppUrl('index.php'), $lang));
         } elseif ($percent >= 80 && $percent < 100 && claimNotificationEvent($userId, 'budget-80-' . $monthKey)) {
-            $title = 'You have used ' . $percent . '% of this month\'s income';
+            $title = tl($lang, 'You have used {p}% of this month\'s income', ['p' => $percent]);
             $left = formatCurrencyFor($totals['income'] - $totals['spent'], $currency);
-            $body = 'You have spent ' . $spent . ' of ' . $income . '. ' . $left . ' is left for the rest of the month.';
-            notifyUser($user, $title, $body, $link, emailLayout($title, '<p style="margin:0;">' . e($body) . '</p>', 'Open dashboard', absoluteAppUrl('index.php')));
+            $body = tl($lang, 'You have spent {spent} of {income}. {left} is left for the rest of the month.', ['spent' => $spent, 'income' => $income, 'left' => $left]);
+            notifyUser($user, $title, $body, $link, emailLayout($title, '<p style="margin:0;">' . e($body) . '</p>', tl($lang, 'Open dashboard'), absoluteAppUrl('index.php'), $lang));
         }
     } catch (Throwable $exception) {
         error_log('Budget alert check failed: ' . $exception->getMessage());
@@ -637,7 +640,7 @@ function checkBudgetAlerts(int $userId): void
 function notificationUser(int $userId): ?array
 {
     $statement = db()->prepare(
-        'SELECT id, name, email, preferred_currency, notify_reminders, notify_updates FROM users WHERE id = :id LIMIT 1'
+        'SELECT id, name, email, preferred_currency, notify_reminders, notify_updates, COALESCE(language, "en") AS language FROM users WHERE id = :id LIMIT 1'
     );
     $statement->execute(['id' => $userId]);
     $user = $statement->fetch();
@@ -669,24 +672,27 @@ function sendMonthlySummary(array $user, string $monthKey): void
     $topCategories = $categoryStatement->fetchAll();
 
     $currency = (string) $user['preferred_currency'];
-    $monthLabel = date('F Y', (int) strtotime($start));
+    $lang = (string) ($user['language'] ?? 'en');
+    $monthLabel = monthNameFor($lang, (int) date('n', (int) strtotime($start))) . ' ' . date('Y', (int) strtotime($start));
     $net = $totals['income'] - $totals['spent'];
-    $title = 'Your ' . $monthLabel . ' summary';
-    $body = 'You spent ' . formatCurrencyFor($totals['spent'], $currency) . ' and earned ' . formatCurrencyFor($totals['income'], $currency)
-        . ($net >= 0 ? ', so ' . formatCurrencyFor($net, $currency) . ' was left.' : ', so you were ' . formatCurrencyFor(abs($net), $currency) . ' over.');
+    $title = tl($lang, 'Your {month} summary', ['month' => $monthLabel]);
+    $moneyVars = ['spent' => formatCurrencyFor($totals['spent'], $currency), 'income' => formatCurrencyFor($totals['income'], $currency), 'net' => formatCurrencyFor(abs($net), $currency)];
+    $body = $net >= 0
+        ? tl($lang, 'You spent {spent} and earned {income}, so {net} was left.', $moneyVars)
+        : tl($lang, 'You spent {spent} and earned {income}, so you were {net} over.', $moneyVars);
 
     $rows = '';
 
     foreach ($topCategories as $category) {
-        $rows .= '<tr><td style="padding:6px 0;">' . e((string) $category['name']) . '</td><td style="padding:6px 0;text-align:right;font-weight:bold;">'
+        $rows .= '<tr><td style="padding:6px 0;">' . e(tl($lang, (string) $category['name'])) . '</td><td style="padding:6px 0;text-align:' . ($lang === 'ar' ? 'left' : 'right') . ';font-weight:bold;">'
             . e(formatCurrencyFor((float) $category['total'], $currency)) . '</td></tr>';
     }
 
     $inner = '<p style="margin:0 0 12px;">' . e($body) . '</p>'
-        . ($rows !== '' ? '<p style="margin:12px 0 4px;color:#5b6576;">Where most of it went</p><table style="width:100%;border-collapse:collapse;">' . $rows . '</table>' : '');
+        . ($rows !== '' ? '<p style="margin:12px 0 4px;color:#5b6576;">' . e(tl($lang, 'Where most of it went')) . '</p><table style="width:100%;border-collapse:collapse;">' . $rows . '</table>' : '');
 
     $emailHtml = (int) $user['notify_updates'] === 1
-        ? emailLayout($title, $inner, 'See your analytics', absoluteAppUrl('pages/analytics.php?month=' . $monthKey))
+        ? emailLayout($title, $inner, tl($lang, 'See your analytics'), absoluteAppUrl('pages/analytics.php?month=' . $monthKey), $lang)
         : null;
 
     notifyUser($user, $title, $body, url('pages/analytics.php?month=' . $monthKey), $emailHtml);

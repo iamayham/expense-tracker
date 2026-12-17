@@ -17,6 +17,7 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 }
 
 require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/i18n.php';
 
 if (!isset($_SESSION['remember_login_checked'])) {
     $_SESSION['remember_login_checked'] = 1;
@@ -220,6 +221,7 @@ function completeUserLogin(array $user, bool $rememberMe = false): void
 {
     session_regenerate_id(true);
     hydrateUserSession($user);
+    applySavedLanguageForUser((int) $user['id']);
 
     if ($rememberMe) {
         createRememberToken((int) $user['id']);
@@ -320,7 +322,7 @@ function requireLogin(): void
     if (!isLoggedIn()) {
         $route = currentRoute();
         if ($route !== '' && $route !== 'index.php') {
-            setFlash('info', 'Please log in to continue.');
+            setFlash('info', t('Please log in to continue.'));
         }
         redirect('auth/login.php');
     }
@@ -335,7 +337,7 @@ function requireLogin(): void
 
         session_destroy();
         session_start();
-        setFlash('error', 'Your session expired after a database reset. Please log in again.');
+        setFlash('error', t('Your session expired after a database reset. Please log in again.'));
         redirect('auth/login.php');
     }
 
@@ -409,14 +411,15 @@ function formatCurrency(float $amount): string
         'GBP' => 'GBP ',
     ];
 
-    return ($symbols[$currency] ?? ($currency . ' ')) . number_format($amount, 2);
+    $text = ($symbols[$currency] ?? ($currency . ' ')) . number_format($amount, 2);
+
+    // Keep the symbol and the number together inside Arabic sentences.
+    return isRtl() ? "\u{2066}" . $text . "\u{2069}" : $text;
 }
 
 function formatDate(string $date): string
 {
-    $timestamp = strtotime($date);
-
-    return $timestamp ? date('M d, Y', $timestamp) : $date;
+    return formatDateFor(appLang(), $date);
 }
 
 function validateEmail(string $email): bool
@@ -618,11 +621,11 @@ function validateCategoryNameInput(string $name): array
     $errors = [];
 
     if ($name === '') {
-        $errors[] = 'Category name is required.';
+        $errors[] = t('Category name is required.');
     }
 
     if (mb_strlen($name) > 50) {
-        $errors[] = 'Category name must not exceed 50 characters.';
+        $errors[] = t('Category name must not exceed 50 characters.');
     }
 
     return $errors;
@@ -671,7 +674,7 @@ function saveCategoryForUser(int $userId, string $rawName, int $categoryId = 0):
     $errors = validateCategoryNameInput($name);
 
     if (!$errors && categoryNameExistsForUser($userId, $name, $categoryId)) {
-        $errors[] = 'You already have a category with this name.';
+        $errors[] = t('You already have a category with this name.');
     }
 
     if ($errors) {
@@ -682,7 +685,7 @@ function saveCategoryForUser(int $userId, string $rawName, int $categoryId = 0):
         $category = getEditableCategoryForUser($userId, $categoryId);
 
         if (!$category) {
-            return ['success' => false, 'errors' => ['Only your custom categories can be edited.']];
+            return ['success' => false, 'errors' => [t('Only your custom categories can be edited.')]];
         }
 
         $statement = db()->prepare(
@@ -698,7 +701,7 @@ function saveCategoryForUser(int $userId, string $rawName, int $categoryId = 0):
             'user_id' => $userId,
         ]);
 
-        return ['success' => true, 'message' => 'Category updated successfully.'];
+        return ['success' => true, 'message' => t('Category updated successfully.')];
     }
 
     $statement = db()->prepare(
@@ -710,7 +713,7 @@ function saveCategoryForUser(int $userId, string $rawName, int $categoryId = 0):
         'name' => $name,
     ]);
 
-    return ['success' => true, 'message' => 'Category added successfully.'];
+    return ['success' => true, 'message' => t('Category added successfully.')];
 }
 
 function deleteCategoryForUser(int $userId, int $categoryId): array
@@ -718,7 +721,7 @@ function deleteCategoryForUser(int $userId, int $categoryId): array
     $category = getEditableCategoryForUser($userId, $categoryId);
 
     if (!$category) {
-        return ['success' => false, 'errors' => ['Only your custom categories can be deleted.']];
+        return ['success' => false, 'errors' => [t('Only your custom categories can be deleted.')]];
     }
 
     $statement = db()->prepare(
@@ -733,7 +736,7 @@ function deleteCategoryForUser(int $userId, int $categoryId): array
     ]);
 
     if ((int) $statement->fetchColumn() > 0) {
-        return ['success' => false, 'errors' => ['This category is used by existing expenses and cannot be deleted.']];
+        return ['success' => false, 'errors' => [t('This category is used by existing expenses and cannot be deleted.')]];
     }
 
     $delete = db()->prepare(
@@ -747,7 +750,7 @@ function deleteCategoryForUser(int $userId, int $categoryId): array
         'user_id' => $userId,
     ]);
 
-    return ['success' => true, 'message' => 'Category deleted successfully.'];
+    return ['success' => true, 'message' => t('Category deleted successfully.')];
 }
 
 function validateExpenseInput(int $userId, array $input): array
@@ -760,23 +763,23 @@ function validateExpenseInput(int $userId, array $input): array
     $paymentStatus = (string) ($input['payment_status'] ?? 'pending');
 
     if ($title === '') {
-        $errors[] = 'Title is required.';
+        $errors[] = t('Title is required.');
     }
 
     if (!validateAmount($amount) || (float) $amount <= 0) {
-        $errors[] = 'Amount must be greater than zero.';
+        $errors[] = t('Amount must be greater than zero.');
     }
 
     if (!validateDate($expenseDate)) {
-        $errors[] = 'Please provide a valid expense date.';
+        $errors[] = t('Please provide a valid expense date.');
     }
 
     if (!userOwnsCategory($userId, $categoryId)) {
-        $errors[] = 'Please choose a valid category.';
+        $errors[] = t('Please choose a valid category.');
     }
 
     if (!in_array($paymentStatus, ['paid', 'pending'], true)) {
-        $errors[] = 'Please choose a valid payment status.';
+        $errors[] = t('Please choose a valid payment status.');
     }
 
     return [
@@ -805,7 +808,7 @@ function saveExpenseForUser(int $userId, array $input, int $expenseId = 0): arra
         $existingExpense = getExpenseById($userId, $expenseId);
 
         if (!$existingExpense) {
-            return ['success' => false, 'errors' => ['Expense not found.'], 'data' => $data];
+            return ['success' => false, 'errors' => [t('Expense not found.')], 'data' => $data];
         }
 
         $statement = db()->prepare(
@@ -832,7 +835,7 @@ function saveExpenseForUser(int $userId, array $input, int $expenseId = 0): arra
 
         checkBudgetAlerts($userId);
 
-        return ['success' => true, 'message' => 'Expense updated successfully.', 'data' => $data];
+        return ['success' => true, 'message' => t('Expense updated successfully.'), 'data' => $data];
     }
 
     $statement = db()->prepare(
@@ -851,7 +854,7 @@ function saveExpenseForUser(int $userId, array $input, int $expenseId = 0): arra
 
     checkBudgetAlerts($userId);
 
-    return ['success' => true, 'message' => 'Expense added successfully.', 'data' => $data];
+    return ['success' => true, 'message' => t('Expense added successfully.'), 'data' => $data];
 }
 
 function toggleExpenseStatusForUser(int $userId, int $expenseId): array
@@ -859,7 +862,7 @@ function toggleExpenseStatusForUser(int $userId, int $expenseId): array
     $expense = getExpenseById($userId, $expenseId);
 
     if (!$expense) {
-        return ['success' => false, 'errors' => ['Expense not found.']];
+        return ['success' => false, 'errors' => [t('Expense not found.')]];
     }
 
     $nextStatus = ($expense['payment_status'] ?? 'pending') === 'paid' ? 'pending' : 'paid';
@@ -876,7 +879,7 @@ function toggleExpenseStatusForUser(int $userId, int $expenseId): array
     ]);
     syncUserBalance($userId);
 
-    return ['success' => true, 'message' => 'Payment status updated successfully.', 'status' => $nextStatus];
+    return ['success' => true, 'message' => t('Payment status updated successfully.'), 'status' => $nextStatus];
 }
 
 function deleteExpenseForUser(int $userId, int $expenseId): array
@@ -884,7 +887,7 @@ function deleteExpenseForUser(int $userId, int $expenseId): array
     $expense = getExpenseById($userId, $expenseId);
 
     if (!$expense) {
-        return ['success' => false, 'errors' => ['Expense not found.']];
+        return ['success' => false, 'errors' => [t('Expense not found.')]];
     }
 
     $statement = db()->prepare(
@@ -898,7 +901,7 @@ function deleteExpenseForUser(int $userId, int $expenseId): array
     ]);
     syncUserBalance($userId);
 
-    return ['success' => true, 'message' => 'Expense deleted successfully.'];
+    return ['success' => true, 'message' => t('Expense deleted successfully.')];
 }
 
 function listExpensesForUser(int $userId, array $filters = []): array
@@ -971,15 +974,15 @@ function validateIncomeInput(array $input): array
     $incomeDate = (string) ($input['income_date'] ?? '');
 
     if ($title === '') {
-        $errors[] = 'Title is required.';
+        $errors[] = t('Title is required.');
     }
 
     if (!validateAmount($amount) || (float) $amount <= 0) {
-        $errors[] = 'Amount must be greater than zero.';
+        $errors[] = t('Amount must be greater than zero.');
     }
 
     if (!validateDate($incomeDate)) {
-        $errors[] = 'Please provide a valid income date.';
+        $errors[] = t('Please provide a valid income date.');
     }
 
     return [
@@ -1007,7 +1010,7 @@ function saveIncomeForUser(int $userId, array $input, int $incomeId = 0): array
         $existingIncome = getIncomeById($userId, $incomeId);
 
         if (!$existingIncome) {
-            return ['success' => false, 'errors' => ['Income entry not found.'], 'data' => $data];
+            return ['success' => false, 'errors' => [t('Income entry not found.')], 'data' => $data];
         }
 
         $statement = db()->prepare(
@@ -1030,7 +1033,7 @@ function saveIncomeForUser(int $userId, array $input, int $incomeId = 0): array
         ]);
         syncUserBalance($userId);
 
-        return ['success' => true, 'message' => 'Income updated successfully.', 'data' => $data];
+        return ['success' => true, 'message' => t('Income updated successfully.'), 'data' => $data];
     }
 
     $statement = db()->prepare(
@@ -1046,7 +1049,7 @@ function saveIncomeForUser(int $userId, array $input, int $incomeId = 0): array
     ]);
     syncUserBalance($userId);
 
-    return ['success' => true, 'message' => 'Income added successfully.', 'data' => $data];
+    return ['success' => true, 'message' => t('Income added successfully.'), 'data' => $data];
 }
 
 function deleteIncomeForUser(int $userId, int $incomeId): array
@@ -1054,7 +1057,7 @@ function deleteIncomeForUser(int $userId, int $incomeId): array
     $income = getIncomeById($userId, $incomeId);
 
     if (!$income) {
-        return ['success' => false, 'errors' => ['Income entry not found.']];
+        return ['success' => false, 'errors' => [t('Income entry not found.')]];
     }
 
     $statement = db()->prepare(
@@ -1068,7 +1071,7 @@ function deleteIncomeForUser(int $userId, int $incomeId): array
     ]);
     syncUserBalance($userId);
 
-    return ['success' => true, 'message' => 'Income deleted successfully.'];
+    return ['success' => true, 'message' => t('Income deleted successfully.')];
 }
 
 function listIncomeForUser(int $userId, array $filters = []): array
@@ -1122,7 +1125,7 @@ function getIncomeSummaryForUser(int $userId): array
 function updateProfileForUser(int $userId, array $input, array $files = []): array
 {
     if (isDemoUser()) {
-        return ['success' => false, 'errors' => ['This is a demo account, so profile, password and account changes are turned off. Create your own free account to keep your data.']];
+        return ['success' => false, 'errors' => [t('This is a demo account, so profile, password and account changes are turned off. Create your own free account to keep your data.')]];
     }
 
     $name = normalizeText((string) ($input['name'] ?? ''));
@@ -1132,19 +1135,19 @@ function updateProfileForUser(int $userId, array $input, array $files = []): arr
     $errors = [];
 
     if ($name === '' || mb_strlen($name) < 2) {
-        $errors[] = 'Name must be at least 2 characters.';
+        $errors[] = t('Name must be at least 2 characters.');
     }
 
     if (!validateEmail($email)) {
-        $errors[] = 'Please enter a valid email address.';
+        $errors[] = t('Please enter a valid email address.');
     }
 
     if ($avatarMode === 'uploaded' && $avatarUrl !== '' && filter_var($avatarUrl, FILTER_VALIDATE_URL) === false) {
-        $errors[] = 'Profile picture must be a valid URL.';
+        $errors[] = t('Profile picture must be a valid URL.');
     }
 
     if (!in_array($avatarMode, ['generated', 'uploaded'], true)) {
-        $errors[] = 'Please choose a valid avatar option.';
+        $errors[] = t('Please choose a valid avatar option.');
     }
 
     if (
@@ -1155,7 +1158,7 @@ function updateProfileForUser(int $userId, array $input, array $files = []): arr
         $fileError = (int) ($files['avatar_file']['error'] ?? UPLOAD_ERR_NO_FILE);
 
         if ($fileError !== UPLOAD_ERR_OK) {
-            $errors[] = 'Profile image upload failed. Please try again.';
+            $errors[] = t('Profile image upload failed. Please try again.');
         } else {
             $tmpPath = (string) ($files['avatar_file']['tmp_name'] ?? '');
             $mimeType = mime_content_type($tmpPath) ?: '';
@@ -1166,11 +1169,11 @@ function updateProfileForUser(int $userId, array $input, array $files = []): arr
             ];
 
             if (!isset($allowedTypes[$mimeType])) {
-                $errors[] = 'Profile image must be JPG, PNG, or WEBP.';
+                $errors[] = t('Profile image must be JPG, PNG, or WEBP.');
             }
 
             if ((int) ($files['avatar_file']['size'] ?? 0) > 2 * 1024 * 1024) {
-                $errors[] = 'Profile image must be smaller than 2MB.';
+                $errors[] = t('Profile image must be smaller than 2MB.');
             }
         }
     }
@@ -1183,7 +1186,7 @@ function updateProfileForUser(int $userId, array $input, array $files = []): arr
         ]);
 
         if ((int) $existsStatement->fetchColumn() > 0) {
-            $errors[] = 'Another account is already using this email address.';
+            $errors[] = t('Another account is already using this email address.');
         }
     }
 
@@ -1207,22 +1210,22 @@ function updateProfileForUser(int $userId, array $input, array $files = []): arr
         $uploadDir = $uploadBaseDir . '/avatars';
 
         if (!is_dir($uploadBaseDir) && !mkdir($uploadBaseDir, 0775, true) && !is_dir($uploadBaseDir)) {
-            return ['success' => false, 'errors' => ['Could not prepare the uploads folder. Please check folder permissions.']];
+            return ['success' => false, 'errors' => [t('Could not prepare the uploads folder. Please check folder permissions.')]];
         }
 
         if (!is_dir($uploadDir) && !mkdir($uploadDir, 0775, true) && !is_dir($uploadDir)) {
-            return ['success' => false, 'errors' => ['Could not prepare the avatar upload folder. Please check folder permissions.']];
+            return ['success' => false, 'errors' => [t('Could not prepare the avatar upload folder. Please check folder permissions.')]];
         }
 
         if (!is_writable($uploadDir)) {
-            return ['success' => false, 'errors' => ['Avatar upload folder is not writable. Please update folder permissions for uploads/avatars.']];
+            return ['success' => false, 'errors' => [t('Avatar upload folder is not writable. Please update folder permissions for uploads/avatars.')]];
         }
 
         $fileName = sprintf('user-%d-%d.%s', $userId, time(), $extension);
         $destinationPath = $uploadDir . '/' . $fileName;
 
         if (!move_uploaded_file((string) $files['avatar_file']['tmp_name'], $destinationPath)) {
-            return ['success' => false, 'errors' => ['Profile image could not be saved.']];
+            return ['success' => false, 'errors' => [t('Profile image could not be saved.')]];
         }
 
         $avatarUrl = url('uploads/avatars/' . $fileName);
@@ -1252,23 +1255,23 @@ function updateProfileForUser(int $userId, array $input, array $files = []): arr
     $_SESSION['user_email'] = $email;
     $_SESSION['user_avatar_url'] = $avatarUrl;
 
-    return ['success' => true, 'message' => 'Profile updated successfully'];
+    return ['success' => true, 'message' => t('Profile updated successfully')];
 }
 
 function updatePasswordForUser(int $userId, string $password, string $confirmPassword): array
 {
     if (isDemoUser()) {
-        return ['success' => false, 'errors' => ['This is a demo account, so profile, password and account changes are turned off. Create your own free account to keep your data.']];
+        return ['success' => false, 'errors' => [t('This is a demo account, so profile, password and account changes are turned off. Create your own free account to keep your data.')]];
     }
 
     $errors = [];
 
     if (strlen($password) < 8) {
-        $errors[] = 'Password must be at least 8 characters.';
+        $errors[] = t('Password must be at least 8 characters.');
     }
 
     if ($password !== $confirmPassword) {
-        $errors[] = 'Password confirmation does not match.';
+        $errors[] = t('Password confirmation does not match.');
     }
 
     if ($errors) {
@@ -1285,7 +1288,7 @@ function updatePasswordForUser(int $userId, string $password, string $confirmPas
         'id' => $userId,
     ]);
 
-    return ['success' => true, 'message' => 'Password updated'];
+    return ['success' => true, 'message' => t('Password updated')];
 }
 
 function updatePreferencesForUser(int $userId, string $preferredCurrency, string $themePreference): array
@@ -1296,11 +1299,11 @@ function updatePreferencesForUser(int $userId, string $preferredCurrency, string
     $errors = [];
 
     if (!array_key_exists($preferredCurrency, $currencies)) {
-        $errors[] = 'Please select a valid currency.';
+        $errors[] = t('Please select a valid currency.');
     }
 
     if (!in_array($themePreference, ['light', 'dark'], true)) {
-        $errors[] = 'Please select a valid theme.';
+        $errors[] = t('Please select a valid theme.');
     }
 
     if ($errors) {
@@ -1323,7 +1326,7 @@ function updatePreferencesForUser(int $userId, string $preferredCurrency, string
     $_SESSION['user_currency'] = $preferredCurrency;
     $_SESSION['user_theme_preference'] = $themePreference;
 
-    return ['success' => true, 'message' => 'Preferences saved'];
+    return ['success' => true, 'message' => t('Preferences saved')];
 }
 
 function updateNotificationPreferencesForUser(int $userId, bool $notifyReminders, bool $notifyUpdates): array
@@ -1341,23 +1344,23 @@ function updateNotificationPreferencesForUser(int $userId, bool $notifyReminders
         'id' => $userId,
     ]);
 
-    return ['success' => true, 'message' => 'Notification preferences saved'];
+    return ['success' => true, 'message' => t('Notification preferences saved')];
 }
 
 function deleteAccountForUser(int $userId, string $confirmation, string $currentPassword): array
 {
     if (isDemoUser()) {
-        return ['success' => false, 'errors' => ['This is a demo account, so profile, password and account changes are turned off. Create your own free account to keep your data.']];
+        return ['success' => false, 'errors' => [t('This is a demo account, so profile, password and account changes are turned off. Create your own free account to keep your data.')]];
     }
 
     $errors = [];
 
     if (strtolower(trim($confirmation)) !== 'delete') {
-        $errors[] = 'Type DELETE to confirm account removal.';
+        $errors[] = t('Type DELETE to confirm account removal.');
     }
 
     if ($currentPassword === '') {
-        $errors[] = 'Enter your current password to confirm deletion.';
+        $errors[] = t('Enter your current password to confirm deletion.');
     }
 
     if (!$errors) {
@@ -1366,7 +1369,7 @@ function deleteAccountForUser(int $userId, string $confirmation, string $current
         $passwordHash = (string) $statement->fetchColumn();
 
         if ($passwordHash === '' || !password_verify($currentPassword, $passwordHash)) {
-            $errors[] = 'Current password is incorrect.';
+            $errors[] = t('Current password is incorrect.');
         }
     }
 
@@ -1386,9 +1389,9 @@ function deleteAccountForUser(int $userId, string $confirmation, string $current
 
     session_destroy();
     session_start();
-    setFlash('success', 'Your account was deleted.');
+    setFlash('success', t('Your account was deleted.'));
 
-    return ['success' => true, 'message' => 'Your account was deleted.'];
+    return ['success' => true, 'message' => t('Your account was deleted.')];
 }
 
 function getExpenseById(int $userId, int $expenseId): ?array

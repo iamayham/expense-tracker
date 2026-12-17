@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = (string) ($_POST['action'] ?? 'send_otp');
 
     if (!validateEmail($email)) {
-        $errors[] = 'Please enter a valid email address.';
+        $errors[] = t('Please enter a valid email address.');
     }
 
     if (!$errors) {
@@ -38,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($userId <= 0) {
             unset($_SESSION['password_reset_email'], $_SESSION['password_reset_otp_verified']);
-            $errors[] = 'No account was found for that email address.';
+            $errors[] = t('No account was found for that email address.');
         } elseif ($action === 'send_otp') {
             $otpCodeToSend = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
             $otpHash = hash('sha256', $otpCodeToSend);
@@ -58,20 +58,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!sendPasswordResetOtpEmail((string) $user['email'], (string) ($user['name'] ?? ''), $otpCodeToSend)) {
                 $rollbackOtp = db()->prepare('DELETE FROM password_reset_otps WHERE user_id = :user_id AND used_at IS NULL');
                 $rollbackOtp->execute(['user_id' => $userId]);
-                $errors[] = 'Unable to send OTP email right now. Please check Brevo API settings and try again.';
+                $errors[] = t('Unable to send OTP email right now. Please check Brevo API settings and try again.');
             } else {
                 $_SESSION['password_reset_email'] = $email;
                 $_SESSION['password_reset_otp_verified'] = false;
-                setFlash('success', 'A 6-digit OTP has been sent to your email.');
+                setFlash('success', t('A 6-digit OTP has been sent to your email.'));
                 redirect('auth/forgot-password.php');
             }
         } elseif ($action === 'verify_otp') {
             if ($emailInFlow === '' || $emailInFlow !== $email) {
-                $errors[] = 'Please request a new OTP for this email address.';
+                $errors[] = t('Please request a new OTP for this email address.');
             }
 
             if (!preg_match('/^\d{6}$/', $otpCode)) {
-                $errors[] = 'OTP must be a 6-digit number.';
+                $errors[] = t('OTP must be a 6-digit number.');
             }
 
             if (!$errors) {
@@ -88,14 +88,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $otpRecords = $otpStatement->fetchAll();
 
                 if (!$otpRecords) {
-                    $errors[] = 'OTP is invalid or expired. Please request a new one.';
+                    $errors[] = t('OTP is invalid or expired. Please request a new one.');
                 } else {
                     $matchedOtpId = 0;
                     $latestRecord = $otpRecords[0];
                     $latestAttempts = (int) ($latestRecord['attempts'] ?? 0);
 
                     if ($latestAttempts >= 5) {
-                        $errors[] = 'Too many invalid attempts. Please request a new OTP.';
+                        $errors[] = t('Too many invalid attempts. Please request a new OTP.');
                     } else {
                         $submittedHash = hash('sha256', $otpCode);
 
@@ -109,7 +109,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         if ($matchedOtpId <= 0) {
                             $increment = db()->prepare('UPDATE password_reset_otps SET attempts = attempts + 1 WHERE id = :id');
                             $increment->execute(['id' => (int) $latestRecord['id']]);
-                            $errors[] = 'Invalid OTP. Please try again.';
+                            $errors[] = t('Invalid OTP. Please try again.');
                         }
                     }
 
@@ -125,15 +125,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         } elseif ($action === 'reset_password') {
             if (!$otpVerified || $emailInFlow === '' || $emailInFlow !== $email) {
-                $errors[] = 'Please verify OTP before resetting your password.';
+                $errors[] = t('Please verify OTP before resetting your password.');
             }
 
             if (strlen($password) < 8) {
-                $errors[] = 'Password must be at least 8 characters.';
+                $errors[] = t('Password must be at least 8 characters.');
             }
 
             if ($password !== $confirmPassword) {
-                $errors[] = 'Password confirmation does not match.';
+                $errors[] = t('Password confirmation does not match.');
             }
 
             if (!$errors) {
@@ -151,7 +151,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $verifiedOtp = $otpStatement->fetch();
 
                 if (!$verifiedOtp) {
-                    $errors[] = 'OTP session expired. Please request and verify a new OTP.';
+                    $errors[] = t('OTP session expired. Please request and verify a new OTP.');
                 } else {
                     $update = db()->prepare(
                         'UPDATE users
@@ -167,7 +167,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $markUsed->execute(['id' => (int) $verifiedOtp['id']]);
 
                     unset($_SESSION['password_reset_email'], $_SESSION['password_reset_otp_verified']);
-                    setFlash('success', 'Password reset successful. You can log in now.');
+                    setFlash('success', t('Password reset successful. You can log in now.'));
                     redirect('auth/login.php');
                 }
             }
@@ -175,10 +175,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$pageTitle = 'Forgot Password';
+$pageTitle = t('Forgot Password');
 require_once __DIR__ . '/../includes/header.php';
 ?>
 <div class="card auth-card">
+    <?= languageSwitch('auth/forgot-password.php', 'auth-lang-switch'); ?>
     <div class="auth-logo-wrap" aria-label="<?= e(appName()); ?>">
         <span class="auth-logo-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none">
@@ -195,8 +196,8 @@ require_once __DIR__ . '/../includes/header.php';
     </div>
     <div class="auth-header">
         <div>
-            <h1 class="auth-title">Reset Password</h1>
-            <p class="auth-subtitle">Enter your email, verify the OTP sent to you, then choose a new password.</p>
+            <h1 class="auth-title"><?= e(t('Reset Password')); ?></h1>
+            <p class="auth-subtitle"><?= e(t('Enter your email, verify the OTP sent to you, then choose a new password.')); ?></p>
         </div>
     </div>
 
@@ -210,7 +211,7 @@ require_once __DIR__ . '/../includes/header.php';
         <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
         <div class="form-grid">
             <div class="field full">
-                <label for="email">Email</label>
+                <label for="email"><?= e(t('Email')); ?></label>
                 <input
                     id="email"
                     type="email"
@@ -222,23 +223,23 @@ require_once __DIR__ . '/../includes/header.php';
             </div>
             <?php if ($emailInFlow !== '' && !$otpVerified): ?>
                 <div class="field full">
-                    <label for="otp_code">OTP Code</label>
+                    <label for="otp_code"><?= e(t('OTP Code')); ?></label>
                     <input id="otp_code" type="text" name="otp_code" pattern="\d{6}" inputmode="numeric" maxlength="6" required>
                 </div>
             <?php endif; ?>
             <?php if ($otpVerified): ?>
                 <div class="field full">
-                    <label for="password">New Password</label>
+                    <label for="password"><?= e(t('New Password')); ?></label>
                     <div class="password-field">
                         <input id="password" type="password" name="password" required data-password-input>
-                        <button class="password-toggle" type="button" data-password-toggle aria-label="Show password" title="Show password"></button>
+                        <button class="password-toggle" type="button" data-password-toggle aria-label="<?= e(t('Show password')); ?>" title="<?= e(t('Show password')); ?>"></button>
                     </div>
                 </div>
                 <div class="field full">
-                    <label for="confirm_password">Confirm New Password</label>
+                    <label for="confirm_password"><?= e(t('Confirm New Password')); ?></label>
                     <div class="password-field">
                         <input id="confirm_password" type="password" name="confirm_password" required data-password-input>
-                        <button class="password-toggle" type="button" data-password-toggle aria-label="Show password" title="Show password"></button>
+                        <button class="password-toggle" type="button" data-password-toggle aria-label="<?= e(t('Show password')); ?>" title="<?= e(t('Show password')); ?>"></button>
                     </div>
                 </div>
             <?php endif; ?>
@@ -250,15 +251,15 @@ require_once __DIR__ . '/../includes/header.php';
         <?php else: ?>
             <input type="hidden" name="action" value="send_otp">
         <?php endif; ?>
-        <p class="auth-link muted"><a href="<?= e(url('auth/login.php')); ?>">Back to login</a></p>
-        <button class="auth-submit" type="submit"><?= $otpVerified ? 'Reset Password' : ($emailInFlow !== '' ? 'Verify OTP' : 'Send OTP'); ?></button>
+        <p class="auth-link muted"><a href="<?= e(url('auth/login.php')); ?>"><?= e(t('Back to login')); ?></a></p>
+        <button class="auth-submit" type="submit"><?= $otpVerified ? t('Reset Password') : ($emailInFlow !== '' ? t('Verify OTP') : t('Send OTP')); ?></button>
     </form>
     <?php if ($emailInFlow !== '' && !$otpVerified): ?>
         <form method="post" style="margin-top:12px;">
             <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
             <input type="hidden" name="email" value="<?= e($emailInFlow); ?>">
             <input type="hidden" name="action" value="send_otp">
-            <button class="auth-submit" type="submit">Request New OTP</button>
+            <button class="auth-submit" type="submit"><?= e(t('Request New OTP')); ?></button>
         </form>
     <?php endif; ?>
 </div>

@@ -12,22 +12,22 @@ $currentRoute = currentRoute();
 $bodyThemeClass = $loggedIn ? 'theme-' . currentUserThemePreference() : 'theme-light';
 $bodyCurrency = $loggedIn ? currentUserCurrency() : 'USD';
 $avatarUrl = $loggedIn ? currentUserAvatarUrl() : '';
-$mobileGreeting = $loggedIn ? ('Hi, ' . currentUserName()) : '';
-$mobileDateLabel = date('D, d');
-$mobileMonthLabel = date('F Y');
+$mobileGreeting = $loggedIn ? t('Hi, {name}', ['name' => currentUserName()]) : '';
+$mobileDateLabel = weekdayNameLocal(time()) . (isRtl() ? '، ' : ', ') . date('d');
+$mobileMonthLabel = monthNameLocal((int) date('n')) . ' ' . date('Y');
 $quickAddCategories = $loggedIn ? getUserCategories(currentUserId()) : [];
 $cssVersion = (string) (filemtime(__DIR__ . '/../assets/css/style.css') ?: time());
 $unreadNotifications = $loggedIn ? unreadNotificationCount(currentUserId()) : 0;
 $isDemoAccount = $loggedIn && isDemoUser();
 $bellButton = static function (string $extraClass) use ($unreadNotifications): string {
-    return '<button class="icon-button notification-bell ' . $extraClass . '" type="button" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" data-notifications-toggle>'
+    return '<button class="icon-button notification-bell ' . $extraClass . '" type="button" aria-label="' . e(t('Notifications')) . '" aria-haspopup="true" aria-expanded="false" data-notifications-toggle>'
         . '<svg viewBox="0 0 24 24" fill="none"><path d="M14.857 17H9.143m5.714 0H18l-1.714-2.286V10.143a4.286 4.286 0 1 0-8.572 0v4.571L6 17h3.143m5.714 0a2.857 2.857 0 1 1-5.714 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
         . '<span class="notification-dot" data-notification-dot' . ($unreadNotifications > 0 ? '' : ' hidden') . '>' . ($unreadNotifications > 9 ? '9+' : (string) $unreadNotifications) . '</span>'
         . '</button>';
 };
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<?= e(appLang()); ?>" dir="<?= e(langDir()); ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -40,6 +40,11 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
     <link rel="manifest" href="<?= e(url('manifest.json')); ?>">
     <link rel="apple-touch-icon" sizes="180x180" href="<?= e(url('assets/icons/icon-180.png')); ?>">
     <link rel="icon" type="image/png" href="<?= e(url('assets/icons/icon-192.png')); ?>">
+    <?php if (isRtl()): ?>
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
+    <?php endif; ?>
     <link rel="stylesheet" href="<?= e(url('assets/css/style.css?v=' . $cssVersion)); ?>">
 </head>
 <body class="<?= e($bodyThemeClass); ?>" data-csrf="<?= e($loggedIn ? csrfToken() : ''); ?>" data-api-notifications="<?= e(url('api/notifications.php')); ?>" data-sw-url="<?= e(url('sw.js')); ?>" data-user-currency="<?= e($bodyCurrency); ?>" data-install-banner-enabled="<?= $showInstallBanner ? '1' : '0'; ?>" data-route="<?= e($currentRoute); ?>">
@@ -70,7 +75,7 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                             <path d="M4 13.5h6.5V20H4v-6.5Zm9.5-9.5H20V20h-6.5V4ZM4 4h6.5v6.5H4V4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
                         </svg>
                     </span>
-                    <span>Dashboard</span>
+                    <span><?= e(t('Dashboard')); ?></span>
                 </a>
                 <a class="nav-item <?= routeIs('pages/expenses.php') ? 'active' : ''; ?>" href="<?= e(url('pages/expenses.php')); ?>">
                     <span class="nav-icon" aria-hidden="true">
@@ -78,7 +83,7 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                             <path d="M7 4h10l3 3v13H4V4h3Zm0 0v4h10V4M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                     </span>
-                    <span>Expenses</span>
+                    <span><?= e(t('Expenses')); ?></span>
                 </a>
                 <a class="nav-item <?= routeIs('pages/bills.php') ? 'active' : ''; ?>" href="<?= e(url('pages/bills.php')); ?>">
                     <span class="nav-icon" aria-hidden="true">
@@ -87,7 +92,7 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                             <path d="M8 3v4M16 3v4M4 10h16M9 14.5l2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                     </span>
-                    <span>Bills</span>
+                    <span><?= e(t('Bills')); ?></span>
                 </a>
                 <a class="nav-item <?= routeIs('pages/analytics.php') ? 'active' : ''; ?>" href="<?= e(url('pages/analytics.php')); ?>">
                     <span class="nav-icon" aria-hidden="true">
@@ -95,7 +100,7 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                             <path d="M4 18h16M7 14l3-3 3 2 4-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                     </span>
-                    <span>Analytics</span>
+                    <span><?= e(t('Analytics')); ?></span>
                 </a>
                 <a class="nav-item <?= routeIs('pages/income.php') ? 'active' : ''; ?>" href="<?= e(url('pages/income.php')); ?>">
                     <span class="nav-icon" aria-hidden="true">
@@ -103,7 +108,7 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                             <path d="M12 19V5m0 0-4 4m4-4 4 4M5 19h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                     </span>
-                    <span>Income</span>
+                    <span><?= e(t('Income')); ?></span>
                 </a>
                 <a class="nav-item <?= routeIs('pages/categories.php') ? 'active' : ''; ?>" href="<?= e(url('pages/categories.php')); ?>">
                     <span class="nav-icon" aria-hidden="true">
@@ -112,7 +117,7 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                             <circle cx="8.5" cy="9.5" r="1" fill="currentColor"/>
                         </svg>
                     </span>
-                    <span>Categories</span>
+                    <span><?= e(t('Categories')); ?></span>
                 </a>
                 <a class="nav-item <?= routeIs('pages/settings.php') ? 'active' : ''; ?>" href="<?= e(url('pages/settings.php')); ?>">
                     <span class="nav-icon" aria-hidden="true">
@@ -120,22 +125,23 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                             <path d="M12 4v3m0 10v3m8-8h-3M7 12H4m13.657 5.657-2.121-2.121M8.464 8.464 6.343 6.343m11.314 0-2.121 2.121M8.464 15.536l-2.121 2.121M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                     </span>
-                    <span>Settings</span>
+                    <span><?= e(t('Settings')); ?></span>
                 </a>
             </nav>
 
             <div class="sidebar-footer">
-                <a class="button secondary sidebar-logout" href="<?= e(url('auth/logout.php')); ?>">Logout</a>
+                <?= languageSwitch($currentRoute, 'sidebar-lang-switch'); ?>
+                <a class="button secondary sidebar-logout" href="<?= e(url('auth/logout.php')); ?>"><?= e(t('Logout')); ?></a>
             </div>
         </aside>
-        <button class="sidebar-overlay" type="button" id="sidebarOverlay" aria-label="Close menu"></button>
+        <button class="sidebar-overlay" type="button" id="sidebarOverlay" aria-label="<?= e(t('Close menu')); ?>"></button>
     <?php endif; ?>
 
     <div class="main-panel">
         <?php if ($loggedIn): ?>
             <header class="topbar">
                 <div class="topbar-left">
-                    <button class="menu-toggle" type="button" id="menuToggle" aria-label="Toggle menu">☰</button>
+                    <button class="menu-toggle" type="button" id="menuToggle" aria-label="<?= e(t('Toggle menu')); ?>">☰</button>
                     <div>
                         <p class="eyebrow">Expense Tracker</p>
                         <h1 class="topbar-title"><?= e($pageTitle); ?></h1>
@@ -157,7 +163,7 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                         <?php endif; ?>
                         <div>
                             <strong><?= e(currentUserName()); ?></strong>
-                            <small>Personal</small>
+                            <small><?= e(t('Personal')); ?></small>
                         </div>
                     </div>
                 </div>
@@ -183,34 +189,34 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                     </div>
                 </div>
             </header>
-            <nav class="mobile-bottom-nav" aria-label="Bottom navigation">
+            <nav class="mobile-bottom-nav" aria-label="<?= e(t('Bottom navigation')); ?>">
                 <a class="mobile-tab <?= routeIs('') || routeIs('index.php') ? 'active' : ''; ?>" href="<?= e(url('')); ?>">
                     <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 13.5h6.5V20H4v-6.5Zm9.5-9.5H20V20h-6.5V4ZM4 4h6.5v6.5H4V4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
-                    <span class="mobile-tab-label">Home</span>
+                    <span class="mobile-tab-label"><?= e(t('Home')); ?></span>
                 </a>
                 <a class="mobile-tab <?= routeIs('pages/expenses.php') ? 'active' : ''; ?>" href="<?= e(url('pages/expenses.php')); ?>">
                     <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M7 4h10l3 3v13H4V4h3Zm0 0v4h10V4M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                    <span class="mobile-tab-label">Expenses</span>
+                    <span class="mobile-tab-label"><?= e(t('Expenses')); ?></span>
                 </a>
-                <button class="mobile-tab mobile-tab-add" type="button" data-open-quick-add-modal aria-label="Add expense">
+                <button class="mobile-tab mobile-tab-add" type="button" data-open-quick-add-modal aria-label="<?= e(t('Add expense')); ?>">
                     <span class="mobile-tab-add-circle" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>
                 </button>
                 <a class="mobile-tab <?= routeIs('pages/analytics.php') ? 'active' : ''; ?>" href="<?= e(url('pages/analytics.php')); ?>">
                     <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18h16M7 14l3-3 3 2 4-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                    <span class="mobile-tab-label">Analytics</span>
+                    <span class="mobile-tab-label"><?= e(t('Analytics')); ?></span>
                 </a>
-                <button class="mobile-tab <?= routeIs('pages/settings.php') || routeIs('pages/income.php') || routeIs('pages/categories.php') || routeIs('pages/bills.php') ? 'active' : ''; ?>" type="button" data-open-sidebar aria-label="More pages">
+                <button class="mobile-tab <?= routeIs('pages/settings.php') || routeIs('pages/income.php') || routeIs('pages/categories.php') || routeIs('pages/bills.php') ? 'active' : ''; ?>" type="button" data-open-sidebar aria-label="<?= e(t('More pages')); ?>">
                     <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
-                    <span class="mobile-tab-label">More</span>
+                    <span class="mobile-tab-label"><?= e(t('More')); ?></span>
                 </button>
             </nav>
             <div class="modal-backdrop quick-add-sheet" id="quickAddModal" hidden>
-                <div class="modal-card" role="dialog" aria-modal="true" aria-label="Add expense">
+                <div class="modal-card" role="dialog" aria-modal="true" aria-label="<?= e(t('Add expense')); ?>">
                     <div class="modal-header">
                         <div>
-                            <h3>Add expense</h3>
+                            <h3><?= e(t('Add expense')); ?></h3>
                         </div>
-                        <button class="modal-close" type="button" data-modal-close aria-label="Close">&times;</button>
+                        <button class="modal-close" type="button" data-modal-close aria-label="<?= e(t('Close')); ?>">&times;</button>
                     </div>
                     <form method="post" action="<?= e(url('pages/add.php')); ?>">
                         <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
@@ -218,29 +224,29 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                         <input type="hidden" name="return_to" value="<?= e(currentRoute()); ?>">
                         <div class="form-grid">
                             <div class="field full">
-                                <label for="quickAddTitle">What did you pay for?</label>
-                                <input id="quickAddTitle" type="text" name="title" placeholder="Groceries" required>
+                                <label for="quickAddTitle"><?= e(t('What did you pay for?')); ?></label>
+                                <input id="quickAddTitle" type="text" name="title" placeholder="<?= e(t('Groceries')); ?>" required>
                             </div>
                             <div class="field">
-                                <label for="quickAddAmount">Amount</label>
+                                <label for="quickAddAmount"><?= e(t('Amount')); ?></label>
                                 <input id="quickAddAmount" type="number" step="0.01" min="0.01" name="amount" required>
                             </div>
                             <div class="field">
-                                <label for="quickAddDate">Date</label>
+                                <label for="quickAddDate"><?= e(t('Date')); ?></label>
                                 <input id="quickAddDate" type="date" name="expense_date" value="<?= e(date('Y-m-d')); ?>" required>
                             </div>
                             <div class="field full">
-                                <label for="quickAddCategory">Category</label>
+                                <label for="quickAddCategory"><?= e(t('Category')); ?></label>
                                 <select id="quickAddCategory" name="category_id" required>
-                                    <option value="">Choose a category</option>
+                                    <option value=""><?= e(t('Choose a category')); ?></option>
                                     <?php foreach ($quickAddCategories as $category): ?>
-                                        <option value="<?= e((string) $category['id']); ?>"><?= e($category['name']); ?></option>
+                                        <option value="<?= e((string) $category['id']); ?>"><?= e(categoryLabel($category['name'])); ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
                         </div>
                         <div class="actions" style="margin-top: 0.85rem;">
-                            <button class="button-lg" type="submit" data-loading-button data-loading-text="Saving...">Save</button>
+                            <button class="button-lg" type="submit" data-loading-button data-loading-text="<?= e(t('Saving...')); ?>"><?= e(t('Save')); ?></button>
                         </div>
                     </form>
                 </div>
@@ -249,20 +255,20 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
 
         <main class="container <?= $loggedIn ? '' : 'guest-container'; ?>">
         <?php if ($loggedIn): ?>
-            <div class="notifications-panel" data-notifications-panel hidden role="dialog" aria-label="Notifications">
+            <div class="notifications-panel" data-notifications-panel hidden role="dialog" aria-label="<?= e(t('Notifications')); ?>">
                 <div class="notifications-panel-head">
-                    <strong>Notifications</strong>
-                    <a class="text-link" href="<?= e(url('pages/settings.php#notifications')); ?>">Settings</a>
+                    <strong><?= e(t('Notifications')); ?></strong>
+                    <a class="text-link" href="<?= e(url('pages/settings.php#notifications')); ?>"><?= e(t('Settings')); ?></a>
                 </div>
                 <ul class="notifications-list" data-notifications-list>
-                    <li class="notifications-empty muted">Loading...</li>
+                    <li class="notifications-empty muted"><?= e(t('Loading...')); ?></li>
                 </ul>
             </div>
         <?php endif; ?>
         <?php if ($isDemoAccount): ?>
             <div class="demo-banner">
-                <span><strong>You are in the demo.</strong> This sample account is deleted after a day.</span>
-                <a class="button demo-banner-button" href="<?= e(url('auth/logout.php?next=register')); ?>">Create your own account</a>
+                <span><strong><?= e(t('You are in the demo.')); ?></strong> <?= e(t('This sample account is deleted after a day.')); ?></span>
+                <a class="button demo-banner-button" href="<?= e(url('auth/logout.php?next=register')); ?>"><?= e(t('Create your own account')); ?></a>
             </div>
         <?php endif; ?>
         <?php if ($flash): ?>

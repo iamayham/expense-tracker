@@ -1148,6 +1148,7 @@ document.addEventListener('DOMContentLoaded', function () {
             renderExpenses(expenses, payload.data.summary || {});
             shownCount = expenses.length;
             setHasMore(!!payload.data.has_more);
+            return payload;
         };
 
         if (moreButton) {
@@ -1266,9 +1267,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     showToast(editPayload.message || T('Expense successfully edited.'), 'success');
                     closeModal(expenseEditModal);
                     const activeQuery = expenseFilterForm ? new URLSearchParams(new FormData(expenseFilterForm)).toString() : '';
-                    await refreshExpenses(activeQuery);
+                    const listPayload = await refreshExpenses(activeQuery);
 
-                    const updatedStillVisible = (payload.data.expenses || []).some(function (expense) {
+                    const updatedStillVisible = ((listPayload && listPayload.data && listPayload.data.expenses) || []).some(function (expense) {
                         return Number(expense.id || 0) === editedExpenseId;
                     });
 

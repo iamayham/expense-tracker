@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'expense-tracker-static-v6';
-const DYNAMIC_CACHE = 'expense-tracker-dynamic-v6';
+const STATIC_CACHE = 'expense-tracker-static-v7';
+const DYNAMIC_CACHE = 'expense-tracker-dynamic-v7';
 
 // Only static files are cached. PHP pages are never cached, so a stale
 // login page (old messages, old security token) is never shown again.
@@ -8,13 +8,20 @@ const STATIC_ASSETS = [
   './assets/js/app.js',
   './assets/icons/app-icon-192.png?v=2',
   './assets/icons/app-icon-512.png?v=2',
-  './offline.html'
+  './offline.html',
+  './waking.html'
 ];
+
+// On the free plan the server sleeps when nobody uses it and takes up to a
+// minute to start. If a page has not answered after this long, the app shows
+// its own waking-up screen at once instead of a blank one.
+const WAKING_AFTER_MS = 3500;
 
 const isStaticAsset = (url) => {
   return (
     url.pathname.includes('/assets/') ||
     url.pathname.endsWith('/offline.html') ||
+    url.pathname.endsWith('/waking.html') ||
     url.pathname.endsWith('/manifest.json')
   );
 };
@@ -84,12 +91,38 @@ self.addEventListener('fetch', (event) => {
       return;
     }
 
+    const page = fetch(event.request);
+    const offline = async () => {
+      const offlineFallbackUrl = new URL('./offline.html', self.registration.scope).toString();
+      const offlineFallback = await caches.match(offlineFallbackUrl);
+      return offlineFallback || new Response('Offline', { status: 503, statusText: 'Offline' });
+    };
+
+    // The waking screen waits for the server itself, then opens this same page.
+    // It is used only for plain page opens, never after a form was sent.
+    const waking = new Promise((resolve) => {
+      // Downloads and API addresses keep waiting as before.
+      if (requestUrl.pathname.includes('/api/') || requestUrl.pathname.includes('export')) {
+        return;
+      }
+      setTimeout(async () => {
+        const wakingUrl = new URL('./waking.html', self.registration.scope);
+        const cached = await caches.match(wakingUrl.toString());
+        if (!cached) {
+          return;
+        }
+        const body = await cached.text();
+        const target = JSON.stringify(event.request.url).replace(/</g, '\\u003c');
+        const base = JSON.stringify(self.registration.scope).replace(/</g, '\\u003c');
+        resolve(new Response(
+          body.replace('<head>', '<head><base href=' + base + '><script>window.WAKING_TARGET = ' + target + ';</script>'),
+          { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }
+        ));
+      }, WAKING_AFTER_MS);
+    });
+
     event.respondWith(
-      fetch(event.request).catch(async () => {
-        const offlineFallbackUrl = new URL('./offline.html', self.registration.scope).toString();
-        const offlineFallback = await caches.match(offlineFallbackUrl);
-        return offlineFallback || new Response('Offline', { status: 503, statusText: 'Offline' });
-      })
+      Promise.race([page, waking]).catch(() => page.catch(offline)).then((response) => response, offline)
     );
   }
 });

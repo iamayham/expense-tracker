@@ -1291,3 +1291,350 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 });
+
+/* ---------- Notifications: bell panel and device push ---------- */
+document.addEventListener('DOMContentLoaded', function () {
+    const apiUrl = document.body.dataset.apiNotifications;
+    const csrf = document.body.dataset.csrf || '';
+    const panel = document.querySelector('[data-notifications-panel]');
+    const list = document.querySelector('[data-notifications-list]');
+    const toggles = document.querySelectorAll('[data-notifications-toggle]');
+    const dots = document.querySelectorAll('[data-notification-dot]');
+
+    if (!apiUrl || !csrf) {
+        return;
+    }
+
+    const post = function (payload) {
+        return fetch(apiUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf, 'Accept': 'application/json' },
+            body: JSON.stringify(payload),
+        }).then(function (response) {
+            return response.json().catch(function () { return { success: false, message: 'Something went wrong.' }; });
+        });
+    };
+
+    const load = function () {
+        return fetch(apiUrl, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+            .then(function (response) { return response.json(); });
+    };
+
+    const setUnread = function (count) {
+        dots.forEach(function (dot) {
+            dot.hidden = count <= 0;
+            dot.textContent = count > 9 ? '9+' : String(count);
+        });
+    };
+
+    const escapeHtml = function (value) {
+        const div = document.createElement('div');
+        div.textContent = value;
+        return div.innerHTML;
+    };
+
+    const renderList = function (items) {
+        if (!list) {
+            return;
+        }
+
+        if (!items || items.length === 0) {
+            list.innerHTML = '<li class="notifications-empty muted">No notifications yet. Budget alerts and monthly summaries will show up here.</li>';
+            return;
+        }
+
+        list.innerHTML = items.map(function (item) {
+            const inner = '<strong>' + escapeHtml(item.title) + '</strong>'
+                + '<span>' + escapeHtml(item.body) + '</span>'
+                + '<small>' + escapeHtml(item.when) + '</small>';
+            const cls = 'notifications-item' + (item.read ? '' : ' is-unread');
+
+            return item.url
+                ? '<li class="' + cls + '"><a href="' + escapeHtml(item.url) + '">' + inner + '</a></li>'
+                : '<li class="' + cls + '"><div>' + inner + '</div></li>';
+        }).join('');
+    };
+
+    const closePanel = function () {
+        if (panel) {
+            panel.hidden = true;
+        }
+
+        toggles.forEach(function (toggle) { toggle.setAttribute('aria-expanded', 'false'); });
+    };
+
+    toggles.forEach(function (toggle) {
+        toggle.addEventListener('click', function (event) {
+            event.stopPropagation();
+
+            if (!panel) {
+                return;
+            }
+
+            if (!panel.hidden) {
+                closePanel();
+                return;
+            }
+
+            panel.hidden = false;
+            panel.classList.toggle('is-mobile', toggle.classList.contains('mobile-bell'));
+            toggle.setAttribute('aria-expanded', 'true');
+
+            load().then(function (result) {
+                renderList(result && result.data ? result.data.items : []);
+
+                if (result && result.data && result.data.unread > 0) {
+                    post({ action: 'read' }).then(function () { setUnread(0); });
+                }
+            }).catch(function () {
+                renderList([]);
+            });
+        });
+    });
+
+    document.addEventListener('click', function (event) {
+        if (panel && !panel.hidden && !panel.contains(event.target)) {
+            closePanel();
+        }
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            closePanel();
+        }
+    });
+
+    /* Device push (settings page) */
+    const pushCard = document.querySelector('[data-push-card]');
+
+    if (!pushCard) {
+        return;
+    }
+
+    const statusText = pushCard.querySelector('[data-push-status]');
+    const enableButton = pushCard.querySelector('[data-push-enable]');
+    const testButton = pushCard.querySelector('[data-push-test]');
+    const disableButton = pushCard.querySelector('[data-push-disable]');
+    const iosHelp = pushCard.querySelector('[data-push-ios-help]');
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    let publicKey = '';
+
+    const setStatus = function (text, state) {
+        statusText.textContent = text;
+        enableButton.hidden = state !== 'off';
+        testButton.hidden = state !== 'on';
+        disableButton.hidden = state !== 'on';
+    };
+
+    const keyToBytes = function (base64Url) {
+        const padding = '='.repeat((4 - (base64Url.length % 4)) % 4);
+        const raw = atob((base64Url + padding).replace(/-/g, '+').replace(/_/g, '/'));
+        const bytes = new Uint8Array(raw.length);
+
+        for (let i = 0; i < raw.length; i++) {
+            bytes[i] = raw.charCodeAt(i);
+        }
+
+        return bytes;
+    };
+
+    const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+    const refresh = function () {
+        if (!supported) {
+            if (isIos && !isStandalone) {
+                iosHelp.hidden = false;
+                setStatus('Add the app to your Home Screen to get notifications on this device.', 'none');
+            } else {
+                setStatus('This browser does not support notifications. Budget alerts still come by email.', 'none');
+            }
+            return Promise.resolve();
+        }
+
+        if (Notification.permission === 'denied') {
+            setStatus('Notifications are blocked for this site in your browser settings. Allow them there, then reload this page.', 'none');
+            return Promise.resolve();
+        }
+
+        return navigator.serviceWorker.ready.then(function (registration) {
+            return registration.pushManager.getSubscription();
+        }).then(function (subscription) {
+            if (subscription && Notification.permission === 'granted') {
+                setStatus('On. Budget alerts and summaries will pop up on this device.', 'on');
+            } else {
+                setStatus('Off on this device.', 'off');
+            }
+        });
+    };
+
+    load().then(function (result) {
+        const push = result && result.data ? result.data.push : null;
+
+        if (!push || !push.configured || !push.public_key) {
+            setStatus('Device notifications are not set up on the server yet. Budget alerts still come by email.', 'none');
+            return;
+        }
+
+        publicKey = push.public_key;
+        return refresh();
+    }).catch(function () {
+        setStatus('Could not check notifications right now.', 'none');
+    });
+
+    enableButton.addEventListener('click', function () {
+        enableButton.disabled = true;
+        statusText.textContent = 'Asking your browser for permission...';
+
+        Notification.requestPermission().then(function (permission) {
+            if (permission !== 'granted') {
+                throw new Error('permission');
+            }
+
+            return navigator.serviceWorker.ready;
+        }).then(function (registration) {
+            return registration.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: keyToBytes(publicKey),
+            });
+        }).then(function (subscription) {
+            return post({ action: 'subscribe', subscription: subscription.toJSON() });
+        }).then(function (result) {
+            if (!result.success) {
+                throw new Error(result.message || 'save');
+            }
+
+            return refresh();
+        }).catch(function (error) {
+            if (error && error.message === 'permission') {
+                setStatus('Permission was not given, so notifications stay off on this device.', Notification.permission === 'denied' ? 'none' : 'off');
+            } else {
+                setStatus('Could not turn notifications on. Please try again.', 'off');
+            }
+        }).finally(function () {
+            enableButton.disabled = false;
+        });
+    });
+
+    testButton.addEventListener('click', function () {
+        testButton.disabled = true;
+        post({ action: 'test' }).then(function (result) {
+            statusText.textContent = result.message || 'Test sent.';
+            setUnread(0);
+        }).finally(function () {
+            testButton.disabled = false;
+        });
+    });
+
+    disableButton.addEventListener('click', function () {
+        disableButton.disabled = true;
+        navigator.serviceWorker.ready.then(function (registration) {
+            return registration.pushManager.getSubscription();
+        }).then(function (subscription) {
+            if (!subscription) {
+                return null;
+            }
+
+            const endpoint = subscription.endpoint;
+            return subscription.unsubscribe().then(function () {
+                return post({ action: 'unsubscribe', endpoint: endpoint });
+            });
+        }).then(refresh).finally(function () {
+            disableButton.disabled = false;
+        });
+    });
+});
+
+/* ---------- Analytics: charts built from data-chart-config ---------- */
+document.addEventListener('DOMContentLoaded', function () {
+    const canvases = document.querySelectorAll('canvas[data-chart-config]');
+
+    if (!canvases.length || !window.Chart) {
+        return;
+    }
+
+    const palette = ['#16a34a', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6', '#ef4444', '#64748b'];
+    const named = { income: '#3b82f6', spend: '#16a34a', muted: '#94a3b8' };
+    const dark = document.body.classList.contains('theme-dark');
+    const textColor = dark ? '#9aa4b5' : '#5b6576';
+    const gridColor = dark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.07)';
+    const surface = dark ? '#111827' : '#ffffff';
+    const money = function (value) {
+        return Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+    };
+
+    Chart.defaults.color = textColor;
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+
+    canvases.forEach(function (canvas) {
+        let config;
+        try {
+            config = JSON.parse(canvas.dataset.chartConfig);
+        } catch (error) {
+            return;
+        }
+
+        const isDoughnut = config.type === 'doughnut';
+        const datasets = (config.datasets || []).map(function (set, index) {
+            const color = set.color && named[set.color] ? named[set.color] : palette[index % palette.length];
+            if (isDoughnut) {
+                return {
+                    label: set.label,
+                    data: set.data,
+                    backgroundColor: set.data.map(function (_, i) { return palette[i % palette.length]; }),
+                    borderColor: surface,
+                    borderWidth: 2,
+                    hoverOffset: 6,
+                };
+            }
+            return {
+                label: set.label,
+                data: set.data,
+                backgroundColor: color,
+                borderRadius: config.stacked ? 4 : 6,
+                borderSkipped: false,
+                maxBarThickness: 34,
+            };
+        });
+
+        const options = {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: { duration: 350 },
+            plugins: {
+                legend: {
+                    display: !isDoughnut,
+                    position: 'bottom',
+                    labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, boxHeight: 8, padding: 14 },
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function (context) {
+                            const value = isDoughnut ? context.parsed : context.parsed.y;
+                            return ' ' + (isDoughnut ? context.label : context.dataset.label) + ': ' + money(value);
+                        },
+                    },
+                },
+            },
+        };
+
+        if (isDoughnut) {
+            options.cutout = '68%';
+        } else {
+            options.scales = {
+                x: { stacked: !!config.stacked, grid: { display: false }, border: { display: false } },
+                y: {
+                    stacked: !!config.stacked,
+                    beginAtZero: true,
+                    grid: { color: gridColor },
+                    border: { display: false },
+                    ticks: { maxTicksLimit: 5, callback: function (value) { return money(value); } },
+                },
+            };
+            options.interaction = { mode: 'index', intersect: false };
+        }
+
+        new Chart(canvas, { type: config.type, data: { labels: config.labels, datasets: datasets }, options: options });
+    });
+});

@@ -91,9 +91,21 @@ require_once __DIR__ . '/../includes/header.php';
                 </label>
             </div>
         </div>
-        <p class="auth-link muted"><a href="<?= e(url('auth/forgot-password.php')); ?>">Forgot password?</a></p>
-        <p class="auth-link muted">No account yet? <a href="<?= e(url('auth/register.php')); ?>">Create one</a>.</p>
+        <p class="auth-link auth-link-right muted"><a href="<?= e(url('auth/forgot-password.php')); ?>">Forgot password?</a></p>
         <button class="auth-submit" type="submit">Login</button>
     </form>
+
+    <div class="auth-divider"><span>or</span></div>
+
+    <form method="post" action="<?= e(url('auth/demo.php')); ?>" class="demo-form">
+        <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
+        <button class="button secondary demo-button" type="submit" data-loading-button data-loading-text="Preparing demo...">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 5.5v13l10-6.5-10-6.5Z" fill="currentColor"/></svg>
+            Try the demo
+        </button>
+        <p class="demo-note muted">No sign-up. You get a private account with sample data for a day.</p>
+    </form>
+
+    <p class="auth-link muted">No account yet? <a href="<?= e(url('auth/register.php')); ?>">Create one</a>.</p>
 </div>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

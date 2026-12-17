@@ -14,5 +14,9 @@ if (ini_get('session.use_cookies')) {
 session_destroy();
 session_start();
 
+if (($_GET['next'] ?? '') === 'register') {
+    redirect('auth/register.php');
+}
+
 setFlash('success', 'You have been logged out.');
 redirect('auth/login.php');

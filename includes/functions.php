@@ -338,6 +338,8 @@ function requireLogin(): void
         setFlash('error', 'Your session expired after a database reset. Please log in again.');
         redirect('auth/login.php');
     }
+
+    runScheduledNotifications();
 }
 
 function redirect(string $path): void
@@ -387,7 +389,7 @@ function csrfToken(): string
 
 function verifyCsrf(): void
 {
-    $token = $_POST['csrf_token'] ?? '';
+    $token = (string) ($_POST['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
 
     if (!hash_equals($_SESSION['csrf_token'] ?? '', $token)) {
         http_response_code(419);
@@ -827,6 +829,8 @@ function saveExpenseForUser(int $userId, array $input, int $expenseId = 0): arra
         ]);
         syncUserBalance($userId);
 
+        checkBudgetAlerts($userId);
+
         return ['success' => true, 'message' => 'Expense updated successfully.', 'data' => $data];
     }
 
@@ -843,6 +847,8 @@ function saveExpenseForUser(int $userId, array $input, int $expenseId = 0): arra
         'payment_status' => $data['payment_status'],
     ]);
     syncUserBalance($userId);
+
+    checkBudgetAlerts($userId);
 
     return ['success' => true, 'message' => 'Expense added successfully.', 'data' => $data];
 }
@@ -1114,6 +1120,10 @@ function getIncomeSummaryForUser(int $userId): array
 
 function updateProfileForUser(int $userId, array $input, array $files = []): array
 {
+    if (isDemoUser()) {
+        return ['success' => false, 'errors' => ['This is a demo account, so profile, password and account changes are turned off. Create your own free account to keep your data.']];
+    }
+
     $name = normalizeText((string) ($input['name'] ?? ''));
     $email = strtolower(trim((string) ($input['email'] ?? '')));
     $avatarUrl = trim((string) ($input['avatar_url'] ?? ''));
@@ -1246,6 +1256,10 @@ function updateProfileForUser(int $userId, array $input, array $files = []): arr
 
 function updatePasswordForUser(int $userId, string $password, string $confirmPassword): array
 {
+    if (isDemoUser()) {
+        return ['success' => false, 'errors' => ['This is a demo account, so profile, password and account changes are turned off. Create your own free account to keep your data.']];
+    }
+
     $errors = [];
 
     if (strlen($password) < 8) {
@@ -1331,6 +1345,10 @@ function updateNotificationPreferencesForUser(int $userId, bool $notifyReminders
 
 function deleteAccountForUser(int $userId, string $confirmation, string $currentPassword): array
 {
+    if (isDemoUser()) {
+        return ['success' => false, 'errors' => ['This is a demo account, so profile, password and account changes are turned off. Create your own free account to keep your data.']];
+    }
+
     $errors = [];
 
     if (strtolower(trim($confirmation)) !== 'delete') {
@@ -1470,3 +1488,5 @@ function getDashboardSummary(int $userId): array
         'upcoming_deductions_count' => (int) $upcoming['pending_count'],
     ];
 }
+
+require_once __DIR__ . '/notifications.php';

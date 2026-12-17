@@ -17,6 +17,14 @@ $mobileDateLabel = date('D, d');
 $mobileMonthLabel = date('F Y');
 $quickAddCategories = $loggedIn ? getUserCategories(currentUserId()) : [];
 $cssVersion = (string) (filemtime(__DIR__ . '/../assets/css/style.css') ?: time());
+$unreadNotifications = $loggedIn ? unreadNotificationCount(currentUserId()) : 0;
+$isDemoAccount = $loggedIn && isDemoUser();
+$bellButton = static function (string $extraClass) use ($unreadNotifications): string {
+    return '<button class="icon-button notification-bell ' . $extraClass . '" type="button" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" data-notifications-toggle>'
+        . '<svg viewBox="0 0 24 24" fill="none"><path d="M14.857 17H9.143m5.714 0H18l-1.714-2.286V10.143a4.286 4.286 0 1 0-8.572 0v4.571L6 17h3.143m5.714 0a2.857 2.857 0 1 1-5.714 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        . '<span class="notification-dot" data-notification-dot' . ($unreadNotifications > 0 ? '' : ' hidden') . '>' . ($unreadNotifications > 9 ? '9+' : (string) $unreadNotifications) . '</span>'
+        . '</button>';
+};
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -34,7 +42,7 @@ $cssVersion = (string) (filemtime(__DIR__ . '/../assets/css/style.css') ?: time(
     <link rel="icon" type="image/png" href="<?= e(url('assets/icons/icon-192.png')); ?>">
     <link rel="stylesheet" href="<?= e(url('assets/css/style.css?v=' . $cssVersion)); ?>">
 </head>
-<body class="<?= e($bodyThemeClass); ?>" data-user-currency="<?= e($bodyCurrency); ?>" data-install-banner-enabled="<?= $showInstallBanner ? '1' : '0'; ?>" data-route="<?= e($currentRoute); ?>">
+<body class="<?= e($bodyThemeClass); ?>" data-csrf="<?= e($loggedIn ? csrfToken() : ''); ?>" data-api-notifications="<?= e(url('api/notifications.php')); ?>" data-user-currency="<?= e($bodyCurrency); ?>" data-install-banner-enabled="<?= $showInstallBanner ? '1' : '0'; ?>" data-route="<?= e($currentRoute); ?>">
 <div class="app-shell">
     <?php if ($loggedIn): ?>
         <aside class="sidebar" id="sidebar">
@@ -140,11 +148,7 @@ $cssVersion = (string) (filemtime(__DIR__ . '/../assets/css/style.css') ?: time(
                     <?php if ($pageActions !== ''): ?>
                         <?= $pageActions; ?>
                     <?php endif; ?>
-                    <button class="icon-button" type="button" aria-label="Notifications">
-                        <svg viewBox="0 0 24 24" fill="none">
-                            <path d="M14.857 17H9.143m5.714 0H18l-1.714-2.286V10.143a4.286 4.286 0 1 0-8.572 0v4.571L6 17h3.143m5.714 0a2.857 2.857 0 1 1-5.714 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                    </button>
+                    <?= $bellButton('topbar-bell'); ?>
                     <div class="profile-chip">
                         <?php if ($avatarUrl !== ''): ?>
                             <img class="profile-avatar" src="<?= e($avatarUrl); ?>" alt="<?= e(currentUserName()); ?>" loading="lazy" decoding="async">
@@ -167,12 +171,15 @@ $cssVersion = (string) (filemtime(__DIR__ . '/../assets/css/style.css') ?: time(
                         <p class="mobile-header-month"><?= e($mobileMonthLabel); ?></p>
                         <p class="mobile-header-greeting"><?= e($mobileGreeting); ?></p>
                     </div>
+                    <div class="mobile-header-actions">
+                    <?= $bellButton('mobile-bell'); ?>
                     <div class="mobile-profile-avatar">
                         <?php if ($avatarUrl !== ''): ?>
                             <img class="profile-avatar" src="<?= e($avatarUrl); ?>" alt="<?= e(currentUserName()); ?>" loading="lazy" decoding="async">
                         <?php else: ?>
                             <span class="profile-avatar"><?= e(strtoupper(substr(currentUserName(), 0, 1))); ?></span>
                         <?php endif; ?>
+                    </div>
                     </div>
                 </div>
             </header>
@@ -253,6 +260,23 @@ $cssVersion = (string) (filemtime(__DIR__ . '/../assets/css/style.css') ?: time(
         <?php endif; ?>
 
         <main class="container <?= $loggedIn ? '' : 'guest-container'; ?>">
+        <?php if ($loggedIn): ?>
+            <div class="notifications-panel" data-notifications-panel hidden role="dialog" aria-label="Notifications">
+                <div class="notifications-panel-head">
+                    <strong>Notifications</strong>
+                    <a class="text-link" href="<?= e(url('pages/settings.php#notifications')); ?>">Settings</a>
+                </div>
+                <ul class="notifications-list" data-notifications-list>
+                    <li class="notifications-empty muted">Loading...</li>
+                </ul>
+            </div>
+        <?php endif; ?>
+        <?php if ($isDemoAccount): ?>
+            <div class="demo-banner">
+                <span><strong>You are in the demo.</strong> This sample account is deleted after a day.</span>
+                <a class="button demo-banner-button" href="<?= e(url('auth/logout.php?next=register')); ?>">Create your own account</a>
+            </div>
+        <?php endif; ?>
         <?php if ($flash): ?>
             <?php if ($useToastFlash): ?>
                 <div class="toast-trigger" data-toast-message="<?= e($flash['message']); ?>" data-toast-type="<?= e($flash['type']); ?>" hidden></div>

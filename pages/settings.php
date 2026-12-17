@@ -267,13 +267,26 @@ require_once __DIR__ . '/../includes/header.php';
         </div>
     </section>
 
-    <section class="card settings-card">
+    <section class="card settings-card" id="notifications">
         <div class="settings-card-header">
             <div>
                 <p class="eyebrow settings-eyebrow">Notifications</p>
-                <h2>Stay Updated</h2>
-                <p class="muted">Choose which reminders and product updates you want to receive.</p>
+                <h2>Alerts and summaries</h2>
+                <p class="muted">Get a heads-up before you overspend, on your phone, your computer and by email.</p>
             </div>
+        </div>
+
+        <div class="push-card" data-push-card>
+            <div class="push-card-text">
+                <strong>Notifications on this device</strong>
+                <small class="muted" data-push-status>Checking this browser...</small>
+            </div>
+            <div class="push-card-actions">
+                <button class="button" type="button" data-push-enable hidden>Turn on</button>
+                <button class="button secondary" type="button" data-push-test hidden>Send a test</button>
+                <button class="button secondary" type="button" data-push-disable hidden>Turn off</button>
+            </div>
+            <p class="push-help muted" data-push-ios-help hidden>On iPhone and iPad, first add Expense Tracker to your Home Screen (Share, then Add to Home Screen), then open it from there and turn notifications on.</p>
         </div>
 
         <form method="post" class="settings-form" data-settings-form>
@@ -283,8 +296,8 @@ require_once __DIR__ . '/../includes/header.php';
             <div class="settings-switch-list">
                 <label class="settings-switch-row">
                     <span>
-                        <strong>Payment reminders</strong>
-                        <small class="muted">Get nudges for pending or upcoming expenses.</small>
+                        <strong>Budget alerts</strong>
+                        <small class="muted">When this month's spending reaches 80% and 100% of this month's income. Sent as a notification and an email.</small>
                     </span>
                     <span class="switch">
                         <input type="checkbox" name="notify_reminders" <?= (int) $preferencesData['notify_reminders'] === 1 ? 'checked' : ''; ?>>
@@ -294,8 +307,8 @@ require_once __DIR__ . '/../includes/header.php';
 
                 <label class="settings-switch-row">
                     <span>
-                        <strong>Product updates</strong>
-                        <small class="muted">Receive tips and feature announcements.</small>
+                        <strong>Monthly summary email</strong>
+                        <small class="muted">At the start of each month: what you spent, what you earned and your top categories.</small>
                     </span>
                     <span class="switch">
                         <input type="checkbox" name="notify_updates" <?= (int) $preferencesData['notify_updates'] === 1 ? 'checked' : ''; ?>>

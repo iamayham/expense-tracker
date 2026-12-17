@@ -165,6 +165,37 @@ try {
     redirect('auth/login.php');
 }
 
+// A few upcoming bills so the Bills page and its reminders have something to show.
+try {
+    ensureBillsTable();
+    $billToday = new DateTimeImmutable('today');
+    $insertBill = $pdo->prepare(
+        'INSERT INTO bills (user_id, category_id, title, amount, due_date, due_day, repeat_monthly)
+         VALUES (:user_id, :category_id, :title, :amount, :due_date, :due_day, :repeat_monthly)'
+    );
+    $demoBills = [
+        ['Bills', 'Car loan payment', 340, 2, 1],
+        ['Bills', 'Internet and phone', 65, 9, 1],
+        ['Health', 'Health insurance', 180, 20, 0],
+        ['Entertainment', 'Streaming subscription', 15.99, -1, 1],
+    ];
+
+    foreach ($demoBills as [$category, $title, $amount, $inDays, $repeat]) {
+        $due = $billToday->modify(($inDays >= 0 ? '+' : '') . $inDays . ' days');
+        $insertBill->execute([
+            'user_id' => $userId,
+            'category_id' => $categoryId($category),
+            'title' => $title,
+            'amount' => $amount,
+            'due_date' => $due->format('Y-m-d'),
+            'due_day' => (int) $due->format('j'),
+            'repeat_monthly' => $repeat,
+        ]);
+    }
+} catch (Throwable $exception) {
+    error_log('Demo bills could not be added: ' . $exception->getMessage());
+}
+
 syncUserBalance($userId);
 
 $statement = $pdo->prepare('SELECT id, name, email, avatar_url, preferred_currency, theme_preference FROM users WHERE id = :id LIMIT 1');

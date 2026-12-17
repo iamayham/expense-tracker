@@ -89,6 +89,15 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                     </span>
                     <span>Add</span>
                 </a>
+                <a class="nav-item <?= routeIs('pages/bills.php') ? 'active' : ''; ?>" href="<?= e(url('pages/bills.php')); ?>">
+                    <span class="nav-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none">
+                            <rect x="4" y="5" width="16" height="15" rx="2.5" stroke="currentColor" stroke-width="1.8"/>
+                            <path d="M8 3v4M16 3v4M4 10h16M9 14.5l2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </span>
+                    <span>Bills</span>
+                </a>
                 <a class="nav-item <?= routeIs('pages/analytics.php') ? 'active' : ''; ?>" href="<?= e(url('pages/analytics.php')); ?>">
                     <span class="nav-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none">
@@ -199,7 +208,7 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                     <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18h16M7 14l3-3 3 2 4-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     <span class="mobile-tab-label">Analytics</span>
                 </a>
-                <button class="mobile-tab <?= routeIs('pages/settings.php') || routeIs('pages/income.php') || routeIs('pages/categories.php') ? 'active' : ''; ?>" type="button" data-open-sidebar aria-label="More pages">
+                <button class="mobile-tab <?= routeIs('pages/settings.php') || routeIs('pages/income.php') || routeIs('pages/categories.php') || routeIs('pages/bills.php') ? 'active' : ''; ?>" type="button" data-open-sidebar aria-label="More pages">
                     <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
                     <span class="mobile-tab-label">More</span>
                 </button>

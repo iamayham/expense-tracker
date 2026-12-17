@@ -1,0 +1,358 @@
+<?php
+declare(strict_types=1);
+
+/*
+ * Upcoming bills: things the user has to pay by a date (rent, a loan payment, a subscription).
+ * A bill can repeat every month. Paying it records an expense; a repeating bill then moves to next month.
+ * Reminders go out 3 days before and on the due date (in the app, as a device notification and by email).
+ */
+
+function ensureBillsTable(): void
+{
+    static $done = false;
+
+    if ($done) {
+        return;
+    }
+
+    try {
+        db()->exec(
+            "CREATE TABLE IF NOT EXISTS bills (
+                id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                user_id INT UNSIGNED NOT NULL,
+                category_id INT UNSIGNED NULL,
+                title VARCHAR(120) NOT NULL,
+                amount DECIMAL(12, 2) NOT NULL,
+                due_date DATE NOT NULL,
+                due_day TINYINT UNSIGNED NOT NULL,
+                repeat_monthly TINYINT(1) NOT NULL DEFAULT 0,
+                status ENUM('upcoming', 'paid') NOT NULL DEFAULT 'upcoming',
+                paid_at DATETIME NULL,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                CONSTRAINT fk_bills_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+                CONSTRAINT fk_bills_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL,
+                KEY idx_bills_user_status_due (user_id, status, due_date),
+                KEY idx_bills_status_due (status, due_date)
+            ) ENGINE=InnoDB"
+        );
+        $done = true;
+    } catch (PDOException $exception) {
+        error_log('Bills table check failed: ' . $exception->getMessage());
+    }
+}
+
+/** The same day next month, or the last day of that month when it is shorter. */
+function nextMonthlyDueDate(string $dueDate, int $dueDay): string
+{
+    $next = (new DateTimeImmutable($dueDate))->modify('first day of next month');
+    $day = min(max(1, $dueDay), (int) $next->format('t'));
+
+    return $next->setDate((int) $next->format('Y'), (int) $next->format('n'), $day)->format('Y-m-d');
+}
+
+function billDaysLeft(string $dueDate): int
+{
+    $today = new DateTimeImmutable('today');
+    $due = new DateTimeImmutable($dueDate);
+
+    return (int) $today->diff($due)->format('%r%a');
+}
+
+function billDueLabel(string $dueDate): string
+{
+    $days = billDaysLeft($dueDate);
+
+    if ($days < 0) {
+        return abs($days) === 1 ? 'Overdue by 1 day' : 'Overdue by ' . abs($days) . ' days';
+    }
+
+    if ($days === 0) {
+        return 'Due today';
+    }
+
+    if ($days === 1) {
+        return 'Due tomorrow';
+    }
+
+    return 'Due in ' . $days . ' days';
+}
+
+function billTone(string $dueDate): string
+{
+    $days = billDaysLeft($dueDate);
+
+    return $days < 0 ? 'is-overdue' : ($days <= 3 ? 'is-soon' : 'is-later');
+}
+
+function listBillsForUser(int $userId, string $status = 'upcoming', int $limit = 0): array
+{
+    ensureBillsTable();
+    $sql = 'SELECT b.*, c.name AS category_name
+            FROM bills b
+            LEFT JOIN categories c ON c.id = b.category_id
+            WHERE b.user_id = :user_id AND b.status = :status
+            ORDER BY ' . ($status === 'paid' ? 'b.paid_at DESC' : 'b.due_date ASC, b.id ASC');
+
+    if ($limit > 0) {
+        $sql .= ' LIMIT ' . $limit;
+    }
+
+    $statement = db()->prepare($sql);
+    $statement->execute(['user_id' => $userId, 'status' => $status]);
+
+    return $statement->fetchAll();
+}
+
+function getBillForUser(int $userId, int $billId): ?array
+{
+    ensureBillsTable();
+    $statement = db()->prepare('SELECT * FROM bills WHERE id = :id AND user_id = :user_id LIMIT 1');
+    $statement->execute(['id' => $billId, 'user_id' => $userId]);
+    $bill = $statement->fetch();
+
+    return $bill ?: null;
+}
+
+/** Totals for upcoming bills: overdue, due within the next 30 days. */
+function billsSummaryForUser(int $userId): array
+{
+    ensureBillsTable();
+    $statement = db()->prepare(
+        'SELECT
+            COALESCE(SUM(CASE WHEN due_date < CURDATE() THEN amount END), 0) AS overdue_total,
+            COALESCE(SUM(CASE WHEN due_date < CURDATE() THEN 1 END), 0) AS overdue_count,
+            COALESCE(SUM(CASE WHEN due_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 30 DAY) THEN amount END), 0) AS month_total,
+            COALESCE(SUM(CASE WHEN due_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 30 DAY) THEN 1 END), 0) AS month_count
+         FROM bills
+         WHERE user_id = :user_id AND status = "upcoming"'
+    );
+    $statement->execute(['user_id' => $userId]);
+    $row = $statement->fetch() ?: [];
+
+    return [
+        'overdue_total' => (float) ($row['overdue_total'] ?? 0),
+        'overdue_count' => (int) ($row['overdue_count'] ?? 0),
+        'month_total' => (float) ($row['month_total'] ?? 0),
+        'month_count' => (int) ($row['month_count'] ?? 0),
+    ];
+}
+
+function validateBillInput(int $userId, array $input): array
+{
+    $title = trim((string) ($input['title'] ?? ''));
+    $amount = (string) ($input['amount'] ?? '');
+    $dueDate = (string) ($input['due_date'] ?? '');
+    $categoryId = (int) ($input['category_id'] ?? 0);
+    $repeat = !empty($input['repeat_monthly']) ? 1 : 0;
+    $errors = [];
+
+    if ($title === '' || mb_strlen($title) > 120) {
+        $errors[] = 'Please give the bill a name (up to 120 characters).';
+    }
+
+    if (!validateAmount($amount) || (float) $amount <= 0) {
+        $errors[] = 'Please enter an amount above zero.';
+    }
+
+    if (!validateDate($dueDate)) {
+        $errors[] = 'Please choose a valid due date.';
+    }
+
+    $allowedCategories = array_map(static fn(array $c): int => (int) $c['id'], getUserCategories($userId));
+
+    if ($categoryId !== 0 && !in_array($categoryId, $allowedCategories, true)) {
+        $errors[] = 'Please choose one of your categories.';
+    }
+
+    return [
+        'errors' => $errors,
+        'data' => [
+            'title' => $title,
+            'amount' => $amount,
+            'due_date' => $dueDate,
+            'category_id' => $categoryId > 0 ? $categoryId : null,
+            'repeat_monthly' => $repeat,
+        ],
+    ];
+}
+
+function saveBillForUser(int $userId, array $input, int $billId = 0): array
+{
+    ensureBillsTable();
+    $validated = validateBillInput($userId, $input);
+    $data = $validated['data'];
+
+    if ($validated['errors']) {
+        return ['success' => false, 'errors' => $validated['errors'], 'data' => $data];
+    }
+
+    $params = [
+        'user_id' => $userId,
+        'category_id' => $data['category_id'],
+        'title' => $data['title'],
+        'amount' => round((float) $data['amount'], 2),
+        'due_date' => $data['due_date'],
+        'due_day' => (int) substr($data['due_date'], 8, 2),
+        'repeat_monthly' => $data['repeat_monthly'],
+    ];
+
+    if ($billId > 0) {
+        if (!getBillForUser($userId, $billId)) {
+            return ['success' => false, 'errors' => ['Bill not found.'], 'data' => $data];
+        }
+
+        $statement = db()->prepare(
+            'UPDATE bills SET category_id = :category_id, title = :title, amount = :amount, due_date = :due_date,
+                 due_day = :due_day, repeat_monthly = :repeat_monthly
+             WHERE id = :id AND user_id = :user_id'
+        );
+        $statement->execute($params + ['id' => $billId]);
+
+        return ['success' => true, 'message' => 'Bill updated.', 'data' => $data];
+    }
+
+    $statement = db()->prepare(
+        'INSERT INTO bills (user_id, category_id, title, amount, due_date, due_day, repeat_monthly)
+         VALUES (:user_id, :category_id, :title, :amount, :due_date, :due_day, :repeat_monthly)'
+    );
+    $statement->execute($params);
+
+    return ['success' => true, 'message' => 'Bill added. You will get a reminder 3 days before and on the due date.', 'data' => $data];
+}
+
+function deleteBillForUser(int $userId, int $billId): array
+{
+    ensureBillsTable();
+    $statement = db()->prepare('DELETE FROM bills WHERE id = :id AND user_id = :user_id');
+    $statement->execute(['id' => $billId, 'user_id' => $userId]);
+
+    return $statement->rowCount() > 0
+        ? ['success' => true, 'message' => 'Bill deleted.']
+        : ['success' => false, 'errors' => ['Bill not found.']];
+}
+
+/** The category a paid bill is recorded under: its own, else "Bills", else the first available. */
+function billExpenseCategoryId(int $userId, ?int $categoryId): int
+{
+    $categories = getUserCategories($userId);
+
+    foreach ($categories as $category) {
+        if ($categoryId !== null && (int) $category['id'] === $categoryId) {
+            return $categoryId;
+        }
+    }
+
+    foreach ($categories as $category) {
+        if (strcasecmp((string) $category['name'], 'Bills') === 0) {
+            return (int) $category['id'];
+        }
+    }
+
+    return $categories ? (int) $categories[0]['id'] : 0;
+}
+
+/** Record the payment as an expense dated today; a repeating bill moves to next month. */
+function markBillPaidForUser(int $userId, int $billId): array
+{
+    $bill = getBillForUser($userId, $billId);
+
+    if (!$bill || $bill['status'] !== 'upcoming') {
+        return ['success' => false, 'errors' => ['Bill not found.']];
+    }
+
+    $categoryId = billExpenseCategoryId($userId, $bill['category_id'] !== null ? (int) $bill['category_id'] : null);
+    $expense = saveExpenseForUser($userId, [
+        'title' => (string) $bill['title'],
+        'amount' => (string) $bill['amount'],
+        'category_id' => $categoryId,
+        'expense_date' => date('Y-m-d'),
+        'payment_status' => 'paid',
+    ]);
+
+    if (empty($expense['success'])) {
+        return ['success' => false, 'errors' => $expense['errors'] ?? ['The payment could not be recorded.']];
+    }
+
+    if ((int) $bill['repeat_monthly'] === 1) {
+        $next = nextMonthlyDueDate((string) $bill['due_date'], (int) $bill['due_day']);
+        $statement = db()->prepare('UPDATE bills SET due_date = :due_date, paid_at = NOW() WHERE id = :id AND user_id = :user_id');
+        $statement->execute(['due_date' => $next, 'id' => $billId, 'user_id' => $userId]);
+
+        return ['success' => true, 'message' => 'Paid and added to your expenses. Next one is due ' . formatDate($next) . '.'];
+    }
+
+    $statement = db()->prepare('UPDATE bills SET status = "paid", paid_at = NOW() WHERE id = :id AND user_id = :user_id');
+    $statement->execute(['id' => $billId, 'user_id' => $userId]);
+
+    return ['success' => true, 'message' => 'Paid and added to your expenses.'];
+}
+
+/** Hourly: remind about bills due within 3 days and on the due date. Each reminder is sent once. */
+function runBillReminders(): void
+{
+    try {
+        ensureNotificationTables();
+        ensureBillsTable();
+        $statement = db()->prepare(
+            'INSERT INTO app_state (state_key, state_value) VALUES ("bill_reminders_last_run", :value)
+             ON DUPLICATE KEY UPDATE state_value = IF(state_value = VALUES(state_value), state_value, VALUES(state_value))'
+        );
+        $statement->execute(['value' => date('Y-m-d H')]);
+
+        if ($statement->rowCount() === 0) {
+            return;
+        }
+
+        $bills = db()->query(
+            'SELECT b.id, b.user_id, b.title, b.amount, b.due_date
+             FROM bills b
+             JOIN users u ON u.id = b.user_id
+             WHERE b.status = "upcoming"
+               AND u.notify_reminders = 1
+               AND b.due_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 3 DAY)
+             ORDER BY b.due_date ASC
+             LIMIT 200'
+        )->fetchAll();
+
+        foreach ($bills as $bill) {
+            sendBillReminder($bill);
+        }
+    } catch (Throwable $exception) {
+        error_log('Bill reminders failed: ' . $exception->getMessage());
+    }
+}
+
+function sendBillReminder(array $bill): void
+{
+    $userId = (int) $bill['user_id'];
+    $days = billDaysLeft((string) $bill['due_date']);
+    $stage = $days === 0 ? 'today' : 'soon';
+
+    if (!claimNotificationEvent($userId, 'bill-' . $bill['id'] . '-' . $bill['due_date'] . '-' . $stage)) {
+        return;
+    }
+
+    $user = notificationUser($userId);
+
+    if ($user === null) {
+        return;
+    }
+
+    $amount = formatCurrencyFor((float) $bill['amount'], (string) $user['preferred_currency']);
+    $dateLabel = formatDate((string) $bill['due_date']);
+    $title = $days === 0
+        ? $bill['title'] . ' is due today'
+        : $bill['title'] . ' is due ' . ($days === 1 ? 'tomorrow' : 'in ' . $days . ' days');
+    $body = $amount . ' due on ' . $dateLabel . '. Tap Paid on the Bills page once you have paid it.';
+    $link = url('pages/bills.php');
+    $email = emailLayout(
+        $title,
+        '<p style="margin:0 0 8px;font-size:15px;"><strong>' . e((string) $bill['title']) . '</strong>: ' . e($amount) . '</p>'
+            . '<p style="margin:0;color:#5b6576;">Due on ' . e($dateLabel) . '. Once you have paid it, mark it as paid so your balance stays right.</p>',
+        'Open bills',
+        absoluteAppUrl('pages/bills.php')
+    );
+
+    notifyUser($user, $title, $body, $link, $email);
+}

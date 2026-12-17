@@ -1340,7 +1340,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         if (!items || items.length === 0) {
-            list.innerHTML = '<li class="notifications-empty muted">No notifications yet. Budget alerts and monthly summaries will show up here.</li>';
+            list.innerHTML = '<li class="notifications-empty muted">No notifications yet. Bill reminders, budget alerts and monthly summaries will show up here.</li>';
             return;
         }
 
@@ -1464,7 +1464,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 iosHelp.hidden = false;
                 setStatus('Add the app to your Home Screen to get notifications on this device.', 'none');
             } else {
-                setStatus('This browser does not support notifications. Budget alerts still come by email.', 'none');
+                setStatus('This browser does not support notifications. Bill reminders still come by email.', 'none');
             }
             return Promise.resolve();
         }
@@ -1478,7 +1478,7 @@ document.addEventListener('DOMContentLoaded', function () {
             return registration.pushManager.getSubscription();
         }).then(function (subscription) {
             if (subscription && Notification.permission === 'granted') {
-                setStatus('On. Budget alerts and summaries will pop up on this device.', 'on');
+                setStatus('On. Bill reminders and budget alerts will pop up on this device.', 'on');
             } else {
                 setStatus('Off on this device.', 'off');
             }
@@ -1491,7 +1491,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const push = result && result.data ? result.data.push : null;
 
         if (!push || !push.configured || !push.public_key) {
-            setStatus('Device notifications are not set up on the server yet. Budget alerts still come by email.', 'none');
+            setStatus('Device notifications are not set up on the server yet. Bill reminders still come by email.', 'none');
             return;
         }
 

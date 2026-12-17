@@ -340,6 +340,7 @@ function requireLogin(): void
     }
 
     runScheduledNotifications();
+    runBillReminders();
 }
 
 function redirect(string $path): void
@@ -1490,3 +1491,4 @@ function getDashboardSummary(int $userId): array
 }
 
 require_once __DIR__ . '/notifications.php';
+require_once __DIR__ . '/bills.php';

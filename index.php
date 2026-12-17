@@ -21,6 +21,8 @@ require_once __DIR__ . '/includes/header.php';
 $leftToSpend = $monthlyIncome - $monthlyExpenses;
 $budgetTone = $budgetProgress >= 90 ? 'is-danger' : ($budgetProgress >= 70 ? 'is-warning' : 'is-good');
 $recentTransactions = array_slice($summary['recent_transactions'], 0, 5);
+$upcomingBills = listBillsForUser(currentUserId(), 'upcoming', 3);
+$billsSummary = billsSummaryForUser(currentUserId());
 ?>
 <section class="dash-hero">
     <div class="dash-hero-main">
@@ -89,6 +91,33 @@ $recentTransactions = array_slice($summary['recent_transactions'], 0, 5);
                 <dd class="<?= $leftToSpend < 0 ? 'is-negative' : 'is-positive'; ?>"><?= e(formatCurrency(abs($leftToSpend))); ?></dd>
             </div>
         </dl>
+    </section>
+
+    <section class="card bills-dash-card">
+        <div class="section-header">
+            <div>
+                <h2>Upcoming bills</h2>
+                <p class="muted"><?= $billsSummary['month_count'] > 0 ? e(formatCurrency($billsSummary['month_total'])) . ' due in the next 30 days' : 'Nothing due in the next 30 days'; ?></p>
+            </div>
+            <a class="text-link" href="<?= e(url('pages/bills.php')); ?>"><?= $upcomingBills ? 'See all' : 'Add a bill'; ?></a>
+        </div>
+        <?php if ($upcomingBills): ?>
+            <ul class="tx-list">
+                <?php foreach ($upcomingBills as $bill):
+                    $tone = billTone((string) $bill['due_date']); ?>
+                    <li class="tx-row">
+                        <span class="tx-avatar bill-avatar <?= e($tone); ?>" aria-hidden="true"><?= e(date('j', (int) strtotime((string) $bill['due_date']))); ?></span>
+                        <div class="tx-main">
+                            <strong><?= e((string) $bill['title']); ?></strong>
+                            <small class="bill-due <?= e($tone); ?>"><?= e(billDueLabel((string) $bill['due_date'])); ?></small>
+                        </div>
+                        <span class="tx-amount"><?= e(formatCurrency((float) $bill['amount'])); ?></span>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php else: ?>
+            <p class="muted bills-dash-empty">Add rent, a loan payment or a subscription and get a reminder before it is due.</p>
+        <?php endif; ?>
     </section>
 
     <section class="card recent-list-card">

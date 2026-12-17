@@ -296,8 +296,8 @@ require_once __DIR__ . '/../includes/header.php';
             <div class="settings-switch-list">
                 <label class="settings-switch-row">
                     <span>
-                        <strong>Budget alerts</strong>
-                        <small class="muted">When this month's spending reaches 80% and 100% of this month's income. Sent as a notification and an email.</small>
+                        <strong>Bill and budget alerts</strong>
+                        <small class="muted">A reminder 3 days before a bill is due and on the day, and a heads-up when this month's spending reaches 80% and 100% of your income. Sent as a notification and an email.</small>
                     </span>
                     <span class="switch">
                         <input type="checkbox" name="notify_reminders" <?= (int) $preferencesData['notify_reminders'] === 1 ? 'checked' : ''; ?>>

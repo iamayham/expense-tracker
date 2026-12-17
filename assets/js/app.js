@@ -2367,7 +2367,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Pick the total: a number on a line that says total, else the largest money-like number.
     const findTotal = function (text) {
-        const lines = normalizeDigits(text).split(/\n+/);
+        const rawLines = String(text).split(/\n+/);
+        const lines = rawLines.map(normalizeDigits);
         const toNumber = function (value) {
             let v = value.replace(/\s/g, '');
             if (/,\d{2}$/.test(v) && v.indexOf('.') === -1) {
@@ -2381,20 +2382,31 @@ document.addEventListener('DOMContentLoaded', function () {
                 .filter(function (n) { return isFinite(n) && n > 0 && n < 1000000; });
         };
         const totalWords = /(grand\s*total|total\s*due|amount\s*due|total|balance\s*due|net\s*amount|الإجمالي|الاجمالي|المجموع|الصافي|المبلغ)/i;
-        const skipWords = /(subtotal|sub\s*total|vat\s*%|change|cash\s*tendered|tax\s*%)/i;
+        const skipWords = /(subtotal|sub\s*total|vat\s*%|change|cash\s*tendered|tax\s*%|الفرعي|المتبقي|الباقي)/i;
+        // Arabic-Indic digits (١٢٣) are read too unreliably by the free reader to trust.
+        const hasArabicDigits = function (index) {
+            return /[٠-٩۰-۹]/.test(rawLines[index] || '');
+        };
         for (let i = lines.length - 1; i >= 0; i--) {
             if (totalWords.test(lines[i]) && !skipWords.test(lines[i])) {
                 const found = numbersIn(lines[i]).concat(i + 1 < lines.length ? numbersIn(lines[i + 1]) : []);
-                if (found.length) {
-                    return found[0];
+                if (found.length || hasArabicDigits(i)) {
+                    return { value: found[0] || null, arabicDigits: hasArabicDigits(i) || hasArabicDigits(i + 1) };
                 }
             }
         }
-        const all = [];
-        lines.forEach(function (lineText) {
-            (lineText.match(/\d+[.,]\d{2}\b/g) || []).forEach(function (v) { all.push(toNumber(v)); });
+        let best = null;
+        let bestLine = -1;
+        lines.forEach(function (lineText, index) {
+            (lineText.match(/\d+[.,]\d{2}\b/g) || []).forEach(function (v) {
+                const n = toNumber(v);
+                if (best === null || n > best) {
+                    best = n;
+                    bestLine = index;
+                }
+            });
         });
-        return all.length ? Math.max.apply(null, all) : null;
+        return { value: best, arabicDigits: bestLine >= 0 && hasArabicDigits(bestLine) };
     };
 
     if (fileInput && readButton) {
@@ -2416,15 +2428,37 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             readButton.disabled = true;
             setStatus(T('Reading the receipt... The first time takes a few seconds.'));
-            loadTesseract().then(function (Tesseract) {
-                return Tesseract.recognize(file, 'eng', {
-                    workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
-                    corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',
-                    langPath: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int',
+            // English receipts are read with the English model. Arabic receipts need
+            // the Arabic model too (it reads words like الإجمالي), so it is used first
+            // when the app is in Arabic, and as a second try when the first read is unsure.
+            const arabicFirst = (document.documentElement.lang || '').toLowerCase().indexOf('ar') === 0;
+            const readWith = function (langs) {
+                return loadTesseract().then(function (Tesseract) {
+                    // No langPath: Tesseract takes each language from
+                    // cdn.jsdelivr.net/npm/@tesseract.js-data/<lang>/4.0.0_best_int.
+                    return Tesseract.recognize(file, langs, {
+                        workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
+                        corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',
+                    });
+                }).then(function (result) {
+                    const data = (result && result.data) || {};
+                    const found = findTotal(data.text || '');
+                    found.sure = (data.confidence || 0) >= 70;
+                    return found;
                 });
-            }).then(function (result) {
-                const total = findTotal((result && result.data && result.data.text) || '');
-                if (total) {
+            };
+            readWith(arabicFirst ? 'ara+eng' : 'eng').then(function (first) {
+                if (arabicFirst || (first.value && first.sure && !first.arabicDigits)) {
+                    return first;
+                }
+                return readWith('ara+eng').then(function (second) {
+                    return (second.value || second.arabicDigits) ? second : first;
+                });
+            }).then(function (found) {
+                const total = found.arabicDigits ? null : found.value;
+                if (found.arabicDigits) {
+                    setStatus(T('This receipt uses Arabic digits (١٢٣), which the reader cannot read reliably yet. Please type the amount.'));
+                } else if (total) {
                     amountInput.value = total.toFixed(2);
                     amountInput.dispatchEvent(new Event('input', { bubbles: true }));
                     setStatus(T('Found {amount}. Please check it before saving.', { amount: total.toFixed(2) }));

@@ -533,4 +533,5 @@ return [
     'For fixed costs like rent or subscriptions. On the due date it is recorded as paid, so you don\'t have to enter it.' => 'للمصاريف الثابتة مثل الإيجار أو الاشتراكات. في موعدها تنحسب مدفوعة وما تحتاج تدخلها.',
     'Automatic' => 'تلقائي',
     'Show more' => 'عرض المزيد',
+    'This receipt uses Arabic digits (١٢٣), which the reader cannot read reliably yet. Please type the amount.' => 'هذا الإيصال مكتوب بالأرقام العربية (١٢٣)، والقارئ ما يقدر يقرأها بدقة للحين. اكتب المبلغ بنفسك.',
 ];

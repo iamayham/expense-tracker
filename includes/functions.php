@@ -1034,11 +1034,21 @@ function listExpensesForUser(int $userId, array $filters = []): array
     }
 
     $query .= ' ORDER BY e.expense_date DESC, e.id DESC';
+
+    // Optional paging: the expenses page loads a batch at a time.
+    $limit = (int) ($filters['limit'] ?? 0);
+    if ($limit > 0) {
+        $query .= ' LIMIT ' . min($limit, 1000) . ' OFFSET ' . max(0, (int) ($filters['offset'] ?? 0));
+    }
+
     $statement = db()->prepare($query);
     $statement->execute($params);
 
     return $statement->fetchAll();
 }
+
+/** How many expenses the expenses page shows at a time. */
+const EXPENSES_BATCH = 50;
 
 function getExpenseSummaryForUser(int $userId): array
 {

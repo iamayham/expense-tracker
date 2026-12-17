@@ -45,6 +45,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const bindSwipeCards = function () {
         document.querySelectorAll('[data-swipe-card]').forEach(function (card) {
+            if (card.dataset.swipeBound) {
+                return;
+            }
+            card.dataset.swipeBound = '1';
             let startX = 0;
             let moved = false;
 
@@ -918,7 +922,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    const renderExpenses = function (expenses, summary) {
+    const renderExpenses = function (expenses, summary, append) {
         const tbody = document.querySelector('[data-expenses-tbody]');
         const mobileList = document.querySelector('[data-expense-mobile-list]');
         const totalSummary = document.querySelector('[data-expense-summary="total"]');
@@ -966,11 +970,15 @@ document.addEventListener('DOMContentLoaded', function () {
         }).join('');
 
         if (tbody) {
-            tbody.innerHTML = rowsHtml || '<tr><td colspan="4" class="muted">' + T('No expenses found for the selected filters.') + '</td></tr>';
+            if (append) {
+                tbody.insertAdjacentHTML('beforeend', rowsHtml);
+            } else {
+                tbody.innerHTML = rowsHtml || '<tr><td colspan="4" class="muted">' + T('No expenses found for the selected filters.') + '</td></tr>';
+            }
         }
 
         if (mobileList) {
-            mobileList.innerHTML = expenses.map(function (expense) {
+            const cardsHtml = expenses.map(function (expense) {
                 const safeTitle = escapeHtml(expense.title);
                 const safeCategory = escapeHtml(T(expense.category_name || 'Uncategorized'));
                 const safeDate = escapeHtml(expense.expense_date);
@@ -995,6 +1003,11 @@ document.addEventListener('DOMContentLoaded', function () {
                     + '</div>'
                     + '</article>';
             }).join('');
+            if (append) {
+                mobileList.insertAdjacentHTML('beforeend', cardsHtml);
+            } else {
+                mobileList.innerHTML = cardsHtml;
+            }
             bindSwipeCards();
         }
     };
@@ -1057,10 +1070,55 @@ document.addEventListener('DOMContentLoaded', function () {
             }, 60);
         };
 
-        const refreshExpenses = async function (queryString) {
-            const payload = await fetchJson(expensesApiUrl + (queryString ? '?' + queryString : ''));
-            renderExpenses(payload.data.expenses || [], payload.data.summary || {});
+        // The list comes in batches: "Show more" adds the next one. A redraw after
+        // a filter, an edit or a delete keeps as many rows as were showing.
+        const moreButton = document.querySelector('[data-expenses-more]');
+        const batchSize = moreButton ? Number(moreButton.dataset.batch || 50) : 50;
+        let shownCount = document.querySelectorAll('[data-expense-mobile-list] [data-swipe-card]').length;
+        let lastQuery = expenseFilterForm ? new URLSearchParams(new FormData(expenseFilterForm)).toString() : '';
+
+        const withPaging = function (queryString, limit, offset) {
+            const params = new URLSearchParams(queryString || '');
+            params.set('limit', String(limit));
+            params.set('offset', String(offset));
+            return expensesApiUrl + '?' + params.toString();
         };
+
+        const setHasMore = function (hasMore) {
+            if (moreButton) {
+                moreButton.hidden = !hasMore;
+            }
+        };
+
+        const refreshExpenses = async function (queryString) {
+            if (queryString !== lastQuery) {
+                shownCount = 0;
+                lastQuery = queryString;
+            }
+            const limit = Math.max(batchSize, shownCount);
+            const payload = await fetchJson(withPaging(queryString, limit, 0));
+            const expenses = payload.data.expenses || [];
+            renderExpenses(expenses, payload.data.summary || {});
+            shownCount = expenses.length;
+            setHasMore(!!payload.data.has_more);
+        };
+
+        if (moreButton) {
+            moreButton.addEventListener('click', async function () {
+                moreButton.disabled = true;
+                try {
+                    const payload = await fetchJson(withPaging(lastQuery, batchSize, shownCount));
+                    const expenses = payload.data.expenses || [];
+                    renderExpenses(expenses, payload.data.summary || {}, true);
+                    shownCount += expenses.length;
+                    setHasMore(!!payload.data.has_more);
+                } catch (error) {
+                    showToast(error.message, 'error');
+                } finally {
+                    moreButton.disabled = false;
+                }
+            });
+        }
 
         if (expenseForm) {
             expenseForm.addEventListener('submit', async function (event) {
@@ -1161,8 +1219,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     showToast(editPayload.message || T('Expense successfully edited.'), 'success');
                     closeModal(expenseEditModal);
                     const activeQuery = expenseFilterForm ? new URLSearchParams(new FormData(expenseFilterForm)).toString() : '';
-                    const payload = await fetchJson(expensesApiUrl + (activeQuery ? '?' + activeQuery : ''));
-                    renderExpenses(payload.data.expenses || [], payload.data.summary || {});
+                    await refreshExpenses(activeQuery);
 
                     const updatedStillVisible = (payload.data.expenses || []).some(function (expense) {
                         return Number(expense.id || 0) === editedExpenseId;

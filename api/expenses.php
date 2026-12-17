@@ -10,16 +10,26 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 if ($method === 'GET') {
     // The page redraws its list from this, so send the same small pieces the server draws.
+    // It asks for one batch at a time (limit, offset); one extra row tells whether more remain.
+    $filters = $_GET;
+    $limit = max(1, min(1000, (int) ($_GET['limit'] ?? EXPENSES_BATCH)));
+    $filters['limit'] = $limit + 1;
+    $filters['offset'] = max(0, (int) ($_GET['offset'] ?? 0));
+    $rows = listExpensesForUser($userId, $filters);
+    $hasMore = count($rows) > $limit;
+    $rows = array_slice($rows, 0, $limit);
+
     $expenses = array_map(static function (array $expense): array {
         $expense['display_date'] = formatDate((string) $expense['expense_date']);
         $expense['extras_html'] = expenseExtrasHtml($expense);
         $expense['edit_attrs'] = expenseEditAttributes($expense);
 
         return $expense;
-    }, listExpensesForUser($userId, $_GET));
+    }, $rows);
 
     jsonResponse(true, t('Expenses loaded successfully.'), [
         'expenses' => $expenses,
+        'has_more' => $hasMore,
         'summary' => getExpenseSummaryForUser($userId),
     ]);
 }

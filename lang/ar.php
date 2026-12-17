@@ -532,4 +532,5 @@ return [
     'Add it to my expenses automatically' => 'أضفها لمصاريفي تلقائياً',
     'For fixed costs like rent or subscriptions. On the due date it is recorded as paid, so you don\'t have to enter it.' => 'للمصاريف الثابتة مثل الإيجار أو الاشتراكات. في موعدها تنحسب مدفوعة وما تحتاج تدخلها.',
     'Automatic' => 'تلقائي',
+    'Show more' => 'عرض المزيد',
 ];

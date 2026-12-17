@@ -47,7 +47,10 @@ $expenses = listExpensesForUser($userId, [
     'from_date' => $filterFrom,
     'to_date' => $filterTo,
     'search' => $filterSearch,
+    'limit' => EXPENSES_BATCH + 1,
 ]);
+$hasMoreExpenses = count($expenses) > EXPENSES_BATCH;
+$expenses = array_slice($expenses, 0, EXPENSES_BATCH);
 $expenseSummary = getExpenseSummaryForUser($userId);
 $currentMonthLabel = monthNameLocal((int) date('n'));
 
@@ -200,6 +203,9 @@ require_once __DIR__ . '/../includes/header.php';
                 </div>
             </article>
         <?php endforeach; ?>
+    </div>
+    <div class="expenses-more">
+        <button class="button secondary" type="button" data-expenses-more data-batch="<?= e((string) EXPENSES_BATCH); ?>" <?= $hasMoreExpenses ? '' : 'hidden'; ?>><?= e(t('Show more')); ?></button>
     </div>
 </section>
 </div>

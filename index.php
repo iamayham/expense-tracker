@@ -40,31 +40,6 @@ $recentTransactions = array_slice($summary['recent_transactions'], 0, 5);
     </div>
 </section>
 
-<div class="dash-stats">
-    <section class="card stat-tile">
-        <span class="stat-tile-icon is-income" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 19V5m0 0-5 5m5-5 5 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <div>
-            <p class="stat-tile-label"><?= e(t('Income this month')); ?></p>
-            <p class="stat-tile-value"><?= e(formatCurrency($monthlyIncome)); ?></p>
-        </div>
-    </section>
-    <section class="card stat-tile">
-        <span class="stat-tile-icon is-expense" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <div>
-            <p class="stat-tile-label"><?= e(t('Spent this month')); ?></p>
-            <p class="stat-tile-value"><?= e(formatCurrency($monthlyExpenses)); ?></p>
-        </div>
-    </section>
-    <a class="card stat-tile stat-tile-link" href="<?= e(url('pages/bills.php')); ?>">
-        <span class="stat-tile-icon is-pending" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="5.5" width="16" height="14" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M8 3.5v4M16 3.5v4M4 10h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
-        <div>
-            <p class="stat-tile-label"><?= e(t('Bills due soon')); ?></p>
-            <p class="stat-tile-value"><?= e(formatCurrency($billsSummary['month_total'] + $billsSummary['overdue_total'])); ?></p>
-            <p class="stat-tile-note"><?= $billsSummary['overdue_count'] > 0 ? e(t('{n} overdue', ['n' => $billsSummary['overdue_count']])) : e(t('Next 30 days')); ?></p>
-        </div>
-    </a>
-</div>
-
 <div class="dash-grid">
     <section class="card budget-card">
         <div class="section-header">
@@ -98,6 +73,7 @@ $recentTransactions = array_slice($summary['recent_transactions'], 0, 5);
             <div>
                 <h2><?= e(t('Upcoming bills')); ?></h2>
                 <p class="muted"><?= $billsSummary['month_count'] > 0 ? e(t('{amount} due in the next 30 days', ['amount' => formatCurrency($billsSummary['month_total'])])) : t('Nothing due in the next 30 days'); ?></p>
+                <?php if ($billsSummary['overdue_count'] > 0): ?><p class="bill-due is-overdue"><?= e(t('{n} overdue', ['n' => $billsSummary['overdue_count']])); ?> · <?= e(formatCurrency($billsSummary['overdue_total'])); ?></p><?php endif; ?>
             </div>
             <a class="text-link" href="<?= e(url('pages/bills.php')); ?>"><?= $upcomingBills ? t('See all') : t('Add a bill'); ?></a>
         </div>

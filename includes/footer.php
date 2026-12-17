@@ -3,9 +3,32 @@
 </div>
 
     <?php $jsVersion = (string) (filemtime(__DIR__ . '/../assets/js/app.js') ?: time()); ?>
-    <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script>window.APP_LANG = <?= json_encode(appLang()); ?>; window.APP_I18N = <?= json_encode(appLang() === 'ar' ? arabicDictionary() : new stdClass(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP); ?>;</script>
+    <?php if (!empty($needsCharts)): ?>
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
+    <?php endif; ?>
+    <script>window.APP_LANG = <?= json_encode(appLang()); ?>; window.APP_I18N = {};</script>
+    <?php if (appLang() === 'ar'): ?>
+    <script src="<?= e(url('assets/i18n/ar.php?v=' . (string) (filemtime(__DIR__ . '/../lang/ar.php') ?: 1))); ?>"></script>
+    <?php endif; ?>
     <script src="<?= e(url('assets/js/app.js?v=' . $jsVersion)); ?>"></script>
+    <?php if (isLoggedIn()): $base = rtrim(url(''), '/'); ?>
+    <script type="speculationrules"><?= json_encode([
+        // Start loading a page as soon as a finger or the mouse is on its link,
+        // so the next page is often ready by the time the tap ends.
+        'prefetch' => [[
+            // Only the app's own pages, which just show data when opened.
+            'where' => ['and' => [
+                ['or' => [
+                    ['href_matches' => $base . '/'],
+                    ['href_matches' => $base . '/pages/*'],
+                ]],
+                ['not' => ['href_matches' => $base . '/pages/add.php*']],
+                ['not' => ['selector_matches' => '[target], [download], [data-open-quick-add-modal]']],
+            ]],
+            'eagerness' => 'moderate',
+        ]],
+    ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG); ?></script>
+    <?php endif; ?>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () {

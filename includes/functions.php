@@ -37,10 +37,8 @@ function currentUserEmail(): string
 
 function currentUserAvatarUrl(): string
 {
-    $avatarUrl = trim((string) ($_SESSION['user_avatar_url'] ?? ''));
-
-    if ($avatarUrl !== '') {
-        return $avatarUrl;
+    if (array_key_exists('user_avatar_url', $_SESSION)) {
+        return trim((string) $_SESSION['user_avatar_url']);
     }
 
     $userId = (int) ($_SESSION['user_id'] ?? 0);
@@ -293,10 +291,21 @@ function currentUserExists(): bool
         return false;
     }
 
+    // Checked again every few minutes, not on every click (the database is remote).
+    if ((int) ($_SESSION['user_checked_id'] ?? 0) === $userId && (int) ($_SESSION['user_checked_at'] ?? 0) > time() - 300) {
+        return true;
+    }
+
     $statement = db()->prepare('SELECT COUNT(*) FROM users WHERE id = :id');
     $statement->execute(['id' => $userId]);
+    $exists = (int) $statement->fetchColumn() > 0;
 
-    return (int) $statement->fetchColumn() > 0;
+    if ($exists) {
+        $_SESSION['user_checked_id'] = $userId;
+        $_SESSION['user_checked_at'] = time();
+    }
+
+    return $exists;
 }
 
 function requireGuest(): void
@@ -536,8 +545,14 @@ function normalizeText(string $value): string
     return trim(preg_replace('/\s+/', ' ', $value) ?? '');
 }
 
-function getUserCategories(int $userId): array
+function getUserCategories(int $userId, bool $fresh = false): array
 {
+    static $cache = [];
+
+    if (!$fresh && isset($cache[$userId])) {
+        return $cache[$userId];
+    }
+
     $statement = db()->prepare(
         'SELECT id, name, is_default
          FROM categories
@@ -546,7 +561,7 @@ function getUserCategories(int $userId): array
     );
     $statement->execute(['user_id' => $userId]);
 
-    return $statement->fetchAll();
+    return $cache[$userId] = $statement->fetchAll();
 }
 
 function getCurrentUser(int $userId): ?array

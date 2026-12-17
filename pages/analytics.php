@@ -125,6 +125,7 @@ $monthTitle = monthNameLocal((int) $monthStart->format('n')) . ' ' . $monthStart
 $selfUrl = static fn(string $month): string => 'analytics.php?month=' . rawurlencode($month);
 
 $pageTitle = t('Analytics');
+$needsCharts = true;
 $pageSubtitle = t('Where your money went, month by month');
 require_once __DIR__ . '/../includes/header.php';
 ?>

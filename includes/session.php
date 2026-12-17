@@ -27,8 +27,8 @@ final class DatabaseSessionHandler implements SessionHandlerInterface, SessionUp
 
     public function close(): bool
     {
-        $this->releaseLock();
-
+        // The lock is freed when the request ends and its database connection
+        // closes, so no extra round trip to the remote database here.
         return true;
     }
 
@@ -39,19 +39,29 @@ final class DatabaseSessionHandler implements SessionHandlerInterface, SessionUp
         $this->releaseLock();
         $this->lockName = 'et_sess_' . substr(hash('sha256', $id), 0, 48);
 
+        // Take the lock and read the session in one round trip to the database.
         try {
-            $lock = $this->pdo->prepare('SELECT GET_LOCK(:name, 10)');
-            $lock->execute(['name' => $this->lockName]);
+            $statement = $this->pdo->prepare(
+                'SELECT GET_LOCK(:name, 10); '
+                . 'SELECT data, last_activity FROM app_sessions WHERE id = :id AND last_activity >= :cutoff LIMIT 1'
+            );
+            $statement->execute([
+                'name' => $this->lockName,
+                'id' => $id,
+                'cutoff' => time() - sessionLifetimeSeconds(),
+            ]);
+            $statement->nextRowset();
+            $row = $statement->fetch(PDO::FETCH_ASSOC);
+            $statement->closeCursor();
         } catch (PDOException $exception) {
             $this->lockName = '';
+            $statement = $this->pdo->prepare('SELECT data, last_activity FROM app_sessions WHERE id = :id AND last_activity >= :cutoff LIMIT 1');
+            $statement->execute([
+                'id' => $id,
+                'cutoff' => time() - sessionLifetimeSeconds(),
+            ]);
+            $row = $statement->fetch(PDO::FETCH_ASSOC);
         }
-
-        $statement = $this->pdo->prepare('SELECT data, last_activity FROM app_sessions WHERE id = :id AND last_activity >= :cutoff LIMIT 1');
-        $statement->execute([
-            'id' => $id,
-            'cutoff' => time() - sessionLifetimeSeconds(),
-        ]);
-        $row = $statement->fetch(PDO::FETCH_ASSOC);
         $this->lastActivity = $row ? (int) $row['last_activity'] : 0;
 
         return $row ? (string) $row['data'] : '';

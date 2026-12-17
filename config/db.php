@@ -60,7 +60,9 @@ if (!function_exists('connectWithRetry')) {
         $options = [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES => false,
+            // Emulated prepares send each query in one round trip instead of two
+            // (prepare, then execute). The database is remote, so this halves the wait.
+            PDO::ATTR_EMULATE_PREPARES => true,
             PDO::ATTR_TIMEOUT => 5,
         ];
         $deadline = microtime(true) + 30;
@@ -70,7 +72,6 @@ if (!function_exists('connectWithRetry')) {
             $attempt++;
             try {
                 $connection = new PDO($dsn, $user, $pass, $options);
-                $connection->query('SELECT 1');
                 if ($attempt > 1) {
                     error_log(sprintf('Database connected after %d attempts.', $attempt));
                 }

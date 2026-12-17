@@ -22,3 +22,18 @@ jobs:
           curl --fail --silent --show-error --max-time 120 \
             --retry 3 --retry-delay 20 --retry-all-errors \
             "https://expenses.ayhamdev.com/api/cron.php"
+
+  # GitHub turns off scheduled workflows in a public repository after 60 days
+  # with no activity. Turning this workflow on again through the API counts as
+  # activity, so the reminders keep running without any commits. It is free and
+  # needs no secret: the built-in token only gets permission to manage workflows.
+  keep-schedule-on:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      - name: Keep this schedule switched on
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT "repos/${{ github.repository }}/actions/workflows/reminders.yml/enable"

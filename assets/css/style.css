@@ -3903,3 +3903,159 @@ html[dir="rtl"] .expense-mobile-amount { direction: ltr; unicode-bidi: isolate; 
 }
 html[dir="rtl"] .analytics-month-bar svg { transform: scaleX(-1); }
 html[dir="rtl"] .demo-button svg { transform: scaleX(-1); }
+
+/* ---------- currency, receipt photo and Download ---------- */
+.amount-input {
+    display: flex;
+    gap: 0.4rem;
+    align-items: stretch;
+}
+
+.amount-input input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.amount-input .currency-select {
+    flex: 0 0 5.4rem;
+    width: 5.4rem;
+    padding-inline: 0.55rem;
+    font-weight: 600;
+}
+
+.receipt-picker {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.receipt-file {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.receipt-button {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.75rem 0.9rem;
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 12px;
+    color: #475569;
+    font-weight: 500;
+    cursor: pointer;
+    background: transparent;
+    transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.receipt-button:hover,
+.receipt-file:focus-visible + .receipt-button {
+    border-color: var(--brand, #16a34a);
+    color: var(--brand, #16a34a);
+}
+
+.receipt-picker.has-file .receipt-button {
+    border-style: solid;
+    border-color: var(--brand, #16a34a);
+    color: var(--brand, #16a34a);
+    background: rgba(22, 163, 74, 0.06);
+}
+
+.receipt-clear {
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 999px;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    color: #475569;
+    font-size: 1.2rem;
+    line-height: 1;
+    padding: 0;
+    cursor: pointer;
+}
+
+.receipt-current {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.checkbox-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.9rem;
+    color: #475569;
+}
+
+.expense-extras {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-top: 0.2rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.expense-original {
+    color: #64748b;
+}
+
+.receipt-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: rgba(22, 163, 74, 0.1);
+    color: var(--brand, #16a34a);
+    font-weight: 600;
+}
+
+.receipt-link:hover {
+    text-decoration: none;
+    background: rgba(22, 163, 74, 0.18);
+}
+
+.card-header-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.export-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+}
+
+.export-actions .button {
+    text-align: center;
+    justify-content: center;
+}
+
+body.theme-dark .receipt-button {
+    border-color: #334155;
+    color: #cbd5e1;
+}
+
+body.theme-dark .receipt-clear {
+    background: #1e293b;
+    border-color: #334155;
+    color: #cbd5e1;
+}
+
+body.theme-dark .expense-original {
+    color: #94a3b8;
+}

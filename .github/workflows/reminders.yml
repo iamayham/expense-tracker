@@ -1,0 +1,24 @@
+name: Bill reminders
+
+# Opens the reminder endpoint twice a day (9 AM and 6 PM Manila time), so bill
+# reminders and the monthly summary go out even when nobody opens the site.
+# Twice a day is enough for day-based reminders and lets the database rest in between.
+on:
+  schedule:
+    - cron: "0 1 * * *"
+    - cron: "0 10 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Run reminders
+        run: |
+          # The free server may be asleep, so allow time for it to wake up.
+          curl --fail --silent --show-error --max-time 120 \
+            --retry 3 --retry-delay 20 --retry-all-errors \
+            "https://expenses.ayhamdev.com/api/cron.php"

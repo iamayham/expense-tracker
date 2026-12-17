@@ -761,6 +761,156 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    /* ---------- currency choice, receipt photos and the Download sheet ---------- */
+
+    // Remember the last currency used in the add form, for people who spend in two currencies.
+    document.querySelectorAll('select[data-remember-currency]').forEach(function (select) {
+        try {
+            const last = window.localStorage.getItem('lastCurrency');
+            if (last && select.querySelector('option[value="' + last + '"]')) {
+                select.value = last;
+            }
+        } catch (error) {
+            // Private mode: keep the main currency.
+        }
+        select.addEventListener('change', function () {
+            try {
+                window.localStorage.setItem('lastCurrency', select.value);
+            } catch (error) {
+                // Nothing to do.
+            }
+        });
+    });
+
+    // Shrink big phone photos before upload, so receipts stay small and quick to send.
+    const shrinkPhoto = function (file) {
+        return new Promise(function (resolve) {
+            if (!file || !/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type || '') || !window.createImageBitmap) {
+                resolve(file);
+                return;
+            }
+
+            createImageBitmap(file).then(function (bitmap) {
+                const longest = Math.max(bitmap.width, bitmap.height);
+                if (longest <= 1600 && file.size <= 900 * 1024 && /jpeg|png|webp/i.test(file.type)) {
+                    resolve(file);
+                    return;
+                }
+                const scale = Math.min(1, 1600 / longest);
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.round(bitmap.width * scale);
+                canvas.height = Math.round(bitmap.height * scale);
+                canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+                canvas.toBlob(function (blob) {
+                    if (!blob) {
+                        resolve(file);
+                        return;
+                    }
+                    const name = (file.name || 'receipt').replace(/\.[^.]+$/, '') + '.jpg';
+                    resolve(new File([blob], name, { type: 'image/jpeg' }));
+                }, 'image/jpeg', 0.82);
+            }).catch(function () {
+                resolve(file);
+            });
+        });
+    };
+
+    document.querySelectorAll('[data-receipt-picker]').forEach(function (picker) {
+        const input = picker.querySelector('[data-receipt-input]');
+        const label = picker.querySelector('[data-receipt-label]');
+        const clear = picker.querySelector('[data-receipt-clear]');
+
+        if (!input || !label) {
+            return;
+        }
+
+        picker.resetReceipt = function () {
+            input.value = '';
+            label.textContent = label.dataset.emptyLabel || '';
+            picker.classList.remove('has-file');
+            if (clear) {
+                clear.hidden = true;
+            }
+        };
+
+        input.addEventListener('change', async function () {
+            const original = input.files && input.files[0];
+            if (!original) {
+                picker.resetReceipt();
+                return;
+            }
+
+            label.textContent = T('Preparing photo...');
+            const file = await shrinkPhoto(original);
+
+            if (file !== original && window.DataTransfer) {
+                try {
+                    const transfer = new DataTransfer();
+                    transfer.items.add(file);
+                    input.files = transfer.files;
+                } catch (error) {
+                    // Keep the original file; the server still checks its size.
+                }
+            }
+
+            const chosen = input.files && input.files[0];
+            if (chosen && chosen.size > 3 * 1024 * 1024) {
+                showToast(T('The receipt photo is too large. Please use one under 3 MB.'), 'error');
+                picker.resetReceipt();
+                return;
+            }
+
+            label.textContent = T('Receipt photo added');
+            picker.classList.add('has-file');
+            if (clear) {
+                clear.hidden = false;
+            }
+        });
+
+        if (clear) {
+            clear.addEventListener('click', function () {
+                picker.resetReceipt();
+            });
+        }
+    });
+
+    const exportModal = document.getElementById('exportModal');
+    if (exportModal) {
+        const monthInput = exportModal.querySelector('[data-export-month]');
+        const updateLinks = function () {
+            const month = monthInput && /^\d{4}-\d{2}$/.test(monthInput.value) ? monthInput.value : '';
+            exportModal.querySelectorAll('[data-export-link]').forEach(function (link) {
+                if (month) {
+                    link.href = link.dataset.exportLink + month;
+                }
+            });
+        };
+
+        if (monthInput) {
+            monthInput.addEventListener('change', updateLinks);
+            monthInput.addEventListener('input', updateLinks);
+        }
+
+        document.querySelectorAll('[data-open-export-modal]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                updateLinks();
+                openModal(exportModal);
+            });
+        });
+
+        exportModal.addEventListener('click', function (event) {
+            if (event.target === exportModal) {
+                closeModal(exportModal);
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                closeModal(exportModal);
+            }
+        });
+    }
+
     const renderExpenses = function (expenses, summary) {
         const tbody = document.querySelector('[data-expenses-tbody]');
         const mobileList = document.querySelector('[data-expense-mobile-list]');
@@ -798,11 +948,12 @@ document.addEventListener('DOMContentLoaded', function () {
                     ? '<span class="badge badge-success">' + T('Paid') + '</span>'
                     : '<span class="badge badge-warning">' + T('Not Paid') + '</span>') + '</div></td>'
                 + '<td data-label="Category">' + safeCategory + '</td>'
-                + '<td data-label="Date">' + safeDate + '</td>'
+                + '<td data-label="Date">' + escapeHtml(expense.display_date || expense.expense_date) + '</td>'
                 + '<td data-label="Amount" class="' + (isPaid ? 'amount-positive' : 'amount-negative') + '">'
                 + formatCurrency(expense.amount || 0)
+                + (expense.extras_html || '')
                 + '<div class="table-actions-inline">'
-                + '<button class="button secondary" type="button" data-expense-edit data-expense-id="' + safeId + '" data-expense-title="' + safeTitle + '" data-expense-amount="' + escapeHtml(expense.amount || 0) + '" data-expense-date="' + safeDate + '" data-expense-category-id="' + escapeHtml(expense.category_id || '') + '" data-expense-payment-status="' + escapeHtml(expense.payment_status || 'pending') + '">' + T('Edit') + '</button>'
+                + '<button class="button secondary" type="button" data-expense-edit data-expense-id="' + safeId + '" data-expense-title="' + safeTitle + '"' + (expense.edit_attrs || (' data-expense-amount="' + escapeHtml(expense.amount || 0) + '"')) + ' data-expense-date="' + safeDate + '" data-expense-category-id="' + escapeHtml(expense.category_id || '') + '" data-expense-payment-status="' + escapeHtml(expense.payment_status || 'pending') + '">' + T('Edit') + '</button>'
                 + '<form method="post" class="inline-form" data-expense-delete-form><input type="hidden" name="csrf_token" value="' + escapeHtml(document.querySelector('input[name="csrf_token"]').value) + '"><input type="hidden" name="action" value="delete"><input type="hidden" name="expense_id" value="' + safeId + '"><button class="danger" type="submit" data-loading-button data-loading-text="' + T('Deleting...') + '">' + T('Delete') + '</button></form>'
                 + '</div></td></tr>';
         }).join('');
@@ -822,11 +973,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 return '<article class="expense-mobile-card" data-swipe-card>'
                     + '<div class="expense-mobile-main">'
                     + '<strong>' + safeTitle + '</strong>'
-                    + '<span class="muted">' + safeCategory + ' • ' + safeDate + '</span>'
+                    + '<span class="muted">' + safeCategory + ' • ' + escapeHtml(expense.display_date || expense.expense_date) + '</span>'
                     + '<div class="' + (isPaid ? 'amount-positive' : 'amount-negative') + '">' + formatCurrency(expense.amount || 0) + '</div>'
+                    + (expense.extras_html || '')
                     + '</div>'
                     + '<div class="expense-mobile-actions">'
-                    + '<button class="button secondary button-sm" type="button" data-expense-edit data-expense-id="' + safeId + '" data-expense-title="' + safeTitle + '" data-expense-amount="' + escapeHtml(expense.amount || 0) + '" data-expense-date="' + safeDate + '" data-expense-category-id="' + escapeHtml(expense.category_id || '') + '" data-expense-payment-status="' + escapeHtml(expense.payment_status || 'pending') + '">' + T('Edit') + '</button>'
+                    + '<button class="button secondary button-sm" type="button" data-expense-edit data-expense-id="' + safeId + '" data-expense-title="' + safeTitle + '"' + (expense.edit_attrs || (' data-expense-amount="' + escapeHtml(expense.amount || 0) + '"')) + ' data-expense-date="' + safeDate + '" data-expense-category-id="' + escapeHtml(expense.category_id || '') + '" data-expense-payment-status="' + escapeHtml(expense.payment_status || 'pending') + '">' + T('Edit') + '</button>'
                     + '<form method="post" class="inline-form" data-expense-delete-form>'
                     + '<input type="hidden" name="csrf_token" value="' + escapeHtml(document.querySelector('input[name="csrf_token"]').value) + '">'
                     + '<input type="hidden" name="action" value="delete">'
@@ -870,6 +1022,26 @@ document.addEventListener('DOMContentLoaded', function () {
             categoryInput.value = button.dataset.expenseCategoryId || '';
             paidInput.checked = paymentStatus === 'paid';
             pendingInput.checked = paymentStatus !== 'paid';
+
+            const currencyInput = expenseEditForm.querySelector('select[name="currency"]');
+            if (currencyInput) {
+                currencyInput.value = button.dataset.expenseCurrency || currencyInput.dataset.mainCurrency || currencyInput.value;
+            }
+
+            const receiptBox = expenseEditForm.querySelector('[data-edit-receipt-current]');
+            const receiptLink = expenseEditForm.querySelector('[data-edit-receipt-link]');
+            const receiptRemove = expenseEditForm.querySelector('[data-edit-receipt-remove]');
+            if (receiptBox && receiptLink) {
+                receiptBox.hidden = !button.dataset.expenseReceipt;
+                receiptLink.href = button.dataset.expenseReceipt || '#';
+            }
+            if (receiptRemove) {
+                receiptRemove.checked = false;
+            }
+            const editPicker = expenseEditForm.querySelector('[data-receipt-picker]');
+            if (editPicker && typeof editPicker.resetReceipt === 'function') {
+                editPicker.resetReceipt();
+            }
 
             openModal(expenseEditModal);
             window.setTimeout(function () {
@@ -978,8 +1150,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 const editedExpenseId = Number((expenseEditForm.querySelector('[data-edit-expense-id]') || {}).value || 0);
 
                 try {
-                    await submitApiForm(expensesApiUrl, expenseEditForm);
-                    showToast(T('Expense successfully edited.'), 'success');
+                    const editPayload = await submitApiForm(expensesApiUrl, expenseEditForm);
+                    showToast(editPayload.message || T('Expense successfully edited.'), 'success');
                     closeModal(expenseEditModal);
                     const activeQuery = expenseFilterForm ? new URLSearchParams(new FormData(expenseFilterForm)).toString() : '';
                     const payload = await fetchJson(expensesApiUrl + (activeQuery ? '?' + activeQuery : ''));

@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     $expenseId = (int) ($_POST['expense_id'] ?? 0);
-    $result = saveExpenseForUser($userId, $_POST, $expenseId);
+    $result = saveExpenseForUser($userId, $_POST, $expenseId, $_FILES);
 
     if ($result['success']) {
         setFlash('success', $result['message'] ?? t('Expense saved successfully.'));
@@ -102,9 +102,12 @@ require_once __DIR__ . '/../includes/header.php';
 </div>
 
 <section class="card section-gap table-card">
-    <div class="card-header-block">
-        <h2><?= e(t('All expenses')); ?></h2>
-        <p class="muted"><?= e(t('Every transaction in one place.')); ?></p>
+    <div class="card-header-block card-header-row">
+        <div>
+            <h2><?= e(t('All expenses')); ?></h2>
+            <p class="muted"><?= e(t('Every transaction in one place.')); ?></p>
+        </div>
+        <button class="button secondary" type="button" data-open-export-modal><?= e(t('Download')); ?></button>
     </div>
     <div class="table-wrap">
         <table>
@@ -134,6 +137,7 @@ require_once __DIR__ . '/../includes/header.php';
                         <td data-label="Date"><?= e(formatDate($expense['expense_date'])); ?></td>
                         <td data-label="Amount" class="<?= ($expense['payment_status'] ?? 'pending') === 'paid' ? 'amount-positive' : 'amount-negative'; ?>">
                             <?= e(formatCurrency((float) $expense['amount'])); ?>
+                            <?= expenseExtrasHtml($expense); ?>
                             <div class="table-actions-inline">
                                 <button
                                     class="button secondary"
@@ -141,7 +145,7 @@ require_once __DIR__ . '/../includes/header.php';
                                     data-expense-edit
                                     data-expense-id="<?= e((string) $expense['id']); ?>"
                                     data-expense-title="<?= e($expense['title']); ?>"
-                                    data-expense-amount="<?= e((string) $expense['amount']); ?>"
+                                    <?= expenseEditAttributes($expense); ?>
                                     data-expense-date="<?= e($expense['expense_date']); ?>"
                                     data-expense-category-id="<?= e((string) ($expense['category_id'] ?? '')); ?>"
                                     data-expense-payment-status="<?= e($expense['payment_status'] ?? 'pending'); ?>"
@@ -173,6 +177,7 @@ require_once __DIR__ . '/../includes/header.php';
                     <div class="<?= ($expense['payment_status'] ?? 'pending') === 'paid' ? 'amount-positive' : 'amount-negative'; ?>">
                         <?= e(formatCurrency((float) $expense['amount'])); ?>
                     </div>
+                    <?= expenseExtrasHtml($expense); ?>
                 </div>
                 <div class="expense-mobile-actions">
                     <button
@@ -181,7 +186,7 @@ require_once __DIR__ . '/../includes/header.php';
                         data-expense-edit
                         data-expense-id="<?= e((string) $expense['id']); ?>"
                         data-expense-title="<?= e($expense['title']); ?>"
-                        data-expense-amount="<?= e((string) $expense['amount']); ?>"
+                        <?= expenseEditAttributes($expense); ?>
                         data-expense-date="<?= e($expense['expense_date']); ?>"
                         data-expense-category-id="<?= e((string) ($expense['category_id'] ?? '')); ?>"
                         data-expense-payment-status="<?= e($expense['payment_status'] ?? 'pending'); ?>"
@@ -207,7 +212,7 @@ require_once __DIR__ . '/../includes/header.php';
             </div>
             <button class="modal-close" type="button" data-modal-close aria-label="<?= e(t('Close')); ?>">&times;</button>
         </div>
-        <form method="post" data-expense-edit-form>
+        <form method="post" data-expense-edit-form enctype="multipart/form-data">
             <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
             <input type="hidden" name="action" value="save">
             <input type="hidden" name="expense_id" value="0" data-edit-expense-id>
@@ -218,7 +223,10 @@ require_once __DIR__ . '/../includes/header.php';
                 </div>
                 <div class="field">
                     <label for="edit_expense_amount"><?= e(t('Amount')); ?></label>
-                    <input id="edit_expense_amount" type="number" step="0.01" min="0.01" name="amount" required>
+                    <div class="amount-input">
+                        <input id="edit_expense_amount" type="number" inputmode="decimal" step="0.01" min="0.01" name="amount" required>
+                        <?= currencySelect('edit_expense_currency', currentUserCurrency()); ?>
+                    </div>
                 </div>
                 <div class="field">
                     <label for="edit_expense_date"><?= e(t('Date')); ?></label>
@@ -248,11 +256,37 @@ require_once __DIR__ . '/../includes/header.php';
                         </label>
                     </div>
                 </div>
+                <div class="field full">
+                    <div class="receipt-current" data-edit-receipt-current hidden>
+                        <a class="receipt-link" href="#" target="_blank" rel="noopener" data-edit-receipt-link><?= e(t('View receipt')); ?></a>
+                        <label class="checkbox-inline"><input type="checkbox" name="remove_receipt" value="1" data-edit-receipt-remove> <?= e(t('Remove receipt')); ?></label>
+                    </div>
+                    <?= receiptPicker('edit_expense_receipt'); ?>
+                </div>
             </div>
             <div class="actions" style="margin-top: 1rem;">
                 <button class="button-lg" type="submit" data-loading-button data-loading-text="<?= e(t('Updating...')); ?>"><?= e(t('Update Expense')); ?></button>
             </div>
         </form>
+    </div>
+</div>
+<div class="modal-backdrop quick-add-sheet" id="exportModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-label="<?= e(t('Download a month')); ?>">
+        <div class="modal-header">
+            <div>
+                <h3><?= e(t('Download a month')); ?></h3>
+                <p class="muted"><?= e(t('Pick a month, then choose Excel or PDF.')); ?></p>
+            </div>
+            <button class="modal-close" type="button" data-modal-close aria-label="<?= e(t('Close')); ?>">&times;</button>
+        </div>
+        <div class="field">
+            <label for="export_month"><?= e(t('Month')); ?></label>
+            <input id="export_month" type="month" value="<?= e(date('Y-m')); ?>" max="<?= e(date('Y-m')); ?>" data-export-month>
+        </div>
+        <div class="actions export-actions" style="margin-top: 1rem;">
+            <a class="button button-lg" href="<?= e(url('api/export.php?format=xlsx&month=' . date('Y-m'))); ?>" data-export-link="<?= e(url('api/export.php?format=xlsx&month=')); ?>"><?= e(t('Excel')); ?></a>
+            <a class="button secondary button-lg" href="<?= e(url('pages/report.php?month=' . date('Y-m'))); ?>" target="_blank" rel="noopener" data-export-link="<?= e(url('pages/report.php?month=')); ?>"><?= e(t('PDF')); ?></a>
+        </div>
     </div>
 </div>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

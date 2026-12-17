@@ -761,6 +761,13 @@ function validateExpenseInput(int $userId, array $input): array
     $categoryId = (int) ($input['category_id'] ?? 0);
     $expenseDate = (string) ($input['expense_date'] ?? '');
     $paymentStatus = (string) ($input['payment_status'] ?? 'pending');
+    $mainCurrency = currentUserCurrency();
+    $currency = strtoupper(trim((string) ($input['currency'] ?? $mainCurrency)));
+
+    if (!array_key_exists($currency, availableCurrencies())) {
+        $errors[] = t('Please select a valid currency.');
+        $currency = $mainCurrency;
+    }
 
     if ($title === '') {
         $errors[] = t('Title is required.');
@@ -790,19 +797,47 @@ function validateExpenseInput(int $userId, array $input): array
             'category_id' => $categoryId,
             'expense_date' => $expenseDate,
             'payment_status' => $paymentStatus,
+            'currency' => $currency,
         ],
     ];
 }
 
-function saveExpenseForUser(int $userId, array $input, int $expenseId = 0): array
+function saveExpenseForUser(int $userId, array $input, int $expenseId = 0, array $files = []): array
 {
+    ensureExtrasSchema();
     $validated = validateExpenseInput($userId, $input);
     $errors = $validated['errors'];
     $data = $validated['data'];
+    [$receiptErrors, $receipt] = readUploadedReceipt($files['receipt'] ?? null);
+    $errors = array_merge($errors, $receiptErrors);
+
+    // An amount in another currency is kept as typed and converted to the main currency for totals.
+    $mainCurrency = currentUserCurrency();
+    $data['original_amount'] = null;
+    $data['original_currency'] = null;
+
+    if (!$errors && $data['currency'] !== $mainCurrency) {
+        $converted = convertCurrency($data['amount'], $data['currency'], $mainCurrency);
+
+        if ($converted === null || $converted <= 0) {
+            $errors[] = t('The exchange rate could not be loaded right now. Please try again in a minute.');
+        } else {
+            $data['original_amount'] = $data['amount'];
+            $data['original_currency'] = $data['currency'];
+            $data['amount'] = $converted;
+        }
+    }
 
     if ($errors) {
         return ['success' => false, 'errors' => $errors, 'data' => $data];
     }
+
+    $savedMessage = $data['original_currency'] !== null
+        ? ' ' . t('{original} is {converted}.', [
+            'original' => formatMoneyIn((float) $data['original_amount'], (string) $data['original_currency']),
+            'converted' => formatMoneyIn((float) $data['amount'], $mainCurrency),
+        ])
+        : '';
 
     if ($expenseId > 0) {
         $existingExpense = getExpenseById($userId, $expenseId);
@@ -818,6 +853,8 @@ function saveExpenseForUser(int $userId, array $input, int $expenseId = 0): arra
                  category_id = :category_id,
                  expense_date = :expense_date,
                  payment_status = :payment_status,
+                 original_amount = :original_amount,
+                 original_currency = :original_currency,
                  updated_at = NOW()
              WHERE id = :id
                AND user_id = :user_id'
@@ -828,33 +865,50 @@ function saveExpenseForUser(int $userId, array $input, int $expenseId = 0): arra
             'category_id' => $data['category_id'],
             'expense_date' => $data['expense_date'],
             'payment_status' => $data['payment_status'],
+            'original_amount' => $data['original_amount'],
+            'original_currency' => $data['original_currency'],
             'id' => $expenseId,
             'user_id' => $userId,
         ]);
+
+        if ($receipt) {
+            saveReceiptForExpense($userId, $expenseId, $receipt);
+        } elseif (!empty($input['remove_receipt'])) {
+            deleteReceiptForExpense($userId, $expenseId);
+        }
+
         syncUserBalance($userId);
 
         checkBudgetAlerts($userId);
 
-        return ['success' => true, 'message' => t('Expense updated successfully.'), 'data' => $data];
+        return ['success' => true, 'message' => t('Expense updated successfully.') . $savedMessage, 'note' => trim($savedMessage), 'data' => $data];
     }
 
     $statement = db()->prepare(
-        'INSERT INTO expenses (user_id, category_id, title, amount, expense_date, payment_status, created_at, updated_at)
-         VALUES (:user_id, :category_id, :title, :amount, :expense_date, :payment_status, NOW(), NOW())'
+        'INSERT INTO expenses (user_id, category_id, title, amount, original_amount, original_currency, expense_date, payment_status, created_at, updated_at)
+         VALUES (:user_id, :category_id, :title, :amount, :original_amount, :original_currency, :expense_date, :payment_status, NOW(), NOW())'
     );
     $statement->execute([
         'user_id' => $userId,
         'category_id' => $data['category_id'],
         'title' => $data['title'],
         'amount' => $data['amount'],
+        'original_amount' => $data['original_amount'],
+        'original_currency' => $data['original_currency'],
         'expense_date' => $data['expense_date'],
         'payment_status' => $data['payment_status'],
     ]);
+    $newExpenseId = (int) db()->lastInsertId();
+
+    if ($receipt && $newExpenseId > 0) {
+        saveReceiptForExpense($userId, $newExpenseId, $receipt);
+    }
+
     syncUserBalance($userId);
 
     checkBudgetAlerts($userId);
 
-    return ['success' => true, 'message' => t('Expense added successfully.'), 'data' => $data];
+    return ['success' => true, 'message' => t('Expense added successfully.') . $savedMessage, 'note' => trim($savedMessage), 'data' => $data + ['id' => $newExpenseId]];
 }
 
 function toggleExpenseStatusForUser(int $userId, int $expenseId): array
@@ -911,7 +965,10 @@ function listExpensesForUser(int $userId, array $filters = []): array
     $filterTo = (string) ($filters['to_date'] ?? '');
     $filterSearch = normalizeText((string) ($filters['search'] ?? ''));
 
-    $query = 'SELECT e.id, e.category_id, e.title, e.amount, e.expense_date, e.payment_status, c.name AS category_name
+    ensureExtrasSchema();
+    $query = 'SELECT e.id, e.category_id, e.title, e.amount, e.original_amount, e.original_currency, e.expense_date, e.payment_status,
+                     c.name AS category_name,
+                     EXISTS (SELECT 1 FROM expense_receipts r WHERE r.expense_id = e.id) AS has_receipt
               FROM expenses e
               LEFT JOIN categories c ON c.id = e.category_id
               WHERE e.user_id = :user_id';
@@ -1495,3 +1552,4 @@ function getDashboardSummary(int $userId): array
 
 require_once __DIR__ . '/notifications.php';
 require_once __DIR__ . '/bills.php';
+require_once __DIR__ . '/extras.php';

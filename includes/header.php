@@ -218,7 +218,7 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                         </div>
                         <button class="modal-close" type="button" data-modal-close aria-label="<?= e(t('Close')); ?>">&times;</button>
                     </div>
-                    <form method="post" action="<?= e(url('pages/add.php')); ?>">
+                    <form method="post" action="<?= e(url('pages/add.php')); ?>" enctype="multipart/form-data" data-quick-add-form>
                         <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
                         <input type="hidden" name="payment_status" value="paid">
                         <input type="hidden" name="return_to" value="<?= e(currentRoute()); ?>">
@@ -229,7 +229,10 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                             </div>
                             <div class="field">
                                 <label for="quickAddAmount"><?= e(t('Amount')); ?></label>
-                                <input id="quickAddAmount" type="number" step="0.01" min="0.01" name="amount" required>
+                                <div class="amount-input">
+                                    <input id="quickAddAmount" type="number" inputmode="decimal" step="0.01" min="0.01" name="amount" required>
+                                    <?= currencySelect('quickAddCurrency', currentUserCurrency(), true); ?>
+                                </div>
                             </div>
                             <div class="field">
                                 <label for="quickAddDate"><?= e(t('Date')); ?></label>
@@ -243,6 +246,9 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                                         <option value="<?= e((string) $category['id']); ?>"><?= e(categoryLabel($category['name'])); ?></option>
                                     <?php endforeach; ?>
                                 </select>
+                            </div>
+                            <div class="field full">
+                                <?= receiptPicker('quickAddReceipt'); ?>
                             </div>
                         </div>
                         <div class="actions" style="margin-top: 0.85rem;">

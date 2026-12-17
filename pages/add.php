@@ -23,10 +23,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 verifyCsrf();
 $input = $_POST;
 $input['payment_status'] = in_array($input['payment_status'] ?? '', ['paid', 'pending'], true) ? $input['payment_status'] : 'paid';
-$result = saveExpenseForUser($userId, $input, 0);
+$result = saveExpenseForUser($userId, $input, 0, $_FILES);
 
 if ($result['success']) {
-    setFlash('success', t('Expense added.'));
+    setFlash('success', trim(t('Expense added.') . ' ' . ($result['note'] ?? '')));
 } else {
     setFlash('error', implode(' ', $result['errors'] ?? ['The expense could not be saved. Please try again.']));
 }

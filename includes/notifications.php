@@ -556,10 +556,10 @@ function emailLayout(string $heading, string $innerHtml, string $buttonLabel, st
 
     return '<div dir="' . $dir . '" style="font-family:Arial,Tahoma,sans-serif;background:#f3f5f8;padding:24px;color:#0f172a;text-align:' . ($dir === 'rtl' ? 'right' : 'left') . ';">'
         . '<div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;padding:24px;border:1px solid #e4e8ee;">'
-        . '<p style="margin:0 0 4px;color:#16a34a;font-weight:bold;">' . e(appName()) . '</p>'
+        . '<p style="margin:0 0 4px;color:#059669;font-weight:bold;">' . e(appName()) . '</p>'
         . '<h2 style="margin:0 0 12px;font-size:20px;">' . e($heading) . '</h2>'
         . $innerHtml
-        . '<p style="margin:20px 0 0;"><a href="' . e($buttonUrl) . '" style="background:#16a34a;color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:10px;font-weight:bold;">' . e($buttonLabel) . '</a></p>'
+        . '<p style="margin:20px 0 0;"><a href="' . e($buttonUrl) . '" style="background:#059669;color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:10px;font-weight:bold;">' . e($buttonLabel) . '</a></p>'
         . '<p style="margin:20px 0 0;font-size:12px;color:#8a94a6;">' . e(tl($lang, 'You can turn these emails off in Settings, Notifications.')) . '</p>'
         . '</div></div>';
 }

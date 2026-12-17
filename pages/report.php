@@ -42,7 +42,7 @@ $rtl = isRtl();
         .toolbar { display: flex; gap: 8px; justify-content: flex-end; margin-bottom: 20px; flex-wrap: wrap; }
         .toolbar button, .toolbar a { font: inherit; padding: 10px 16px; border-radius: 10px; border: 1px solid #d1d5db;
                background: #fff; color: #111827; text-decoration: none; cursor: pointer; }
-        .toolbar button { background: #4f46e5; border-color: #4f46e5; color: #fff; font-weight: 600; }
+        .toolbar button { background: #059669; border-color: #059669; color: #fff; font-weight: 600; }
         h1 { font-size: 22px; margin: 0 0 4px; }
         .muted { color: #6b7280; }
         .totals { display: flex; gap: 12px; margin: 18px 0; flex-wrap: wrap; }

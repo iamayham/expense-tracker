@@ -1,13 +1,13 @@
-const STATIC_CACHE = 'expense-tracker-static-v3';
-const DYNAMIC_CACHE = 'expense-tracker-dynamic-v3';
+const STATIC_CACHE = 'expense-tracker-static-v4';
+const DYNAMIC_CACHE = 'expense-tracker-dynamic-v4';
 
 // Only static files are cached. PHP pages are never cached, so a stale
 // login page (old messages, old security token) is never shown again.
 const STATIC_ASSETS = [
   './assets/css/style.css',
   './assets/js/app.js',
-  './assets/icons/icon-192.png',
-  './assets/icons/icon-512.png',
+  './assets/icons/app-icon-192.png',
+  './assets/icons/app-icon-512.png',
   './offline.html'
 ];
 
@@ -107,8 +107,8 @@ self.addEventListener('push', (event) => {
   const title = data.title || 'Expense Tracker';
   const options = {
     body: data.body || 'You have a new update.',
-    icon: new URL('./assets/icons/icon-192.png', self.registration.scope).toString(),
-    badge: new URL('./assets/icons/icon-192.png', self.registration.scope).toString(),
+    icon: new URL('./assets/icons/app-icon-192.png', self.registration.scope).toString(),
+    badge: new URL('./assets/icons/app-icon-192.png', self.registration.scope).toString(),
     tag: data.tag || 'expense-tracker',
     renotify: true,
     data: { url: data.url || './' }

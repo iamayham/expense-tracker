@@ -62,15 +62,7 @@ require_once __DIR__ . '/../includes/header.php';
 <div class="card auth-card">
     <?= languageSwitch('auth/register.php', 'auth-lang-switch'); ?>
     <div class="auth-logo-wrap" aria-label="<?= e(appName()); ?>">
-        <span class="auth-logo-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-                <path d="M6.5 4.5h8A2.5 2.5 0 0 1 17 7v10.5H6.5A2.5 2.5 0 0 1 4 15V7a2.5 2.5 0 0 1 2.5-2.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-                <path d="M8 9h5.5M8 12h4M8 15h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-                <path d="M18.5 8.5v6M21 10.5v4M16 12v2" stroke="#22c55e" stroke-width="1.8" stroke-linecap="round"/>
-                <circle cx="15.5" cy="15.5" r="3.5" fill="#22c55e"/>
-                <path d="M15.5 13.9v3.2M16.7 14.8c0-.44-.47-.8-1.05-.8-.58 0-1.05.36-1.05.8s.47.8 1.05.8c.58 0 1.05.36 1.05.8s-.47.8-1.05.8c-.58 0-1.05-.36-1.05-.8" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round"/>
-            </svg>
-        </span>
+        <span class="auth-logo-icon" aria-hidden="true"><img src="<?= e(url('assets/icons/app-logo.svg')); ?>" alt="" width="40" height="40"></span>
         <span class="auth-logo-text">
             <span class="auth-logo-expense">Expense</span><span class="auth-logo-tracker">Tracker</span>
         </span>

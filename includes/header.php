@@ -32,14 +32,15 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title><?= e($pageTitle); ?></title>
-    <meta name="theme-color" content="#22c55e">
+    <meta name="theme-color" content="#059669">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Expense Tracker">
     <link rel="manifest" href="<?= e(url('manifest.json')); ?>">
-    <link rel="apple-touch-icon" sizes="180x180" href="<?= e(url('assets/icons/icon-180.png')); ?>">
-    <link rel="icon" type="image/png" href="<?= e(url('assets/icons/icon-192.png')); ?>">
+    <link rel="apple-touch-icon" sizes="180x180" href="<?= e(url('assets/icons/app-apple-180.png')); ?>">
+    <link rel="icon" type="image/svg+xml" href="<?= e(url('assets/icons/app-logo.svg')); ?>">
+    <link rel="icon" type="image/png" sizes="32x32" href="<?= e(url('assets/icons/app-favicon-32.png')); ?>">
     <?php if (isRtl()): ?>
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -53,15 +54,7 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-brand">
                 <a class="brand" href="<?= e(url('')); ?>">
-                    <span class="brand-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none">
-                            <path d="M6.5 4.5h8A2.5 2.5 0 0 1 17 7v10.5H6.5A2.5 2.5 0 0 1 4 15V7a2.5 2.5 0 0 1 2.5-2.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-                            <path d="M8 9h5.5M8 12h4M8 15h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-                            <path d="M18.5 8.5v6M21 10.5v4M16 12v2" stroke="#22c55e" stroke-width="1.8" stroke-linecap="round"/>
-                            <circle cx="15.5" cy="15.5" r="3.5" fill="#22c55e"/>
-                            <path d="M15.5 13.9v3.2M16.7 14.8c0-.44-.47-.8-1.05-.8-.58 0-1.05.36-1.05.8s.47.8 1.05.8c.58 0 1.05.36 1.05.8s-.47.8-1.05.8c-.58 0-1.05-.36-1.05-.8" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round"/>
-                        </svg>
-                    </span>
+                    <span class="brand-icon" aria-hidden="true"><img src="<?= e(url('assets/icons/app-logo.svg')); ?>" alt="" width="40" height="40"></span>
                     <span class="brand-text">
                         <span class="brand-expense">Expense</span><span class="brand-tracker">Tracker</span>
                     </span>
@@ -159,7 +152,7 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                         <?php if ($avatarUrl !== ''): ?>
                             <img class="profile-avatar" src="<?= e($avatarUrl); ?>" alt="<?= e(currentUserName()); ?>" loading="lazy" decoding="async">
                         <?php else: ?>
-                            <span class="profile-avatar"><?= e(strtoupper(substr(currentUserName(), 0, 1))); ?></span>
+                            <span class="profile-avatar"><?= e(mb_strtoupper(mb_substr(currentUserName(), 0, 1))); ?></span>
                         <?php endif; ?>
                         <div>
                             <strong><?= e(currentUserName()); ?></strong>
@@ -183,7 +176,7 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                         <?php if ($avatarUrl !== ''): ?>
                             <img class="profile-avatar" src="<?= e($avatarUrl); ?>" alt="<?= e(currentUserName()); ?>" loading="lazy" decoding="async">
                         <?php else: ?>
-                            <span class="profile-avatar"><?= e(strtoupper(substr(currentUserName(), 0, 1))); ?></span>
+                            <span class="profile-avatar"><?= e(mb_strtoupper(mb_substr(currentUserName(), 0, 1))); ?></span>
                         <?php endif; ?>
                     </div>
                     </div>

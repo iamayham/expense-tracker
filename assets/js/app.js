@@ -1391,13 +1391,13 @@ document.addEventListener('DOMContentLoaded', function () {
                         {
                             label: T('Monthly Expenses'),
                             data: values,
-                            borderColor: '#22c55e',
-                            backgroundColor: 'rgba(34, 197, 94, 0.12)',
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.12)',
                             fill: true,
                             tension: 0.28,
                             pointRadius: 3,
                             pointHoverRadius: 4,
-                            pointBackgroundColor: '#22c55e',
+                            pointBackgroundColor: '#10b981',
                         },
                     ],
                 },
@@ -1439,7 +1439,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     datasets: [
                         {
                             data: values,
-                            backgroundColor: ['#22c55e', '#0f172a', '#16a34a', '#334155', '#86efac'],
+                            backgroundColor: ['#10b981', '#0f172a', '#059669', '#334155', '#6ee7b7'],
                             borderColor: '#ffffff',
                             borderWidth: 2,
                         },
@@ -1772,8 +1772,8 @@ document.addEventListener('DOMContentLoaded', function () {
         return;
     }
 
-    const palette = ['#16a34a', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6', '#ef4444', '#64748b'];
-    const named = { income: '#3b82f6', spend: '#16a34a', muted: '#94a3b8' };
+    const palette = ['#059669', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6', '#ef4444', '#64748b'];
+    const named = { income: '#3b82f6', spend: '#059669', muted: '#94a3b8' };
     const dark = document.body.classList.contains('theme-dark');
     const textColor = dark ? '#9aa4b5' : '#5b6576';
     const gridColor = dark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.07)';

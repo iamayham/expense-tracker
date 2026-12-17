@@ -51,12 +51,43 @@ $dbPass = getenv('DB_PASS') ?: getenv('MYSQLPASSWORD') ?: '';
 
 $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', $dbHost, $dbPort, $dbName);
 
+// The hosted MySQL database sleeps when idle and takes a few seconds to wake up,
+// so the first connection after a quiet period can fail. Retry for up to ~30s
+// before giving up instead of failing on the first attempt.
+if (!function_exists('connectWithRetry')) {
+    function connectWithRetry(string $dsn, string $user, string $pass): PDO
+    {
+        $options = [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => false,
+            PDO::ATTR_TIMEOUT => 5,
+        ];
+        $deadline = microtime(true) + 30;
+        $attempt = 0;
+
+        while (true) {
+            $attempt++;
+            try {
+                $connection = new PDO($dsn, $user, $pass, $options);
+                $connection->query('SELECT 1');
+                if ($attempt > 1) {
+                    error_log(sprintf('Database connected after %d attempts.', $attempt));
+                }
+                return $connection;
+            } catch (PDOException $exception) {
+                error_log(sprintf('Database connection attempt %d failed: %s', $attempt, $exception->getMessage()));
+                if (microtime(true) + 2 >= $deadline) {
+                    throw $exception;
+                }
+                sleep(2);
+            }
+        }
+    }
+}
+
 try {
-    $pdo = new PDO($dsn, $dbUser, $dbPass, [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        PDO::ATTR_EMULATE_PREPARES => false,
-    ]);
+    $pdo = connectWithRetry($dsn, $dbUser, $dbPass);
 
     // Keep older local databases compatible when new columns are added.
     try {

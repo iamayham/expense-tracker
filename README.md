@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://expenses.ayhamdev.com"><b>Live app</b></a> &nbsp;·&nbsp;
-  <a href="https://expenses.ayhamdev.com/auth/login.php">Try the demo (no sign-up)</a>
+  <a href="https://expenses.ayhamdev.com/auth/demo.php?start=1">Try the demo (no sign-up)</a>
 </p>
 
 <p align="center">

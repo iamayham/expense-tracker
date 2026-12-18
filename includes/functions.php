@@ -341,6 +341,7 @@ function requireLogin(): void
     if (($_SESSION['auto_bills_day'] ?? '') !== date('Y-m-d')) {
         $_SESSION['auto_bills_day'] = date('Y-m-d');
         runAutoBills(currentUserId());
+        runAutoIncome(currentUserId());
     }
 }
 
@@ -1094,6 +1095,8 @@ function validateIncomeInput(array $input): array
             'source' => $source,
             'amount' => (float) $amount,
             'income_date' => $incomeDate,
+            'repeat_monthly' => !empty($input['repeat_monthly']),
+            'apply_to_coming' => !empty($input['apply_to_coming']),
         ],
     ];
 }
@@ -1133,6 +1136,15 @@ function saveIncomeForUser(int $userId, array $input, int $incomeId = 0): array
             'id' => $incomeId,
             'user_id' => $userId,
         ]);
+
+        $rule = getRecurringIncomeForUser($userId, (int) ($existingIncome['recurring_id'] ?? 0));
+        if ($rule && (int) $rule['active'] === 1) {
+            if ($data['apply_to_coming']) {
+                updateRecurringIncomeForUser($userId, (int) $rule['id'], $data);
+            }
+        } elseif ($data['repeat_monthly']) {
+            startRecurringIncomeFromEntry($userId, $incomeId, $data);
+        }
         syncUserBalance($userId);
 
         return ['success' => true, 'message' => t('Income updated successfully.'), 'data' => $data];
@@ -1149,9 +1161,11 @@ function saveIncomeForUser(int $userId, array $input, int $incomeId = 0): array
         'amount' => $data['amount'],
         'income_date' => $data['income_date'],
     ]);
+    $newIncomeId = (int) db()->lastInsertId();
+    $repeats = $data['repeat_monthly'] && startRecurringIncomeFromEntry($userId, $newIncomeId, $data);
     syncUserBalance($userId);
 
-    return ['success' => true, 'message' => t('Income added successfully.'), 'data' => $data];
+    return ['success' => true, 'message' => $repeats ? t('Income added. It will be added again on the same day every month.') : t('Income added successfully.'), 'data' => $data];
 }
 
 function deleteIncomeForUser(int $userId, int $incomeId): array
@@ -1181,7 +1195,8 @@ function listIncomeForUser(int $userId, array $filters = []): array
     $filterFrom = (string) ($filters['from_date'] ?? '');
     $filterTo = (string) ($filters['to_date'] ?? '');
 
-    $query = 'SELECT id, title, source, amount, income_date
+    $query = 'SELECT id, title, source, amount, income_date'
+        . (ensureRecurringIncomeTable() ? ', recurring_id' : '') . '
               FROM income
               WHERE user_id = :user_id';
     $params = ['user_id' => $userId];
@@ -1514,6 +1529,8 @@ function getDashboardSummary(int $userId): array
 
 require_once __DIR__ . '/notifications.php';
 require_once __DIR__ . '/bills.php';
+require_once __DIR__ . '/recurring-income.php';
+require_once __DIR__ . '/insights.php';
 require_once __DIR__ . '/extras.php';
 
 require_once __DIR__ . '/profile-photo.php';

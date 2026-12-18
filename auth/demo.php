@@ -137,7 +137,8 @@ try {
             'income_date' => $monthStart->format('Y-m-d'),
         ]);
 
-        if ($back % 2 === 0) {
+        $freelanceDay = min(19, $daysInMonth - 1) + 1;
+        if ($back % 2 === 0 && ($back > 0 || $freelanceDay <= $lastDay)) {
             $insertIncome->execute([
                 'user_id' => $userId,
                 'title' => t('Freelance project'),
@@ -207,6 +208,31 @@ try {
     }
 } catch (Throwable $exception) {
     error_log('Demo bills could not be added: ' . $exception->getMessage());
+}
+
+// The salary repeats every month, so the Income page shows how monthly income works.
+try {
+    $salaryStatement = $pdo->prepare(
+        'SELECT id, title, source, amount, income_date FROM income
+         WHERE user_id = :user_id AND income_date = :income_date AND title = :title LIMIT 1'
+    );
+    $salaryStatement->execute([
+        'user_id' => $userId,
+        'income_date' => (new DateTimeImmutable('first day of this month'))->format('Y-m-d'),
+        'title' => t('Monthly salary'),
+    ]);
+    $salary = $salaryStatement->fetch();
+
+    if ($salary) {
+        startRecurringIncomeFromEntry($userId, (int) $salary['id'], [
+            'title' => (string) $salary['title'],
+            'source' => (string) $salary['source'],
+            'amount' => (float) $salary['amount'],
+            'income_date' => (string) $salary['income_date'],
+        ]);
+    }
+} catch (Throwable $exception) {
+    error_log('Demo monthly income could not be added: ' . $exception->getMessage());
 }
 
 syncUserBalance($userId);

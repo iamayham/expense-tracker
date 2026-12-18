@@ -29,6 +29,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         setFlash($result['success'] ? 'success' : 'error', $result['message'] ?? implode(' ', $result['errors'] ?? ['Unable to delete income.']));
 
         redirect('pages/income.php');
+    } elseif ($action === 'stop_recurring' || $action === 'update_recurring') {
+        $ruleId = (int) ($_POST['rule_id'] ?? 0);
+        $result = $action === 'stop_recurring'
+            ? stopRecurringIncomeForUser($userId, $ruleId)
+            : updateRecurringIncomeForUser($userId, $ruleId, $_POST);
+        setFlash($result['success'] ? 'success' : 'error', $result['message'] ?? implode(' ', $result['errors'] ?? []));
+
+        redirect('pages/income.php');
     } elseif ($action === 'save') {
         $incomeId = (int) ($_POST['income_id'] ?? 0);
         $result = saveIncomeForUser($userId, $_POST, $incomeId);
@@ -50,6 +58,10 @@ $incomeEntries = listIncomeForUser($userId, [
     'to_date' => $filterTo,
 ]);
 $incomeSummary = getIncomeSummaryForUser($userId);
+$recurringIncome = listRecurringIncomeForUser($userId);
+$activeRuleIds = array_map(static fn (array $rule): int => (int) $rule['id'], $recurringIncome);
+$editingRule = $editingIncome ? getRecurringIncomeForUser($userId, (int) ($editingIncome['recurring_id'] ?? 0)) : null;
+$editingRuleActive = $editingRule && (int) $editingRule['active'] === 1;
 $currentMonthLabel = monthNameLocal((int) date('n'));
 $latestIncomeLabel = !empty($incomeSummary['latest_income_date'])
     ? formatDate((string) $incomeSummary['latest_income_date'])
@@ -126,6 +138,17 @@ require_once __DIR__ . '/../includes/header.php';
                     <label for="income_date"><?= e(t('Date')); ?></label>
                     <input id="income_date" type="date" name="income_date" value="<?= e($editingIncome['income_date'] ?? date('Y-m-d')); ?>" required>
                 </div>
+                <?php if ($editingRuleActive): ?>
+                    <label class="field full bill-repeat">
+                        <input type="checkbox" name="apply_to_coming" value="1" <?= !empty($editingIncome['apply_to_coming']) ? 'checked' : ''; ?>>
+                        <span><strong><?= e(t('Use this amount for the coming months too')); ?></strong><small class="muted"><?= e(t('This entry repeats every month. Leave this off to change only this month.')); ?></small></span>
+                    </label>
+                <?php else: ?>
+                    <label class="field full bill-repeat">
+                        <input type="checkbox" name="repeat_monthly" value="1" <?= !empty($editingIncome['repeat_monthly']) ? 'checked' : ''; ?>>
+                        <span><strong><?= e(t('Repeats every month [income]')); ?></strong><small class="muted"><?= e(t('For a salary or other fixed income. It is added on the same day each month, and you can still add extra income.')); ?></small></span>
+                    </label>
+                <?php endif; ?>
             </div>
             <div class="actions" style="margin-top: 1rem;">
                 <button class="button-lg" type="submit" data-loading-button data-loading-text="<?= e($editingIncome ? t('Updating...') : t('Adding...')); ?>"><?= $editingIncome ? t('Update Income') : t('Add Income'); ?></button>
@@ -160,6 +183,55 @@ require_once __DIR__ . '/../includes/header.php';
     </section>
 </div>
 
+<?php if ($recurringIncome): ?>
+<section class="card section-gap recurring-income-card">
+    <div class="card-header-block">
+        <h2><?= e(t('Monthly income')); ?></h2>
+        <p class="muted"><?= e(t('Added for you on the same day every month.')); ?></p>
+    </div>
+    <ul class="tx-list recurring-list">
+        <?php foreach ($recurringIncome as $rule): ?>
+            <li class="tx-row recurring-row">
+                <span class="tx-avatar bill-avatar is-later" aria-hidden="true"><?= e((string) (int) $rule['day_of_month']); ?></span>
+                <div class="tx-main">
+                    <strong><?= e((string) $rule['title']); ?></strong>
+                    <small class="bill-due"><?= e(t('Next on {date}', ['date' => formatDate((string) $rule['next_date'])])); ?></small>
+                </div>
+                <span class="tx-amount amount-positive"><?= e(formatCurrency((float) $rule['amount'])); ?></span>
+                <details class="recurring-edit">
+                    <summary class="button secondary button-sm"><?= e(t('Edit')); ?></summary>
+                    <form method="post" class="recurring-edit-form">
+                        <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
+                        <input type="hidden" name="action" value="update_recurring">
+                        <input type="hidden" name="rule_id" value="<?= e((string) $rule['id']); ?>">
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="rule-title-<?= (int) $rule['id']; ?>"><?= e(t('Title')); ?></label>
+                                <input id="rule-title-<?= (int) $rule['id']; ?>" type="text" name="title" value="<?= e((string) $rule['title']); ?>" required>
+                            </div>
+                            <div class="field">
+                                <label for="rule-amount-<?= (int) $rule['id']; ?>"><?= e(t('Amount for coming months')); ?></label>
+                                <input id="rule-amount-<?= (int) $rule['id']; ?>" type="number" step="0.01" min="0.01" name="amount" value="<?= e((string) $rule['amount']); ?>" required>
+                            </div>
+                            <input type="hidden" name="source" value="<?= e((string) ($rule['source'] ?? '')); ?>">
+                        </div>
+                        <div class="actions">
+                            <button type="submit" class="button-sm" data-loading-button data-loading-text="<?= e(t('Saving...')); ?>"><?= e(t('Save changes')); ?></button>
+                        </div>
+                    </form>
+                    <form method="post" class="recurring-stop-form" onsubmit="return confirm(<?= e(json_encode(t('Stop adding this income every month? Entries already added stay.'), JSON_UNESCAPED_UNICODE)); ?>);">
+                        <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
+                        <input type="hidden" name="action" value="stop_recurring">
+                        <input type="hidden" name="rule_id" value="<?= e((string) $rule['id']); ?>">
+                        <button type="submit" class="danger button-sm"><?= e(t('Stop repeating')); ?></button>
+                    </form>
+                </details>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</section>
+<?php endif; ?>
+
 <section class="card section-gap table-card">
     <div class="card-header-block">
         <h2><?= e(t('Income History')); ?></h2>
@@ -180,7 +252,7 @@ require_once __DIR__ . '/../includes/header.php';
             <?php if ($incomeEntries): ?>
                 <?php foreach ($incomeEntries as $income): ?>
                     <tr>
-                        <td data-label="Title"><strong><?= e($income['title']); ?></strong></td>
+                        <td data-label="Title"><strong><?= e($income['title']); ?></strong><?php if (in_array((int) ($income['recurring_id'] ?? 0), $activeRuleIds, true)): ?> <span class="badge repeat-badge"><?= e(t('Monthly')); ?></span><?php endif; ?></td>
                         <td data-label="Source"><?= e($income['source'] ?: t('Direct')); ?></td>
                         <td data-label="Date"><?= e(formatDate((string) $income['income_date'])); ?></td>
                         <td data-label="Amount" class="amount-positive"><?= e(formatCurrency((float) $income['amount'])); ?></td>

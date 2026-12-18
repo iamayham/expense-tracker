@@ -13,6 +13,7 @@ $budgetProgress = $monthlyIncome > 0 ? min(100, ($monthlyExpenses / $monthlyInco
 $isNegativeBalance = (float) $summary['total_balance'] < 0;
 $upcomingBills = listBillsForUser(currentUserId(), 'upcoming', 3);
 $billsSummary = billsSummaryForUser(currentUserId());
+$insights = buildMonthlyInsights(currentUserId());
 
 $pageTitle = t('Dashboard');
 $pageSubtitle = t('Here is how your month looks.');
@@ -39,6 +40,25 @@ $recentTransactions = array_slice($summary['recent_transactions'], 0, 5);
         </a>
     </div>
 </section>
+
+<?php if ($insights): ?>
+<section class="card insights-card" aria-labelledby="insights-title">
+    <div class="insights-head">
+        <span class="insights-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 1.9 1.9.8-1.9.8L19 20.5l-.8-2-1.9-.8 1.9-.8z"/></svg>
+        </span>
+        <div>
+            <h2 id="insights-title"><?= e(t('Smart summary')); ?></h2>
+            <p class="muted"><?= e(t('{month} so far, compared with the same days last month', ['month' => monthNameLocal((int) date('n'))])); ?></p>
+        </div>
+    </div>
+    <ul class="insights-list">
+        <?php foreach ($insights as $insight): ?>
+            <li class="insight is-<?= e($insight['tone']); ?>"><?= e($insight['text']); ?></li>
+        <?php endforeach; ?>
+    </ul>
+</section>
+<?php endif; ?>
 
 <div class="dash-grid">
     <section class="card budget-card">

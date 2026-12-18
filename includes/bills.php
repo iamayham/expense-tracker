@@ -379,6 +379,9 @@ function runBillReminders(): void
         }
 
         runAutoBills();
+        if (function_exists('runAutoIncome')) {
+            runAutoIncome();
+        }
 
         $bills = db()->query(
             'SELECT b.id, b.user_id, b.title, b.amount, b.due_date

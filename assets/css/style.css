@@ -4576,3 +4576,75 @@ body[class] .filter-actions > button:not(.secondary, .danger):hover {
     background: #065f46;
     transform: none;
 }
+
+/* ---------- Smart summary ---------- */
+body[class] .insights-card { margin-top: 1rem; }
+body[class] .insights-head { display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 0.9rem; }
+body[class] .insights-head h2 { margin: 0; }
+body[class] .insights-head p { margin: 0.2rem 0 0; font-size: 0.88rem; }
+body[class] .insights-icon {
+    flex: none; display: inline-grid; place-items: center;
+    width: 2.25rem; height: 2.25rem; border-radius: 0.7rem;
+    background: var(--ui-gold-soft, var(--ui-warn-soft)); color: var(--ui-gold, var(--ui-warn));
+}
+body[class] .insights-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+body[class] .insight {
+    position: relative; padding-inline-start: 1.15rem; line-height: 1.5; font-size: 0.95rem; color: var(--ui-text);
+}
+body[class] .insight::before {
+    content: ""; position: absolute; inset-inline-start: 0; top: 0.55em;
+    width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--ui-text-3, #94a3b8);
+}
+body[class] .insight.is-good::before { background: var(--ui-accent); }
+body[class] .insight.is-warn::before { background: var(--ui-warn); }
+body[class] .insight.is-bad::before { background: var(--ui-danger); }
+@media (min-width: 901px) {
+    body[class] .insights-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2rem; }
+}
+@media (max-width: 900px) {
+    body[class] .insights-card { margin-top: 0.8rem; padding: 1.05rem; }
+}
+
+/* ---------- Monthly income ---------- */
+body[class] .recurring-list { margin-top: 0.2rem; }
+body[class] .recurring-row { flex-wrap: wrap; row-gap: 0.6rem; }
+body[class] .recurring-edit { flex-basis: auto; }
+body[class] .recurring-edit > summary { list-style: none; cursor: pointer; }
+body[class] .recurring-edit > summary::-webkit-details-marker { display: none; }
+body[class] .recurring-edit[open] { flex-basis: 100%; order: 5; }
+body[class] .recurring-edit[open] > summary { margin-bottom: 0.75rem; }
+body[class] .recurring-edit-form .actions,
+body[class] .recurring-stop-form { margin-top: 0.75rem; }
+body[class] .repeat-badge {
+    display: inline-block; margin-inline-start: 0.35rem; padding: 0.1rem 0.5rem; border-radius: 999px;
+    font-size: 0.72rem; font-weight: 700; vertical-align: middle;
+    background: var(--ui-accent-soft); color: var(--ui-accent-strong);
+}
+
+/* ---------- Layout polish ---------- */
+/* Expenses table: Edit and Delete line up in one column whatever the amount's width. */
+@media (min-width: 901px) {
+    body[class] .table-card td[data-label="Amount"] { white-space: nowrap; }
+    body[class] .table-card td[data-label="Amount"] .table-actions-inline { float: right; margin: -0.3rem 0 -0.3rem 1rem; }
+    html[dir="rtl"] body[class] .table-card td[data-label="Amount"] .table-actions-inline { float: left; margin: -0.3rem 1rem -0.3rem 0; direction: rtl; }
+}
+/* Side cards next to a form no longer stretch to the form's height. */
+body[class] .expenses-layout { align-items: start; }
+/* Theme choice pills: the hidden radio buttons take no space, so no gap opens under them. */
+body[class] .radio-pill { position: relative; }
+body[class] .radio-pill input[type="radio"] {
+    position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0;
+    margin: 0; padding: 0; opacity: 0; pointer-events: none; display: block;
+}
+/* Every field heading looks the same, also where it is not a <label>. */
+body[class] .field > .field-label { font-weight: 600; font-size: 0.875rem; color: var(--ui-text); }
+body[class] .radio-group { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+body[class] .radio-group .radio-pill { flex: 1 1 auto; height: auto; }
+body[class] .radio-group .radio-pill span { width: 100%; justify-content: center; }
+/* Text boxes, date boxes and dropdowns share one height, so fields in a row line up. */
+body[class] .field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+body[class] .field select { box-sizing: border-box; height: 3rem; min-height: 3rem; }
+@media (max-width: 900px) {
+    body[class] .field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+    body[class] .field select { height: 3rem; min-height: 3rem; }
+}

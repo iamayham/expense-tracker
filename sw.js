@@ -1,4 +1,4 @@
-const STATIC_CACHE = 'expense-tracker-static-v7';
+const STATIC_CACHE = 'expense-tracker-static-v8';
 const DYNAMIC_CACHE = 'expense-tracker-dynamic-v7';
 
 // Only static files are cached. PHP pages are never cached, so a stale
@@ -6,6 +6,7 @@ const DYNAMIC_CACHE = 'expense-tracker-dynamic-v7';
 const STATIC_ASSETS = [
   './assets/css/style.css',
   './assets/js/app.js',
+  './assets/js/offline-expenses.js?v=1',
   './assets/icons/app-icon-192.png?v=2',
   './assets/icons/app-icon-512.png?v=2',
   './offline.html',
@@ -95,7 +96,8 @@ self.addEventListener('fetch', (event) => {
     const offline = async () => {
       const offlineFallbackUrl = new URL('./offline.html', self.registration.scope).toString();
       const offlineFallback = await caches.match(offlineFallbackUrl);
-      return offlineFallback || new Response('Offline', { status: 503, statusText: 'Offline' });
+      return offlineFallback ? Response.redirect(offlineFallbackUrl, 302)
+        : new Response('Offline', { status: 503, statusText: 'Offline' });
     };
 
     // The waking screen waits for the server itself, then opens this same page.

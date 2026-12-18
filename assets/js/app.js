@@ -975,8 +975,12 @@ document.addEventListener('DOMContentLoaded', function () {
             + '<input type="hidden" name="csrf_token" value="' + csrf + '">'
             + '<input type="hidden" name="action" value="toggle_status"><input type="hidden" name="expense_id" value="' + id + '">'
             + '<button type="submit" class="button button-sm secondary expense-status-button' + (paid ? ' is-paid' : '') + '"'
-            + ' aria-pressed="' + String(paid) + '" data-loading-button data-loading-text="' + escapeHtml(T('Saving...')) + '">'
-            + escapeHtml(T(paid ? 'Paid' : 'Not Paid')) + '</button></form>';
+            + ' data-loading-button data-loading-text="' + escapeHtml(T('Saving...')) + '">'
+            + escapeHtml(T(paid ? 'Mark as unpaid' : 'Mark as paid')) + '</button></form>';
+    };
+
+    const expensePaymentStateHtml = function (paid) {
+        return ' <span class="expense-payment-state">· ' + escapeHtml(T(paid ? 'Paid' : 'Not paid')) + '</span>';
     };
 
     const renderExpenses = function (expenses, summary, append) {
@@ -1016,7 +1020,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 + '<td data-label="Category">' + safeCategory + '</td>'
                 + '<td data-label="Date">' + escapeHtml(expense.display_date || expense.expense_date) + '</td>'
                 + '<td data-label="Amount" class="' + (isPaid ? 'amount-positive' : 'amount-negative') + '">'
-                + formatCurrency(expense.amount || 0)
+                + formatCurrency(expense.amount || 0) + expensePaymentStateHtml(isPaid)
                 + (expense.extras_html || '')
                 + '<div class="table-actions-inline">'
                 + '<button class="button secondary" type="button" data-expense-edit data-expense-id="' + safeId + '" data-expense-title="' + safeTitle + '"' + (expense.edit_attrs || (' data-expense-amount="' + escapeHtml(expense.amount || 0) + '"')) + ' data-expense-date="' + safeDate + '" data-expense-category-id="' + escapeHtml(expense.category_id || '') + '" data-expense-payment-status="' + escapeHtml(expense.payment_status || 'pending') + '">' + T('Edit') + '</button>'
@@ -1044,7 +1048,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     + '<div class="expense-mobile-main">'
                     + '<strong>' + safeTitle + '</strong>'
                     + '<span class="muted">' + safeCategory + ' • ' + escapeHtml(expense.display_date || expense.expense_date) + '</span>'
-                    + '<div class="' + (isPaid ? 'amount-positive' : 'amount-negative') + '">' + formatCurrency(expense.amount || 0) + '</div>'
+                    + '<div class="' + (isPaid ? 'amount-positive' : 'amount-negative') + '">' + formatCurrency(expense.amount || 0) + expensePaymentStateHtml(isPaid) + '</div>'
                     + (expense.extras_html || '')
                     + expenseStatusFormHtml(safeId, isPaid)
                     + '</div>'

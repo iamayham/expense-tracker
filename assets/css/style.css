@@ -3344,12 +3344,6 @@ body[class] .install-banner {
         color: var(--ui-warn);
     }
 
-    body[class] .expense-mobile-main .amount-negative::after {
-        content: " · Not paid";
-        font-size: 0.78em;
-        font-weight: 600;
-    }
-
     body[class] .install-banner {
         right: 0.75rem;
         left: 0.75rem;
@@ -4448,6 +4442,7 @@ body.theme-dark .otp-resend-button {
 
 .expense-status-filters { display:flex; flex-wrap:wrap; gap:.5rem; margin-block-end:1rem; }
 .expense-status-button { margin-block-start:.25rem; }
+.expense-payment-state { font-size: 0.78em; font-weight: 600; }
 .expense-status-button.is-paid { border-color:currentColor; color:var(--accent, #0d805e); }
 
 .first-steps { margin-block:1rem; }

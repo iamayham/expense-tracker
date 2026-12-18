@@ -2500,3 +2500,62 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 });
+
+// Enhance the native profile form without changing its submit or validation flow.
+document.addEventListener('DOMContentLoaded', () => {
+    const section = document.querySelector('[data-profile-photo]');
+    const input = section?.querySelector('#settings-avatar-file');
+    const choose = section?.querySelector('[data-photo-choose]');
+    if (!input || !choose) return;
+
+    const label = section.querySelector('[data-photo-native]');
+    const original = section.querySelector('.settings-avatar-preview > :first-child');
+    const preview = section.querySelector('[data-photo-preview]');
+    const filename = section.querySelector('[data-photo-filename]');
+    const actions = section.querySelector('[data-photo-actions]');
+    const cancel = section.querySelector('[data-photo-cancel]');
+    const remove = section.querySelector('[data-photo-remove]');
+    const form = input.form;
+    let previewUrl = null;
+
+    function renderSelection() {
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = null;
+        preview.removeAttribute('src');
+        const file = input.files[0];
+        if (file && /^image\/(jpeg|png|webp)$/.test(file.type) && file.size <= 2097152) {
+            previewUrl = URL.createObjectURL(file);
+            preview.src = previewUrl;
+        }
+        preview.hidden = !previewUrl;
+        original.hidden = Boolean(previewUrl);
+        actions.hidden = !file;
+        if (remove) remove.hidden = Boolean(file);
+        filename.textContent = file?.name ?? '';
+        filename.hidden = !file;
+    }
+
+    choose.addEventListener('click', () => input.click());
+    input.addEventListener('change', renderSelection);
+    cancel.addEventListener('click', () => {
+        input.value = '';
+        renderSelection();
+        choose.focus();
+    });
+    preview.addEventListener('error', () => {
+        preview.hidden = true;
+        original.hidden = false;
+    });
+    form.addEventListener('submit', (event) => {
+        if (!input.files.length) {
+            event.preventDefault();
+            choose.focus();
+        }
+    });
+
+    // A hidden native control shouldn't trap focus on invalid submission.
+    input.required = false;
+    input.hidden = label.hidden = true;
+    choose.hidden = cancel.hidden = false;
+    renderSelection();
+});

@@ -4481,3 +4481,98 @@ body.theme-dark .otp-resend-button {
 .expenses-more [hidden] {
     display: none;
 }
+
+/* Keep action hierarchy and touch targets consistent across the app. */
+body[class] { --control-height: 2.75rem; --control-radius: 0.625rem; }
+body[class] .container :is(.button, .button-lg, .auth-submit, .actions > button),
+body[class] .modal-card :is(.button, .button-lg),
+body[class] .topbar-actions .button {
+    min-block-size: var(--control-height);
+    border-radius: var(--control-radius);
+    padding-block: .56rem;
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+body[class] :is(.container, .topbar-actions, .modal-card) :is(.button, .button-lg, .auth-submit):not(.secondary, .danger, .icon-button) {
+    background: #047857;
+    color: #fff;
+}
+body[class] :is(.container, .topbar-actions, .modal-card) :is(.button, .button-lg, .auth-submit):not(.secondary, .danger, .icon-button):hover {
+    background: #065f46;
+}
+body[class] .container :is(.icon-outline-button, .icon-button),
+body[class] .modal-card .modal-close {
+    min-inline-size: var(--control-height);
+    min-block-size: var(--control-height);
+    padding: 0;
+}
+body[class] :is(.actions, .settings-actions, .modal-actions, .table-actions-inline, .bill-actions) {
+    gap: .5rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+body[class] :is(.actions, .modal-actions) > :is(.button, .button-lg, button) {
+    inline-size: auto;
+    max-inline-size: 100%;
+}
+body[class] .settings-actions { justify-content: flex-end; }
+body[class] .table-actions-inline .button { width: auto; }
+body[class] .modal-actions { flex-direction: row; }
+body[class] .export-actions { gap: .5rem; }
+body[class] .expense-mobile-actions .button-sm {
+    min-block-size: var(--control-height);
+    border-radius: var(--control-radius);
+}
+body[class] .button:is(:disabled, [aria-disabled="true"], .is-disabled),
+body[class] button:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+    transform: none;
+}
+body[class] .is-loading { cursor: wait; }
+body[class] :is(.button, .button-lg, .auth-submit, .actions > button):hover { transform: none; }
+
+body[class] .profile-photo-settings {
+    justify-items: stretch;
+    gap: .5rem;
+    padding-block: 1rem;
+    margin-block: .75rem 1rem;
+    border-block: 1px solid var(--ui-border);
+}
+.profile-photo-summary { display: flex; gap: .75rem; align-items: flex-start; }
+.profile-photo-meta { min-width: 0; }
+.profile-photo-meta h3 { margin: 0; font-size: 1rem; }
+.profile-photo-options { display: flex; flex-wrap: wrap; gap: .25rem .5rem; align-items: center; margin-block-start: .25rem; }
+body[class] .profile-photo-settings .settings-avatar-preview { position: relative; border-radius: 50%; }
+body[class] .profile-photo-settings .field-note { color: var(--ui-text-2); }
+body[class] .profile-photo-remove-button {
+    background: transparent;
+    color: var(--ui-danger);
+    box-shadow: none;
+    padding: .4rem .5rem;
+    min-block-size: var(--control-height);
+    border-radius: var(--control-radius);
+    font-size: .875rem;
+    white-space: normal;
+    transform: none;
+}
+body[class] .profile-photo-remove-button:hover { text-decoration: underline; transform: none; }
+.profile-photo-settings [hidden] { display: none !important; }
+.profile-photo-filename { overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+    body[class] :is(.actions, .table-actions-inline) { flex-direction: row; }
+    body[class] .actions > :is(.button, .button-lg, button):only-child,
+    body[class] .settings-actions .button { inline-size: 100%; }
+    body[class] :is(.filter-actions, .modal-actions) > :is(.button, button) { flex: 1 1 7rem; }
+    body[class] .profile-photo-settings .settings-avatar-preview { width: 3rem; height: 3rem; flex-basis: 3rem; }
+}
+body[class] .actions > button:hover { transform: none; }
+body[class] .filter-actions > button:not(.secondary, .danger) {
+    background: #047857;
+    color: #fff;
+}
+body[class] .filter-actions > button:not(.secondary, .danger):hover {
+    background: #065f46;
+    transform: none;
+}

@@ -536,6 +536,7 @@ return [
     'This receipt uses Arabic digits (١٢٣), which the reader cannot read reliably yet. Please type the amount.' => 'هذا الإيصال مكتوب بالأرقام العربية (١٢٣)، والقارئ ما يقدر يقرأها بدقة للحين. اكتب المبلغ بنفسك.',
     'Profile photo' => 'الصورة الشخصية',
     'Choose a photo' => 'اختر صورة',
+    'Change photo' => 'تغيير الصورة',
     'Save photo' => 'حفظ الصورة',
     'Remove photo' => 'إزالة الصورة',
     'JPG, PNG, or WebP, up to 2 MB.' => 'JPG أو PNG أو WebP، بحد أقصى ٢ ميغابايت.',

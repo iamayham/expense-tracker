@@ -152,7 +152,7 @@ require_once __DIR__ . '/../includes/header.php';
                     <input id="to_date" type="date" name="to_date" value="<?= e($filterTo); ?>">
                 </div>
             </div>
-            <div class="actions" style="margin-top: 1rem;">
+            <div class="actions filter-actions" style="margin-top: 1rem;">
                 <button type="submit" data-loading-button data-loading-text="<?= e(t('Applying...')); ?>"><?= e(t('Apply Filters')); ?></button>
                 <a class="button secondary" href="<?= e(url('pages/income.php')); ?>"><?= e(t('Reset')); ?></a>
             </div>

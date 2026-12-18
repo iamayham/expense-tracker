@@ -29,7 +29,7 @@ verifyCsrf();
 $action = (string) ($_POST['action'] ?? '');
 
 if ($action === 'profile') {
-    $result = updateProfileForUser($userId, $_POST, $_FILES);
+    $result = updateProfileForUser($userId, $_POST);
 
     if (!$result['success']) {
         jsonResponse(false, implode(' ', $result['errors'] ?? ['Unable to update profile.']), [], 422);

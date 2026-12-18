@@ -37,10 +37,6 @@ function currentUserEmail(): string
 
 function currentUserAvatarUrl(): string
 {
-    if (array_key_exists('user_avatar_url', $_SESSION)) {
-        return trim((string) $_SESSION['user_avatar_url']);
-    }
-
     $userId = (int) ($_SESSION['user_id'] ?? 0);
 
     if ($userId <= 0) {
@@ -1228,7 +1224,7 @@ function getIncomeSummaryForUser(int $userId): array
     ];
 }
 
-function updateProfileForUser(int $userId, array $input, array $files = []): array
+function updateProfileForUser(int $userId, array $input): array
 {
     if (isDemoUser()) {
         return ['success' => false, 'errors' => [t('This is a demo account, so profile, password and account changes are turned off. Create your own free account to keep your data.')]];
@@ -1236,8 +1232,6 @@ function updateProfileForUser(int $userId, array $input, array $files = []): arr
 
     $name = normalizeText((string) ($input['name'] ?? ''));
     $email = strtolower(trim((string) ($input['email'] ?? '')));
-    $avatarUrl = trim((string) ($input['avatar_url'] ?? ''));
-    $avatarMode = (string) ($input['avatar_mode'] ?? 'generated');
     $errors = [];
 
     if ($name === '' || mb_strlen($name) < 2) {
@@ -1246,42 +1240,6 @@ function updateProfileForUser(int $userId, array $input, array $files = []): arr
 
     if (!validateEmail($email)) {
         $errors[] = t('Please enter a valid email address.');
-    }
-
-    if ($avatarMode === 'uploaded' && $avatarUrl !== '' && filter_var($avatarUrl, FILTER_VALIDATE_URL) === false) {
-        $errors[] = t('Profile picture must be a valid URL.');
-    }
-
-    if (!in_array($avatarMode, ['generated', 'uploaded'], true)) {
-        $errors[] = t('Please choose a valid avatar option.');
-    }
-
-    if (
-        isset($files['avatar_file']) &&
-        is_array($files['avatar_file']) &&
-        ($files['avatar_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE
-    ) {
-        $fileError = (int) ($files['avatar_file']['error'] ?? UPLOAD_ERR_NO_FILE);
-
-        if ($fileError !== UPLOAD_ERR_OK) {
-            $errors[] = t('Profile image upload failed. Please try again.');
-        } else {
-            $tmpPath = (string) ($files['avatar_file']['tmp_name'] ?? '');
-            $mimeType = mime_content_type($tmpPath) ?: '';
-            $allowedTypes = [
-                'image/jpeg' => 'jpg',
-                'image/png' => 'png',
-                'image/webp' => 'webp',
-            ];
-
-            if (!isset($allowedTypes[$mimeType])) {
-                $errors[] = t('Profile image must be JPG, PNG, or WEBP.');
-            }
-
-            if ((int) ($files['avatar_file']['size'] ?? 0) > 2 * 1024 * 1024) {
-                $errors[] = t('Profile image must be smaller than 2MB.');
-            }
-        }
     }
 
     if (!$errors) {
@@ -1300,66 +1258,21 @@ function updateProfileForUser(int $userId, array $input, array $files = []): arr
         return ['success' => false, 'errors' => $errors];
     }
 
-    if (
-        isset($files['avatar_file']) &&
-        is_array($files['avatar_file']) &&
-        ($files['avatar_file']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK
-    ) {
-        $mimeType = mime_content_type((string) $files['avatar_file']['tmp_name']) ?: '';
-        $allowedTypes = [
-            'image/jpeg' => 'jpg',
-            'image/png' => 'png',
-            'image/webp' => 'webp',
-        ];
-        $extension = $allowedTypes[$mimeType] ?? 'jpg';
-        $uploadBaseDir = dirname(__DIR__) . '/uploads';
-        $uploadDir = $uploadBaseDir . '/avatars';
-
-        if (!is_dir($uploadBaseDir) && !mkdir($uploadBaseDir, 0775, true) && !is_dir($uploadBaseDir)) {
-            return ['success' => false, 'errors' => [t('Could not prepare the uploads folder. Please check folder permissions.')]];
-        }
-
-        if (!is_dir($uploadDir) && !mkdir($uploadDir, 0775, true) && !is_dir($uploadDir)) {
-            return ['success' => false, 'errors' => [t('Could not prepare the avatar upload folder. Please check folder permissions.')]];
-        }
-
-        if (!is_writable($uploadDir)) {
-            return ['success' => false, 'errors' => [t('Avatar upload folder is not writable. Please update folder permissions for uploads/avatars.')]];
-        }
-
-        $fileName = sprintf('user-%d-%d.%s', $userId, time(), $extension);
-        $destinationPath = $uploadDir . '/' . $fileName;
-
-        if (!move_uploaded_file((string) $files['avatar_file']['tmp_name'], $destinationPath)) {
-            return ['success' => false, 'errors' => [t('Profile image could not be saved.')]];
-        }
-
-        $avatarUrl = url('uploads/avatars/' . $fileName);
-        $avatarMode = 'uploaded';
-    }
-
-    if ($avatarMode === 'generated') {
-        $avatarUrl = '';
-    }
-
     $statement = db()->prepare(
         'UPDATE users
          SET name = :name,
              email = :email,
-             avatar_url = :avatar_url,
              updated_at = NOW()
          WHERE id = :id'
     );
     $statement->execute([
         'name' => $name,
         'email' => $email,
-        'avatar_url' => $avatarUrl !== '' ? $avatarUrl : null,
         'id' => $userId,
     ]);
 
     $_SESSION['user_name'] = $name;
     $_SESSION['user_email'] = $email;
-    $_SESSION['user_avatar_url'] = $avatarUrl;
 
     return ['success' => true, 'message' => t('Profile updated successfully')];
 }
@@ -1602,3 +1515,5 @@ function getDashboardSummary(int $userId): array
 require_once __DIR__ . '/notifications.php';
 require_once __DIR__ . '/bills.php';
 require_once __DIR__ . '/extras.php';
+
+require_once __DIR__ . '/profile-photo.php';

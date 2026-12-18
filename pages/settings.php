@@ -20,7 +20,6 @@ $profileData = [
     'name' => (string) $user['name'],
     'email' => (string) $user['email'],
     'avatar_url' => (string) ($user['avatar_url'] ?? ''),
-    'avatar_mode' => ((string) ($user['avatar_url'] ?? '')) !== '' ? 'uploaded' : 'generated',
 ];
 
 $preferencesData = [
@@ -38,10 +37,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $profileData = [
             'name' => normalizeText($_POST['name'] ?? ''),
             'email' => strtolower(trim($_POST['email'] ?? '')),
-            'avatar_url' => trim($_POST['avatar_url'] ?? ''),
-            'avatar_mode' => $_POST['avatar_mode'] ?? 'generated',
+            'avatar_url' => (string) ($user['avatar_url'] ?? ''),
         ];
-        $result = updateProfileForUser($userId, $_POST, $_FILES);
+        $result = updateProfileForUser($userId, $_POST);
 
         if ($result['success']) {
             setFlash('success', $result['message'] ?? t('Profile updated successfully'));
@@ -49,6 +47,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $errors = $result['errors'] ?? [];
+    }
+
+    if ($action === 'profile_photo' || $action === 'remove_profile_photo') {
+        $file = $action === 'profile_photo' ? ($_FILES['avatar_file'] ?? []) : null;
+        $result = updateProfilePhotoForUser($userId, $file);
+        setFlash(
+            $result['success'] ? 'success' : 'error',
+            $result['message'] ?? implode(' ', $result['errors'] ?? [])
+        );
+        redirect('pages/settings.php#profile-photo');
     }
 
     if ($action === 'security') {
@@ -130,19 +138,57 @@ require_once __DIR__ . '/../includes/header.php';
                 <h2><?= e(t('Personal Information')); ?></h2>
                 <p class="muted"><?= e(t('Keep your account details current and personalize your profile.')); ?></p>
             </div>
-            <div class="settings-avatar-preview">
-                <?php if (($profileData['avatar_url'] ?? '') !== ''): ?>
-                    <img src="<?= e($profileData['avatar_url']); ?>" alt="<?= e($profileData['name']); ?>" loading="lazy" decoding="async">
-                <?php else: ?>
-                    <span><?= e(strtoupper(substr($profileData['name'], 0, 1))); ?></span>
-                <?php endif; ?>
-            </div>
         </div>
 
-        <form method="post" enctype="multipart/form-data" class="settings-form" data-settings-form>
+        <section class="profile-photo-settings" id="profile-photo" aria-labelledby="profile-photo-title" data-profile-photo>
+            <div class="profile-photo-summary">
+                <div class="settings-avatar-preview" aria-hidden="true">
+                    <?php if (($profileData['avatar_url'] ?? '') !== ''): ?>
+                        <img src="<?= e($profileData['avatar_url']); ?>" alt="">
+                    <?php else: ?>
+                        <span><?= e(mb_strtoupper(mb_substr($profileData['name'], 0, 1))); ?></span>
+                    <?php endif; ?>
+                    <img alt="" data-photo-preview hidden>
+                </div>
+                <div class="profile-photo-meta">
+                    <h3 id="profile-photo-title"><?= e(t('Profile photo')); ?></h3>
+                    <?php if (isDemoUser()): ?>
+                        <p class="field-note"><?= e(t('Profile photos are available on personal accounts only.')); ?></p>
+                    <?php else: ?>
+                        <div class="profile-photo-options">
+                            <button class="button secondary" type="button" data-photo-choose hidden><?= e(t($profileData['avatar_url'] !== '' ? 'Change photo' : 'Choose a photo')); ?></button>
+                            <?php if ($profileData['avatar_url'] !== ''): ?>
+                                <form method="post" class="profile-photo-remove" data-photo-remove>
+                                    <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
+                                    <input type="hidden" name="action" value="remove_profile_photo">
+                                    <button class="text-button profile-photo-remove-button" type="submit"><?= e(t('Remove photo')); ?></button>
+                                </form>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <?php if (!isDemoUser()): ?>
+                <form method="post" enctype="multipart/form-data" class="profile-photo-form">
+                    <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
+                    <input type="hidden" name="action" value="profile_photo">
+                    <input type="hidden" name="MAX_FILE_SIZE" value="2097152">
+                    <label for="settings-avatar-file" data-photo-native><?= e(t('Choose a photo')); ?></label>
+                    <input id="settings-avatar-file" type="file" name="avatar_file"
+                           accept="image/jpeg,image/png,image/webp" aria-describedby="profile-photo-hint" required>
+                    <p class="field-note" id="profile-photo-hint"><?= e(t('JPG, PNG, or WebP, up to 2 MB.')); ?></p>
+                    <p class="field-note profile-photo-filename" data-photo-filename aria-live="polite" hidden></p>
+                    <div class="profile-photo-options" data-photo-actions>
+                        <button class="button" type="submit"><?= e(t('Save photo')); ?></button>
+                        <button class="button secondary" type="button" data-photo-cancel hidden><?= e(t('Cancel')); ?></button>
+                    </div>
+                </form>
+            <?php endif; ?>
+        </section>
+
+        <form method="post" class="settings-form" data-settings-form>
             <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
             <input type="hidden" name="action" value="profile">
-            <input type="hidden" name="avatar_mode" id="avatarMode" value="<?= e($profileData['avatar_mode']); ?>">
 
             <div class="form-grid">
                 <div class="field">
@@ -152,18 +198,6 @@ require_once __DIR__ . '/../includes/header.php';
                 <div class="field">
                     <label for="settings-email"><?= e(t('Email')); ?></label>
                     <input id="settings-email" type="email" name="email" value="<?= e($profileData['email']); ?>" required>
-                </div>
-                <div class="field full">
-                    <label><?= e(t('Avatar')); ?></label>
-                    <div class="avatar-choice-row">
-                        <button class="button secondary avatar-choice-button <?= $profileData['avatar_mode'] === 'generated' ? 'is-active' : ''; ?>" type="button" data-avatar-choice="generated"><?= e(t('Auto-generated')); ?></button>
-                        <button class="button secondary avatar-choice-button <?= $profileData['avatar_mode'] === 'uploaded' ? 'is-active' : ''; ?>" type="button" data-avatar-choice="uploaded"><?= e(t('Upload / URL')); ?></button>
-                    </div>
-                    <div class="avatar-upload-panel <?= $profileData['avatar_mode'] === 'uploaded' ? 'is-visible' : ''; ?>" id="avatarUploadPanel">
-                        <input id="settings-avatar-url" type="url" name="avatar_url" value="<?= e($profileData['avatar_url']); ?>" placeholder="https://example.com/avatar.jpg">
-                        <input id="settings-avatar-file" type="file" name="avatar_file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
-                    </div>
-                    <small class="field-note"><?= e(t('Leave it on auto-generated to use initials, or upload an image up to 2MB.')); ?></small>
                 </div>
             </div>
 

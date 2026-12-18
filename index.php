@@ -112,7 +112,10 @@ $recentTransactions = array_slice($summary['recent_transactions'], 0, 5);
                 <p class="muted"><?= $billsSummary['month_count'] > 0 ? e(t('{amount} due in the next 30 days', ['amount' => formatCurrency($billsSummary['month_total'])])) : t('Nothing due in the next 30 days'); ?></p>
                 <?php if ($billsSummary['overdue_count'] > 0): ?><p class="bill-due is-overdue"><?= e(t('{n} overdue', ['n' => $billsSummary['overdue_count']])); ?> · <?= e(formatCurrency($billsSummary['overdue_total'])); ?></p><?php endif; ?>
             </div>
-            <a class="button secondary" href="<?= e(url('pages/bills.php#bill-form')); ?>"><?= e(t('Add bill')); ?></a>
+            <a class="text-link" href="<?= e(url('pages/bills.php#bill-form')); ?>" style="display:inline-flex;align-items:center;gap:.3rem;flex:none;min-height:44px;white-space:nowrap">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
+                <span><?= e(t('Add bill')); ?></span>
+            </a>
         </div>
         <?php if ($upcomingBills): ?>
             <ul class="tx-list">

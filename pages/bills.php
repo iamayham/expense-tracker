@@ -192,11 +192,18 @@ require_once __DIR__ . '/../includes/header.php';
             <h2><?= !empty($editingBill['id']) ? t('Edit bill') : t('Add a bill'); ?></h2>
             <p class="muted"><?= e(t('Rent, a loan payment, a subscription, school fees...')); ?></p>
         </div>
-        <form method="post">
+        <form method="post" data-quick-bill-form>
             <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
             <input type="hidden" name="action" value="save">
             <input type="hidden" name="bill_id" value="<?= (int) ($editingBill['id'] ?? 0); ?>">
             <div class="form-grid">
+                <?php if (empty($editingBill['id'])): ?>
+                    <div class="field full">
+                        <label for="quickBillLine"><?= e(t('Type it in one line')); ?></label>
+                        <input id="quickBillLine" type="text" autocomplete="off" enterkeyhint="next" placeholder="<?= e(t('Coffee 20')); ?>" aria-describedby="quickBillHint" data-quick-bill-line>
+                        <small class="muted" id="quickBillHint"><?= e(t('Fill the name and amount, then choose a due date.')); ?></small>
+                    </div>
+                <?php endif; ?>
                 <div class="field full">
                     <label for="bill_title"><?= e(t('Name')); ?></label>
                     <input id="bill_title" type="text" name="title" maxlength="120" value="<?= e((string) ($editingBill['title'] ?? '')); ?>" placeholder="<?= e(t('Rent')); ?>" required>

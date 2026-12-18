@@ -800,7 +800,7 @@ function deleteCategoryForUser(int $userId, int $categoryId): array
     return ['success' => true, 'message' => t('Category deleted successfully.')];
 }
 
-function validateExpenseInput(int $userId, array $input): array
+function validateExpenseInput(int $userId, array $input, bool $isNewExpense = true): array
 {
     $errors = [];
     $title = normalizeText((string) ($input['title'] ?? ''));
@@ -834,6 +834,9 @@ function validateExpenseInput(int $userId, array $input): array
 
     if (!in_array($paymentStatus, ['paid', 'pending'], true)) {
         $errors[] = t('Please choose a valid payment status.');
+    } elseif ($isNewExpense && $expenseDate > date('Y-m-d')) {
+        // A new scheduled expense has not been paid yet. Leave existing records alone.
+        $paymentStatus = 'pending';
     }
 
     return [
@@ -852,7 +855,7 @@ function validateExpenseInput(int $userId, array $input): array
 function saveExpenseForUser(int $userId, array $input, int $expenseId = 0, array $files = []): array
 {
     ensureExtrasSchema();
-    $validated = validateExpenseInput($userId, $input);
+    $validated = validateExpenseInput($userId, $input, $expenseId <= 0);
     $errors = $validated['errors'];
     $data = $validated['data'];
     [$receiptErrors, $receipt] = readUploadedReceipt($files['receipt'] ?? null);

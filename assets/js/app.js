@@ -2177,6 +2177,53 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 
+function normalizeQuickEntryDigits(text) {
+    return String(text)
+        .replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+        .replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+        .replace(/٫/g, '.')
+        .replace(/٬/g, ',');
+}
+
+function splitQuickEntryAmount(raw) {
+    let text = normalizeQuickEntryDigits(raw).trim();
+    // Amount: the last number in the line ("coffee 15", "15 coffee", "uber 120.50").
+    const numbers = text.match(/\d[\d,]*(?:\.\d{1,2})?/g);
+    let amount = '';
+    if (numbers && numbers.length) {
+        const last = numbers[numbers.length - 1];
+        amount = last.replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.');
+        const index = text.lastIndexOf(last);
+        text = (text.slice(0, index) + ' ' + text.slice(index + last.length));
+    }
+    return { text: text, amount: amount };
+}
+
+/* ---------- Quick bill entry ---------- */
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.querySelector('[data-quick-bill-form]');
+    const line = form && form.querySelector('[data-quick-bill-line]');
+    if (!line) return;
+    const title = form.querySelector('#bill_title');
+    const amount = form.querySelector('#bill_amount');
+    const due = form.querySelector('#bill_due');
+
+    const apply = function () {
+        const entry = splitQuickEntryAmount(line.value);
+        const name = entry.text.trim().replace(/\s{2,}/g, ' ');
+        if (!name || !/^\d+(?:\.\d{1,2})?$/.test(entry.amount) || Number(entry.amount) <= 0) return false;
+        title.value = name.slice(0, title.maxLength);
+        amount.value = entry.amount;
+        return true;
+    };
+    line.addEventListener('input', apply);
+    line.addEventListener('keydown', function (event) {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        if (apply()) due.focus();
+    });
+});
+
 /* ---------- Quick add: one line ("coffee 15"), one-tap repeats, amount from a receipt photo ---------- */
 document.addEventListener('DOMContentLoaded', function () {
     const modal = document.getElementById('quickAddModal');
@@ -2190,6 +2237,23 @@ document.addEventListener('DOMContentLoaded', function () {
     const titleInput = form.querySelector('#quickAddTitle');
     const amountInput = form.querySelector('#quickAddAmount');
     const dateInput = form.querySelector('#quickAddDate');
+    const paymentInput = form.querySelector('[name="payment_status"]');
+    const paymentHint = form.querySelector('#quickAddPaymentHint');
+    const updatePaymentDefault = function () {
+        if (!dateInput || !paymentInput) return;
+        const now = new Date();
+        const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+        const future = dateInput.value > today;
+        paymentInput.value = future ? 'pending' : 'paid';
+        if (paymentHint) paymentHint.hidden = !future;
+    };
+    if (dateInput) {
+        dateInput.addEventListener('input', updatePaymentDefault);
+        dateInput.addEventListener('change', updatePaymentDefault);
+        form.addEventListener('submit', updatePaymentDefault);
+        modal.addEventListener('quickadd:open', updatePaymentDefault);
+        updatePaymentDefault();
+    }
     const categorySelect = form.querySelector('#quickAddCategory');
     const currencySelect = form.querySelector('#quickAddCurrency');
     const chipsBox = form.querySelector('[data-quick-chips]');
@@ -2219,26 +2283,11 @@ document.addEventListener('DOMContentLoaded', function () {
         eur: 'EUR', '€': 'EUR', 'يورو': 'EUR', gbp: 'GBP', '£': 'GBP', 'جنيه': 'GBP',
     };
 
-    const normalizeDigits = function (text) {
-        return String(text)
-            .replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
-            .replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
-            .replace(/٫/g, '.')
-            .replace(/٬/g, ',');
-    };
-
     const parseLine = function (raw) {
-        let text = normalizeDigits(raw).trim();
+        const entry = splitQuickEntryAmount(raw);
+        const text = entry.text;
+        const amount = entry.amount;
         let currency = '';
-        // Amount: the last number in the line ("coffee 15", "15 coffee", "uber 120.50").
-        const numbers = text.match(/\d[\d,]*(?:\.\d{1,2})?/g);
-        let amount = '';
-        if (numbers && numbers.length) {
-            const last = numbers[numbers.length - 1];
-            amount = last.replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.');
-            const index = text.lastIndexOf(last);
-            text = (text.slice(0, index) + ' ' + text.slice(index + last.length));
-        }
         const words = text.split(/\s+/).filter(function (word) {
             const key = word.toLowerCase();
             if (Object.prototype.hasOwnProperty.call(CURRENCY_WORDS, key)) {
@@ -2316,6 +2365,7 @@ document.addEventListener('DOMContentLoaded', function () {
     };
 
     const submit = function () {
+        updatePaymentDefault();
         if (typeof form.requestSubmit === 'function') {
             form.requestSubmit();
         } else {
@@ -2433,7 +2483,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // Pick the total: a number on a line that says total, else the largest money-like number.
     const findTotal = function (text) {
         const rawLines = String(text).split(/\n+/);
-        const lines = rawLines.map(normalizeDigits);
+        const lines = rawLines.map(normalizeQuickEntryDigits);
         const toNumber = function (value) {
             let v = value.replace(/\s/g, '');
             if (/,\d{2}$/.test(v) && v.indexOf('.') === -1) {

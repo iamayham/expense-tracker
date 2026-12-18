@@ -266,12 +266,16 @@ function billExpenseCategoryId(int $userId, ?int $categoryId): int
 }
 
 /** Record the payment as an expense dated today; a repeating bill moves to next month. */
-function markBillPaidForUser(int $userId, int $billId, ?string $expenseDate = null): array
+function markBillPaidForUser(int $userId, int $billId, ?string $expenseDate = null, ?string $expectedDueDate = null): array
 {
     $bill = getBillForUser($userId, $billId);
 
     if (!$bill || $bill['status'] !== 'upcoming') {
         return ['success' => false, 'errors' => [t('Bill not found.')]];
+    }
+
+    if ($expectedDueDate !== null && (string) $bill['due_date'] !== $expectedDueDate) {
+        return ['success' => false, 'errors' => [t('This bill is no longer available to pay.')]];
     }
 
     $categoryId = billExpenseCategoryId($userId, $bill['category_id'] !== null ? (int) $bill['category_id'] : null);
@@ -399,6 +403,25 @@ function runBillReminders(): void
     }
 }
 
+/** The same fixed destination is used by email, in-app alerts, and login. */
+function billReminderPath(int $billId, string $dueDate): string
+{
+    return 'pages/bills.php?bill=' . $billId . '&due=' . rawurlencode($dueDate);
+}
+
+/** @return array{id: int, due: string}|null */
+function billReminderTarget(array $params): ?array
+{
+    $id = $params['bill'] ?? null;
+    $due = $params['due'] ?? null;
+    if (!is_string($id) || filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false
+        || !is_string($due) || !preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/D', $due, $date)
+        || !checkdate((int) $date[2], (int) $date[3], (int) $date[1])) {
+        return null;
+    }
+    return ['id' => (int) $id, 'due' => $due];
+}
+
 function sendBillReminder(array $bill): void
 {
     $userId = (int) $bill['user_id'];
@@ -423,13 +446,14 @@ function sendBillReminder(array $bill): void
         ? tl($lang, '{name} is due today', $vars)
         : ($days === 1 ? tl($lang, '{name} is due tomorrow', $vars) : tln($lang, $days, '{name} is due in {n} days', '{name} is due in {n} days', ['name' => (string) $bill['title']]));
     $body = tl($lang, '{amount} due on {date}. Tap Paid on the Bills page once you have paid it.', ['amount' => $amount, 'date' => $dateLabel]);
-    $link = url('pages/bills.php');
+    $path = billReminderPath((int) $bill['id'], (string) $bill['due_date']);
+    $link = url($path);
     $email = emailLayout(
         $title,
         '<p style="margin:0 0 8px;font-size:15px;"><strong>' . e((string) $bill['title']) . '</strong>: ' . e($amount) . '</p>'
             . '<p style="margin:0;color:#5b6576;">' . e(tl($lang, 'Due on {date}. Once you have paid it, mark it as paid so your balance stays right.', ['date' => $dateLabel])) . '</p>',
-        tl($lang, 'Open bills'),
-        absoluteAppUrl('pages/bills.php'),
+        tl($lang, 'View bill'),
+        absoluteAppUrl($path),
         $lang
     );
 

@@ -3,7 +3,13 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/functions.php';
 
-requireGuest();
+$billTarget = billReminderTarget($_GET);
+$billPath = $billTarget ? billReminderPath($billTarget['id'], $billTarget['due']) : '';
+$loginPath = $billTarget ? 'auth/login.php?bill=' . $billTarget['id'] . '&due=' . $billTarget['due'] : 'auth/login.php';
+
+if (isLoggedIn()) {
+    redirect($billPath);
+}
 
 $errors = [];
 
@@ -32,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             completeUserLogin($user, $rememberMe);
             setFlash('success', t('Welcome back, {name}.', ['name' => $user['name']]));
-            redirect('');
+            redirect($billPath);
         }
     }
 }
@@ -42,7 +48,7 @@ $showInstallBanner = true;
 require_once __DIR__ . '/../includes/header.php';
 ?>
 <div class="card auth-card">
-    <?= languageSwitch('auth/login.php', 'auth-lang-switch'); ?>
+    <?= languageSwitch($loginPath, 'auth-lang-switch'); ?>
     <div class="auth-logo-wrap" aria-label="<?= e(appName()); ?>">
         <span class="auth-logo-icon" aria-hidden="true"><img src="<?= e(url('assets/icons/app-logo.svg?v=2')); ?>" alt="" width="40" height="40"></span>
         <span class="auth-logo-text">

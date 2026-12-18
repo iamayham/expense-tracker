@@ -576,4 +576,11 @@ return [
     'Automatic' => 'تلقائي',
     'Show more' => 'عرض المزيد',
     'This receipt uses Arabic digits (١٢٣), which the reader cannot read reliably yet. Please type the amount.' => 'هذا الإيصال مكتوب بالأرقام العربية (١٢٣)، والقارئ ما يقدر يقرأها بدقة للحين. اكتب المبلغ بنفسك.',
+    'Set up your account' => 'إعداد حسابك',
+    'Step 1 of 2' => 'الخطوة ١ من ٢',
+    'Step 2 of 2' => 'الخطوة ٢ من ٢',
+    'Notifications and reminders' => 'الإشعارات والتذكيرات',
+    'Choose how to get bill reminders. You can change this in Settings anytime.' => 'اختر كيف تستقبل تذكيرات الفواتير. تقدر تغيّر اختيارك من الإعدادات في أي وقت.',
+    'Show bill and budget alerts in the app and on enabled devices.' => 'اعرض تنبيهات الفواتير والميزانية في التطبيق وعلى الأجهزة المفعّلة.',
+    'Continue' => 'متابعة',
 ];

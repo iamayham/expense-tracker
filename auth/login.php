@@ -38,6 +38,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             completeUserLogin($user, $rememberMe);
             setFlash('success', t('Welcome back, {name}.', ['name' => $user['name']]));
+            try {
+                $setup = db()->prepare('SELECT first_login_step FROM users WHERE id = ?');
+                $setup->execute([(int) $user['id']]);
+                $setupStep = $setup->fetchColumn();
+                if ($setupStep !== false && in_array((int) $setupStep, [0, 1], true) && !isDemoUser()) {
+                    $_SESSION['first_login_return'] = $billTarget;
+                    redirect('pages/setup.php');
+                }
+            } catch (PDOException $exception) {
+                // An incomplete rollout must not prevent existing sign-ins.
+                error_log('First-login setup status could not be read.');
+            }
             redirect($billPath);
         }
     }

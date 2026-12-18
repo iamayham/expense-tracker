@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/avatar.php';
+
 $flash = $flash ?? getFlash();
 $pageTitle = $pageTitle ?? appName();
 $pageSubtitle = $pageSubtitle ?? '';
@@ -36,6 +38,10 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
     <meta name="theme-color" content="#06231e" media="(prefers-color-scheme: dark)">
     <meta name="color-scheme" content="light dark">
     <style>
+        [data-avatar]{position:relative;overflow:hidden}
+        [data-avatar] > img[data-avatar-image]{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;object-fit:cover}
+        [data-avatar-image][hidden]{display:none!important}
+        [data-avatar-image]:not([hidden]) + [data-avatar-initials]{visibility:hidden}
         .app-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#f3f6f4;transition:opacity .35s ease,visibility .35s ease}
         .theme-dark .app-splash{background:#06231e}
         .app-splash img{width:104px;height:104px;border-radius:26px;box-shadow:0 18px 40px rgba(5,150,105,.28);animation:splash-pop .6s cubic-bezier(.2,1.4,.4,1) both}
@@ -50,6 +56,21 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
         @media (prefers-reduced-motion:reduce){.app-splash img,.app-splash span{animation:none}}
     </style>
     <script>
+        (function () {
+            const syncAvatar = function (event) {
+                const image = event.target;
+                if (image instanceof HTMLImageElement && image.hasAttribute('data-avatar-image')) {
+                    image.hidden = event.type === 'error' || image.naturalWidth === 0;
+                }
+            };
+            document.addEventListener('load', syncAvatar, true);
+            document.addEventListener('error', syncAvatar, true);
+            document.addEventListener('DOMContentLoaded', function () {
+                document.querySelectorAll('[data-avatar-image]').forEach(function (image) {
+                    if (image.complete) image.hidden = image.naturalWidth === 0;
+                });
+            });
+        })();
         (function () {
             try {
                 if (sessionStorage.getItem('et_splash_seen')) {
@@ -230,11 +251,7 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                     <?php endif; ?>
                     <?= $bellButton('topbar-bell'); ?>
                     <div class="profile-chip">
-                        <?php if ($avatarUrl !== ''): ?>
-                            <img class="profile-avatar" src="<?= e($avatarUrl); ?>" alt="<?= e(currentUserName()); ?>" loading="lazy" decoding="async">
-                        <?php else: ?>
-                            <span class="profile-avatar"><?= e(mb_strtoupper(mb_substr(currentUserName(), 0, 1))); ?></span>
-                        <?php endif; ?>
+                        <?= profileAvatar(currentUserName(), $avatarUrl, 'profile-avatar'); ?>
                         <div>
                             <strong><?= e(currentUserName()); ?></strong>
                             <small><?= e(t('Personal')); ?></small>
@@ -254,11 +271,7 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                     <div class="mobile-header-actions">
                     <?= $bellButton('mobile-bell'); ?>
                     <div class="mobile-profile-avatar">
-                        <?php if ($avatarUrl !== ''): ?>
-                            <img class="profile-avatar" src="<?= e($avatarUrl); ?>" alt="<?= e(currentUserName()); ?>" loading="lazy" decoding="async">
-                        <?php else: ?>
-                            <span class="profile-avatar"><?= e(mb_strtoupper(mb_substr(currentUserName(), 0, 1))); ?></span>
-                        <?php endif; ?>
+                        <?= profileAvatar(currentUserName(), $avatarUrl, 'profile-avatar'); ?>
                     </div>
                     </div>
                 </div>

@@ -130,6 +130,22 @@ if (!function_exists('schemaChecked')) {
 try {
     $pdo = connectWithRetry($dsn, $dbUser, $dbPass);
 
+    // Add first-login setup independently of core migrations and balance recalculation.
+    $setupMarker = 'first-login-' . substr(hash('sha256', $dsn), 0, 12);
+    if (!schemaChecked($setupMarker)) {
+        try {
+            $setupColumn = $pdo->query("SHOW COLUMNS FROM users LIKE 'first_login_step'");
+            if ($setupColumn !== false && !$setupColumn->fetch()) {
+                $pdo->exec('ALTER TABLE users ADD COLUMN first_login_step TINYINT UNSIGNED NOT NULL DEFAULT 2');
+            }
+            if ($setupColumn !== false) {
+                markSchemaChecked($setupMarker);
+            }
+        } catch (PDOException $exception) {
+            error_log('First-login setup schema check did not complete.');
+        }
+    }
+
     // Keep older local databases compatible when new columns are added.
     if (!schemaChecked('core')) try {
         $pdo->exec(

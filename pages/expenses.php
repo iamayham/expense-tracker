@@ -151,15 +151,15 @@ require_once __DIR__ . '/../includes/header.php';
                             <input type="hidden" name="expense_id" value="<?= (int) $expense['id']; ?>">
                             <?php $paid = ($expense['payment_status'] ?? '') === 'paid'; ?>
                             <button type="submit" class="button button-sm secondary expense-status-button <?= $paid ? 'is-paid' : ''; ?>"
-                                    aria-pressed="<?= $paid ? 'true' : 'false'; ?>" data-loading-button
-                                    data-loading-text="<?= e(t('Saving...')); ?>"><?= e(t($paid ? 'Paid' : 'Not Paid')); ?></button>
+                                    data-loading-button
+                                    data-loading-text="<?= e(t('Saving...')); ?>"><?= e(t($paid ? 'Mark as unpaid' : 'Mark as paid')); ?></button>
                         </form>
                             </div>
                         </td>
                         <td data-label="Category"><?= e(categoryLabel($expense['category_name'] ?? 'Uncategorized')); ?></td>
                         <td data-label="Date"><?= e(formatDate($expense['expense_date'])); ?></td>
                         <td data-label="Amount" class="<?= ($expense['payment_status'] ?? 'pending') === 'paid' ? 'amount-positive' : 'amount-negative'; ?>">
-                            <?= e(formatCurrency((float) $expense['amount'])); ?>
+                            <?= e(formatCurrency((float) $expense['amount'])); ?> <span class="expense-payment-state">· <?= e(t((($expense['payment_status'] ?? '') === 'paid') ? 'Paid' : 'Not paid')); ?></span>
                             <?= expenseExtrasHtml($expense); ?>
                             <div class="table-actions-inline">
                                 <button
@@ -198,7 +198,7 @@ require_once __DIR__ . '/../includes/header.php';
                     <strong><?= e($expense['title']); ?></strong>
                     <span class="muted"><?= e(categoryLabel($expense['category_name'] ?? 'Uncategorized')); ?> • <?= e(formatDate($expense['expense_date'])); ?></span>
                     <div class="<?= ($expense['payment_status'] ?? 'pending') === 'paid' ? 'amount-positive' : 'amount-negative'; ?>">
-                        <?= e(formatCurrency((float) $expense['amount'])); ?>
+                        <?= e(formatCurrency((float) $expense['amount'])); ?> <span class="expense-payment-state">· <?= e(t((($expense['payment_status'] ?? '') === 'paid') ? 'Paid' : 'Not paid')); ?></span>
                     </div>
                     <?= expenseExtrasHtml($expense); ?>
                     <form method="post" class="inline-form" data-expense-toggle-form>
@@ -207,8 +207,8 @@ require_once __DIR__ . '/../includes/header.php';
                             <input type="hidden" name="expense_id" value="<?= (int) $expense['id']; ?>">
                             <?php $paid = ($expense['payment_status'] ?? '') === 'paid'; ?>
                             <button type="submit" class="button button-sm secondary expense-status-button <?= $paid ? 'is-paid' : ''; ?>"
-                                    aria-pressed="<?= $paid ? 'true' : 'false'; ?>" data-loading-button
-                                    data-loading-text="<?= e(t('Saving...')); ?>"><?= e(t($paid ? 'Paid' : 'Not Paid')); ?></button>
+                                    data-loading-button
+                                    data-loading-text="<?= e(t('Saving...')); ?>"><?= e(t($paid ? 'Mark as unpaid' : 'Mark as paid')); ?></button>
                         </form>
                 </div>
                 <div class="expense-mobile-actions">

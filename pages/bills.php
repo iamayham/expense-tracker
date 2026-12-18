@@ -69,7 +69,7 @@ if ($reminderView) {
                     <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
                     <input type="hidden" name="action" value="paid">
                     <input type="hidden" name="bill_id" value="<?= (int) $bill['id']; ?>">
-                    <button class="button bill-paid-button" type="submit" data-loading-button data-loading-text="<?= e(t('Saving...')); ?>"><?= e(t('Paid [button]')); ?></button>
+                    <button class="button bill-paid-button" type="submit" data-loading-button data-loading-text="<?= e(t('Saving...')); ?>"><?= e(t('Mark as paid')); ?></button>
                 </form>
             </div>
         <?php else: ?>
@@ -155,7 +155,7 @@ require_once __DIR__ . '/../includes/header.php';
                                 <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
                                 <input type="hidden" name="action" value="paid">
                                 <input type="hidden" name="bill_id" value="<?= (int) $bill['id']; ?>">
-                                <button class="button bill-paid-button" type="submit" data-loading-button data-loading-text="<?= e(t('Saving...')); ?>"><?= e(t('Paid [button]')); ?></button>
+                                <button class="button bill-paid-button" type="submit" data-loading-button data-loading-text="<?= e(t('Saving...')); ?>"><?= e(t('Mark as paid')); ?></button>
                             </form>
                             <a class="button secondary" href="<?= e(url('pages/bills.php?edit=' . (int) $bill['id'] . '#bill-form')); ?>"><?= e(t('Edit')); ?></a>
                             <form method="post" class="inline-form" onsubmit="return confirm(t('Delete this bill? Payments you already recorded stay in your expenses.'));">

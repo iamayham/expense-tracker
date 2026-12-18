@@ -51,6 +51,14 @@ if (count($recentStarts) >= 10) {
     redirect('auth/login.php');
 }
 
+// And a site-wide brake, since a script can drop its cookies between tries.
+$demoBucket = throttleBucket('demo', 'all');
+if (throttleBlocked($demoBucket, 120, 3600)) {
+    setFlash('error', t('Please wait a little before starting another demo.'));
+    redirect('auth/login.php');
+}
+throttleHit($demoBucket);
+
 $pdo = db();
 
 // Remove demo accounts older than a day (their rows cascade; expenses first because of the category key).

@@ -1630,9 +1630,9 @@ document.addEventListener('DOMContentLoaded', function () {
     };
 
     const escapeHtml = function (value) {
-        const div = document.createElement('div');
-        div.textContent = value;
-        return div.innerHTML;
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function (character) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character];
+        });
     };
 
     const renderList = function (items) {

@@ -22,14 +22,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = t('Password is required.');
     }
 
+    // Slow down password guessing: 8 wrong tries on one email locks that
+    // email for 15 minutes.
+    $loginBucket = throttleBucket('login', $email);
+    if (!$errors && throttleBlocked($loginBucket, 8, 900)) {
+        $errors[] = t('Too many sign-in attempts. Please wait 15 minutes or reset your password.');
+    }
+
     if (!$errors) {
         $statement = db()->prepare('SELECT id, name, email, avatar_url, password_hash, preferred_currency, theme_preference FROM users WHERE email = :email LIMIT 1');
         $statement->execute(['email' => $email]);
         $user = $statement->fetch();
 
         if (!$user || !password_verify($password, $user['password_hash'])) {
+            throttleHit($loginBucket);
             $errors[] = t('Invalid email or password.');
         } else {
+            throttleClear($loginBucket);
             completeUserLogin($user, $rememberMe);
             setFlash('success', t('Welcome back, {name}.', ['name' => $user['name']]));
             redirect('');

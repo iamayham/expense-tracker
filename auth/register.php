@@ -40,6 +40,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    // A site-wide brake on new accounts made by a script.
+    $signupBucket = throttleBucket('signup', 'all');
+    if (!$errors && throttleBlocked($signupBucket, 30, 3600)) {
+        $errors[] = t('Too many new accounts were made in the last hour. Please try again a little later.');
+    }
+
     if (!$errors) {
         $statement = db()->prepare(
             'INSERT INTO users (name, email, password_hash, preferred_currency, theme_preference, balance, created_at, updated_at)
@@ -50,6 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'email' => $email,
             'password_hash' => password_hash($password, PASSWORD_DEFAULT),
         ]);
+        throttleHit($signupBucket);
 
         setFlash('success', t('Registration successful. You can log in now.'));
         redirect('auth/login.php');

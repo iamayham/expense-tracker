@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/session.php';
+require_once __DIR__ . '/security.php';
 
+sendSecurityHeaders();
 startAppSession($pdo);
 
 require_once __DIR__ . '/i18n.php';
@@ -203,6 +205,7 @@ function createRememberToken(int $userId, int $days = 30): void
 function completeUserLogin(array $user, bool $rememberMe = false): void
 {
     session_regenerate_id(true);
+    unset($_SESSION['pw_stamp'], $_SESSION['user_checked_id'], $_SESSION['user_checked_at']);
     hydrateUserSession($user);
     applySavedLanguageForUser((int) $user['id']);
 
@@ -261,6 +264,7 @@ function tryLoginFromRememberToken(): void
     }
 
     session_regenerate_id(true);
+    unset($_SESSION['pw_stamp'], $_SESSION['user_checked_id'], $_SESSION['user_checked_at']);
     hydrateUserSession([
         'id' => (int) $record['uid'],
         'name' => (string) $record['name'],
@@ -292,9 +296,21 @@ function currentUserExists(): bool
         return true;
     }
 
-    $statement = db()->prepare('SELECT COUNT(*) FROM users WHERE id = :id');
+    $statement = db()->prepare('SELECT password_hash FROM users WHERE id = :id LIMIT 1');
     $statement->execute(['id' => $userId]);
-    $exists = (int) $statement->fetchColumn() > 0;
+    $passwordHash = $statement->fetchColumn();
+    $exists = $passwordHash !== false;
+
+    // A password change signs out the other devices: their sessions carry the
+    // old password's stamp. A session without a stamp yet gets one now.
+    if ($exists) {
+        $stamp = passwordStamp((string) $passwordHash);
+        if (!isset($_SESSION['pw_stamp'])) {
+            $_SESSION['pw_stamp'] = $stamp;
+        } elseif (!hash_equals((string) $_SESSION['pw_stamp'], $stamp)) {
+            $exists = false;
+        }
+    }
 
     if ($exists) {
         $_SESSION['user_checked_id'] = $userId;
@@ -1321,6 +1337,8 @@ function updatePasswordForUser(int $userId, string $password, string $confirmPas
         'password_hash' => password_hash($password, PASSWORD_DEFAULT),
         'id' => $userId,
     ]);
+
+    signOutOtherDevices($userId, true);
 
     return ['success' => true, 'message' => t('Password updated')];
 }

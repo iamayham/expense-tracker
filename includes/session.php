@@ -163,6 +163,9 @@ function startAppSession(PDO $pdo): void
     ]);
 
     ini_set('session.lazy_write', '1');
+    // Refuse session ids the server never handed out.
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
 
     try {
         if (!schemaChecked('core')) {

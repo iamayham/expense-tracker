@@ -582,4 +582,8 @@ return [
     'Stop adding this income every month? Entries already added stay.' => 'إيقاف إضافة هذا الدخل كل شهر؟ الإدخالات المضافة تبقى.',
     'Stop repeating' => 'إيقاف التكرار',
     'Monthly' => 'شهري',
+    'Too many sign-in attempts. Please wait 15 minutes or reset your password.' => 'محاولات دخول كثيرة. انتظر 15 دقيقة أو أعد تعيين كلمة المرور.',
+    'Too many codes were requested. Please wait an hour and try again.' => 'طلبت رموزاً كثيرة. انتظر ساعة وحاول مرة ثانية.',
+    'Too many invalid attempts. Please wait an hour and request a new OTP.' => 'محاولات خاطئة كثيرة. انتظر ساعة واطلب رمزاً جديداً.',
+    'Too many new accounts were made in the last hour. Please try again a little later.' => 'أُنشئت حسابات كثيرة في الساعة الأخيرة. حاول بعد قليل.',
 ];

@@ -57,6 +57,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 redirect('auth/forgot-password.php');
             }
 
+            // At most 5 codes an hour for one account, so nobody can flood
+            // the inbox or collect codes to guess at.
+            $sendBucket = throttleBucket('otp-send', (string) $userId);
+            if (throttleBlocked($sendBucket, 5, 3600)) {
+                setFlash('error', t('Too many codes were requested. Please wait an hour and try again.'));
+                redirect('auth/forgot-password.php');
+            }
+            throttleHit($sendBucket);
+
             $otpCodeToSend = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
             $otpHash = hash('sha256', $otpCodeToSend);
 
@@ -91,6 +100,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($action === 'verify_otp') {
             if (!preg_match('/^\d{6}$/', $otpCode)) {
                 $errors[] = t('OTP must be a 6-digit number.');
+            }
+
+            // 10 wrong codes in an hour for one account stops further tries,
+            // however many codes were sent.
+            $guessBucket = throttleBucket('otp-guess', (string) $userId);
+            if (!$errors && throttleBlocked($guessBucket, 10, 3600)) {
+                $errors[] = t('Too many invalid attempts. Please wait an hour and request a new OTP.');
             }
 
             if (!$errors) {
@@ -150,6 +166,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         if ($matchedOtpId <= 0) {
                             $increment = db()->prepare('UPDATE password_reset_otps SET attempts = attempts + 1 WHERE id = :id');
                             $increment->execute(['id' => (int) $latestRecord['id']]);
+                            throttleHit($guessBucket);
                             $errors[] = t('Invalid OTP. Please try again.');
                         }
                     }
@@ -207,6 +224,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     $markUsed = db()->prepare('UPDATE password_reset_otps SET used_at = NOW() WHERE id = :id');
                     $markUsed->execute(['id' => (int) $verifiedOtp['id']]);
+
+                    // Any device signed in with the old password is signed out.
+                    signOutOtherDevices($userId, false);
+                    throttleClear(throttleBucket('login', $email));
 
                     unset($_SESSION['password_reset_email'], $_SESSION['password_reset_otp_verified']);
                     setFlash('success', t('Password reset successful. You can log in now.'));

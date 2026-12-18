@@ -6,15 +6,16 @@
     const shell = document.getElementById('offlineExpenses');
     const onlineConfig = document.getElementById('offlineConfig');
     const copy = {
-        offlineText: ['Add an expense even without internet.', 'أضف مصروفك حتى بدون إنترنت.'],
-        back: ['Open Expense Tracker', 'افتح سجل المصاريف'],
+        mode: ['Offline workspace', 'مساحة العمل بدون نت'],
+        setup: ['Offline setup needed', 'فعّل الحفظ بدون نت أولًا'],
+        back: ['Back to expenses', 'رجوع إلى المصاريف'],
         first: ['Open the app and sign in once while online to use offline expenses on this device.', 'افتح التطبيق وسجّل الدخول مرة وأنت متصل عشان تضيف المصاريف على هذا الجهاز بدون نت.'],
         add: ['Add expense', 'إضافة مصروف'],
-        notice: ['Saved on this device first and synced when you reconnect to the same account. Receipts and balances require internet.', 'ينحفظ المصروف أولًا على الجهاز ويتزامن تلقائيًا لما ترجع لنفس الحساب. الإيصالات والرصيد تحتاج إنترنت.'],
+        notice: ['Save now. It syncs automatically when you’re back online in the app.', 'احفظ الآن. يتزامن المصروف تلقائيًا لما يرجع النت وأنت فاتح التطبيق.'],
         title: ['Name', 'الاسم'], amount: ['Amount', 'المبلغ'], currency: ['Currency', 'العملة'],
         date: ['Date', 'التاريخ'], category: ['Category', 'الفئة'], payment: ['Payment status', 'حالة الدفع'],
         paid: ['Paid', 'مدفوع'], unpaid: ['Not paid', 'غير مدفوع'], save: ['Save expense', 'حفظ المصروف'],
-        waiting: ['Waiting to sync', 'بانتظار المزامنة'],
+        waiting: ['Saved on this device', 'محفوظة على هذا الجهاز'],
         saved: ['Saved on this device. It will sync when you reconnect.', 'انحفظ على الجهاز. بيتزامن لما يرجع الاتصال.'],
         synced: ['Expenses synced to your account.', 'تمت مزامنة المصاريف مع حسابك.'],
         failed: ['Could not save on this device. Your entry is still in the form.', 'تعذّر الحفظ على الجهاز. بيانات المصروف لسه في النموذج.'],
@@ -51,6 +52,14 @@
         document.documentElement.dir = lang ? 'rtl' : 'ltr';
         if (['light', 'dark'].includes(config?.theme)) document.documentElement.dataset.theme = config.theme;
         shell.querySelectorAll('[data-copy]').forEach((el) => { el.textContent = t(el.dataset.copy); });
+        const appLink = document.getElementById('offlineAppLink');
+        if (appLink) {
+            const updateLink = () => { appLink.hidden = navigator.onLine === false; };
+            window.addEventListener('online', updateLink);
+            window.addEventListener('offline', updateLink);
+            window.addEventListener('pageshow', updateLink);
+            updateLink();
+        }
     }
     if (!config?.scope || !Array.isArray(config.categories) || !Array.isArray(config.currencies)) return;
 

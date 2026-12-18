@@ -969,6 +969,16 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    const expenseStatusFormHtml = function (id, paid) {
+        const csrf = escapeHtml(document.querySelector('input[name="csrf_token"]').value);
+        return '<form method="post" class="inline-form" data-expense-toggle-form>'
+            + '<input type="hidden" name="csrf_token" value="' + csrf + '">'
+            + '<input type="hidden" name="action" value="toggle_status"><input type="hidden" name="expense_id" value="' + id + '">'
+            + '<button type="submit" class="button button-sm secondary expense-status-button' + (paid ? ' is-paid' : '') + '"'
+            + ' aria-pressed="' + String(paid) + '" data-loading-button data-loading-text="' + escapeHtml(T('Saving...')) + '">'
+            + escapeHtml(T(paid ? 'Paid' : 'Not Paid')) + '</button></form>';
+    };
+
     const renderExpenses = function (expenses, summary, append) {
         const tbody = document.querySelector('[data-expenses-tbody]');
         const mobileList = document.querySelector('[data-expense-mobile-list]');
@@ -1002,9 +1012,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const safeId = escapeHtml(expense.id);
 
             return '<tr>'
-                + '<td data-label="Title"><strong>' + safeTitle + '</strong><div class="table-meta">' + (isPaid
-                    ? '<span class="badge badge-success">' + T('Paid') + '</span>'
-                    : '<span class="badge badge-warning">' + T('Not Paid') + '</span>') + '</div></td>'
+                + '<td data-label="Title"><strong>' + safeTitle + '</strong><div class="table-meta">' + expenseStatusFormHtml(safeId, isPaid) + '</div></td>'
                 + '<td data-label="Category">' + safeCategory + '</td>'
                 + '<td data-label="Date">' + escapeHtml(expense.display_date || expense.expense_date) + '</td>'
                 + '<td data-label="Amount" class="' + (isPaid ? 'amount-positive' : 'amount-negative') + '">'
@@ -1038,6 +1046,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     + '<span class="muted">' + safeCategory + ' • ' + escapeHtml(expense.display_date || expense.expense_date) + '</span>'
                     + '<div class="' + (isPaid ? 'amount-positive' : 'amount-negative') + '">' + formatCurrency(expense.amount || 0) + '</div>'
                     + (expense.extras_html || '')
+                    + expenseStatusFormHtml(safeId, isPaid)
                     + '</div>'
                     + '<div class="expense-mobile-actions">'
                     + '<button class="button secondary button-sm" type="button" data-expense-edit data-expense-id="' + safeId + '" data-expense-title="' + safeTitle + '"' + (expense.edit_attrs || (' data-expense-amount="' + escapeHtml(expense.amount || 0) + '"')) + ' data-expense-date="' + safeDate + '" data-expense-category-id="' + escapeHtml(expense.category_id || '') + '" data-expense-payment-status="' + escapeHtml(expense.payment_status || 'pending') + '">' + T('Edit') + '</button>'
@@ -1224,7 +1233,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 return;
             }
 
-            if (!form.matches('[data-expense-delete-form]')) {
+            if (!form.matches('[data-expense-delete-form], [data-expense-toggle-form]')) {
                 return;
             }
 

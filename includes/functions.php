@@ -510,21 +510,29 @@ function sendBrevoTransactionalEmail(string $toEmail, string $toName, string $su
     return $httpCode >= 200 && $httpCode < 300;
 }
 
-function sendPasswordResetOtpEmail(string $email, string $name, string $otpCode): bool
+function passwordResetEmailContent(string $name, string $otpCode, string $lang): array
 {
-    $safeAppName = e(appName());
-    $safeOtp = e($otpCode);
-    $safeName = e($name !== '' ? $name : 'there');
-    $subject = appName() . ' Password Reset OTP';
-    $html = '<div style="font-family:Arial,sans-serif;line-height:1.5;color:#111827;">'
-        . '<h2 style="margin:0 0 12px;">Password reset verification</h2>'
-        . '<p style="margin:0 0 12px;">Hi ' . $safeName . ',</p>'
-        . '<p style="margin:0 0 12px;">Use this one-time code to reset your ' . $safeAppName . ' password:</p>'
-        . '<p style="font-size:28px;letter-spacing:6px;font-weight:700;margin:0 0 12px;">' . $safeOtp . '</p>'
-        . '<p style="margin:0 0 12px;">This code expires in 10 minutes.</p>'
-        . '<p style="margin:0;">If you did not request a password reset, you can ignore this email.</p>'
-        . '</div>';
+    $dir = langDir($lang);
+    $subject = tl($lang, 'Your Expense Tracker password reset code');
+    $paragraph = static fn(string $key): string => '<p style="margin:0 0 14px;">' . e(tl($lang, $key)) . '</p>';
+    $greeting = $name !== '' ? tl($lang, 'Hi {name},', ['name' => $name]) : tl($lang, 'Hello,');
+    $html = '<div lang="' . e($lang) . '" dir="' . $dir . '" style="background:#eef3f2;padding:24px;color:#17252a;font:16px/1.55 Arial,Tahoma,sans-serif">'
+        . '<div style="max-width:480px;margin:auto;background:#fff;border:1px solid #dce8e4;border-top:4px solid #08785c;border-radius:12px;padding:24px">'
+        . '<p style="margin:0;color:#08785c;font-weight:700;">' . e(appName()) . '</p>'
+        . '<h1 style="margin:10px 0 14px;font-size:23px;">' . e(tl($lang, 'Reset your password')) . '</h1>'
+        . '<p style="margin:0 0 14px;">' . e($greeting) . '</p>'
+        . $paragraph('Enter this one-time code on the password reset screen:')
+        . '<p dir="ltr" style="margin:0 0 14px;padding:12px;background:#edf7f3;text-align:center;font:700 28px monospace;letter-spacing:.25em;">' . e($otpCode) . '</p>'
+        . $paragraph('This code expires in 10 minutes. Do not share it.')
+        . $paragraph('If you did not request a password reset, you can ignore this email.')
+        . '</div></div>';
 
+    return [$subject, $html];
+}
+
+function sendPasswordResetOtpEmail(string $email, string $name, string $otpCode, string $lang = 'en'): bool
+{
+    [$subject, $html] = passwordResetEmailContent($name, $otpCode, $lang === 'ar' ? 'ar' : 'en');
     return sendBrevoTransactionalEmail($email, $name, $subject, $html);
 }
 
@@ -567,7 +575,7 @@ function getUserCategories(int $userId, bool $fresh = false): array
 function getCurrentUser(int $userId): ?array
 {
     $statement = db()->prepare(
-        'SELECT id, name, email, avatar_url, preferred_currency, theme_preference, balance, notify_reminders, notify_updates
+        'SELECT id, name, email, avatar_url, preferred_currency, theme_preference, balance, notify_reminders, notify_updates, notify_bill_email
          FROM users
          WHERE id = :id
          LIMIT 1'
@@ -919,6 +927,7 @@ function saveExpenseForUser(int $userId, array $input, int $expenseId = 0, array
         syncUserBalance($userId);
 
         checkBudgetAlerts($userId);
+        checkCategoryBudgetAlert($userId, (int) $data['category_id']);
 
         return ['success' => true, 'message' => t('Expense updated successfully.') . $savedMessage, 'note' => trim($savedMessage), 'data' => $data];
     }
@@ -946,6 +955,7 @@ function saveExpenseForUser(int $userId, array $input, int $expenseId = 0, array
     syncUserBalance($userId);
 
     checkBudgetAlerts($userId);
+    checkCategoryBudgetAlert($userId, (int) $data['category_id']);
 
     return ['success' => true, 'message' => t('Expense added successfully.') . $savedMessage, 'note' => trim($savedMessage), 'data' => $data + ['id' => $newExpenseId]];
 }
@@ -1012,6 +1022,12 @@ function listExpensesForUser(int $userId, array $filters = []): array
               LEFT JOIN categories c ON c.id = e.category_id
               WHERE e.user_id = :user_id';
     $params = ['user_id' => $userId];
+
+    $status = $filters['payment_status'] ?? '';
+    if (in_array($status, ['paid', 'pending'], true)) {
+        $query .= ' AND e.payment_status = :payment_status';
+        $params['payment_status'] = $status;
+    }
 
     if ($filterCategory > 0) {
         $query .= ' AND e.category_id = :category_id';
@@ -1435,18 +1451,20 @@ function updatePreferencesForUser(int $userId, string $preferredCurrency, string
     return ['success' => true, 'message' => t('Preferences saved')];
 }
 
-function updateNotificationPreferencesForUser(int $userId, bool $notifyReminders, bool $notifyUpdates): array
+function updateNotificationPreferencesForUser(int $userId, bool $notifyReminders, bool $notifyUpdates, bool $notifyBillEmail): array
 {
     $statement = db()->prepare(
         'UPDATE users
          SET notify_reminders = :notify_reminders,
              notify_updates = :notify_updates,
+             notify_bill_email = :notify_bill_email,
              updated_at = NOW()
          WHERE id = :id'
     );
     $statement->execute([
         'notify_reminders' => $notifyReminders ? 1 : 0,
         'notify_updates' => $notifyUpdates ? 1 : 0,
+        'notify_bill_email' => $notifyBillEmail ? 1 : 0,
         'id' => $userId,
     ]);
 
@@ -1602,3 +1620,4 @@ function getDashboardSummary(int $userId): array
 require_once __DIR__ . '/notifications.php';
 require_once __DIR__ . '/bills.php';
 require_once __DIR__ . '/extras.php';
+require_once __DIR__ . '/category-budgets.php';

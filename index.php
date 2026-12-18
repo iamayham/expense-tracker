@@ -5,7 +5,21 @@ require_once __DIR__ . '/includes/functions.php';
 
 requireLogin();
 
-$summary = getDashboardSummary(currentUserId());
+$userId = currentUserId();
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'dismiss_welcome') {
+    verifyCsrf();
+    db()->prepare('UPDATE users SET welcome_dismissed = 1 WHERE id = ?')->execute([$userId]);
+    redirect('index.php');
+}
+$guide = db()->prepare('SELECT welcome_dismissed,
+    EXISTS (SELECT 1 FROM expenses WHERE user_id = users.id) AS has_expense,
+    EXISTS (SELECT 1 FROM income WHERE user_id = users.id) AS has_income
+    FROM users WHERE id = ?');
+$guide->execute([$userId]);
+$guideState = $guide->fetch() ?: ['welcome_dismissed' => 1, 'has_expense' => 0, 'has_income' => 0];
+$showGuide = !isDemoUser() && !$guideState['welcome_dismissed'] && (!$guideState['has_expense'] || !$guideState['has_income']);
+
+$summary = getDashboardSummary($userId);
 $incomeSummary = getIncomeSummaryForUser(currentUserId());
 $monthlyIncome = (float) ($incomeSummary['monthly_income'] ?? 0);
 $monthlyExpenses = (float) ($summary['monthly_total'] ?? 0);
@@ -39,6 +53,29 @@ $recentTransactions = array_slice($summary['recent_transactions'], 0, 5);
         </a>
     </div>
 </section>
+
+<?php if ($showGuide): ?>
+<section class="card first-steps" aria-labelledby="first-steps-title">
+    <div class="section-header">
+        <div>
+            <h2 id="first-steps-title"><?= e(t('Get started')); ?></h2>
+            <p class="muted"><?= e(t('Add your first expense and income to see how your balance works.')); ?></p>
+        </div>
+        <form method="post">
+            <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
+            <input type="hidden" name="action" value="dismiss_welcome">
+            <button type="submit" class="button button-sm secondary"><?= e(t('Skip for now')); ?></button>
+        </form>
+    </div>
+    <ol>
+        <li><?= e(t('Open your dashboard')); ?> <span class="muted">✓</span></li>
+        <li><?php if ($guideState['has_expense']): ?><?= e(t('Add your first expense')); ?> ✓<?php else: ?>
+            <a href="<?= e(url('pages/add.php')); ?>" data-open-quick-add-modal><?= e(t('Add your first expense')); ?></a><?php endif; ?></li>
+        <li><?php if ($guideState['has_income']): ?><?= e(t('Add your first income')); ?> ✓<?php else: ?>
+            <a href="<?= e(url('pages/income.php#income-form')); ?>"><?= e(t('Add your first income')); ?></a><?php endif; ?></li>
+    </ol>
+</section>
+<?php endif; ?>
 
 <div class="dash-grid">
     <section class="card budget-card">

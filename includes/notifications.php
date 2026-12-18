@@ -646,7 +646,7 @@ function checkBudgetAlerts(int $userId): void
 function notificationUser(int $userId): ?array
 {
     $statement = db()->prepare(
-        'SELECT id, name, email, preferred_currency, notify_reminders, notify_updates, COALESCE(language, "en") AS language FROM users WHERE id = :id LIMIT 1'
+        'SELECT id, name, email, preferred_currency, notify_reminders, notify_updates, notify_bill_email, COALESCE(language, "en") AS language FROM users WHERE id = :id LIMIT 1'
     );
     $statement->execute(['id' => $userId]);
     $user = $statement->fetch();

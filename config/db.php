@@ -232,6 +232,8 @@ try {
         }
 
         $userSettingsColumns = [
+            "SHOW COLUMNS FROM users LIKE 'notify_bill_email'" => "ALTER TABLE users ADD COLUMN notify_bill_email TINYINT(1) NOT NULL DEFAULT 1",
+            "SHOW COLUMNS FROM users LIKE 'welcome_dismissed'" => "ALTER TABLE users ADD COLUMN welcome_dismissed TINYINT(1) NOT NULL DEFAULT 0",
             "SHOW COLUMNS FROM users LIKE 'avatar_url'" => "ALTER TABLE users ADD COLUMN avatar_url VARCHAR(255) NULL AFTER email",
             "SHOW COLUMNS FROM users LIKE 'preferred_currency'" => "ALTER TABLE users ADD COLUMN preferred_currency VARCHAR(10) NOT NULL DEFAULT 'USD' AFTER password_hash",
             "SHOW COLUMNS FROM users LIKE 'theme_preference'" => "ALTER TABLE users ADD COLUMN theme_preference VARCHAR(10) NOT NULL DEFAULT 'system' AFTER preferred_currency",

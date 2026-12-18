@@ -26,6 +26,7 @@ $profileData = [
 $preferencesData = [
     'preferred_currency' => (string) ($user['preferred_currency'] ?? 'USD'),
     'theme_preference' => (string) ($user['theme_preference'] ?? 'system'),
+    'notify_bill_email' => (int) ($user['notify_bill_email'] ?? 1),
     'notify_reminders' => (int) ($user['notify_reminders'] ?? 1),
     'notify_updates' => (int) ($user['notify_updates'] ?? 1),
 ];
@@ -90,7 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $preferencesData['notify_reminders'] = $notifyReminders;
         $preferencesData['notify_updates'] = $notifyUpdates;
 
-        $result = updateNotificationPreferencesForUser($userId, $notifyReminders === 1, $notifyUpdates === 1);
+        $result = updateNotificationPreferencesForUser($userId, $notifyReminders === 1, $notifyUpdates === 1, isset($_POST['notify_bill_email']));
         setFlash($result['success'] ? 'success' : 'error', $result['message'] ?? implode(' ', $result['errors'] ?? ['Unable to save notifications.']));
         redirect('pages/settings.php');
     }
@@ -325,7 +326,7 @@ require_once __DIR__ . '/../includes/header.php';
                 <label class="settings-switch-row">
                     <span>
                         <strong><?= e(t('Bill and budget alerts')); ?></strong>
-                        <small class="muted"><?= e(t('A reminder 3 days before a bill is due and on the day, and a heads-up when this month\'s spending reaches 80% and 100% of your income. Sent as a notification and an email.')); ?></small>
+                        <small class="muted"><?= e(t('Bill reminders and spending alerts in the app. Budget alerts may also be emailed.')); ?></small>
                     </span>
                     <span class="switch">
                         <input type="checkbox" name="notify_reminders" <?= (int) $preferencesData['notify_reminders'] === 1 ? 'checked' : ''; ?>>
@@ -333,6 +334,16 @@ require_once __DIR__ . '/../includes/header.php';
                     </span>
                 </label>
 
+                <label class="settings-switch-row">
+                    <span>
+                        <strong><?= e(t('Bill reminder emails')); ?></strong>
+                        <small class="muted"><?= e(t('Also email me three days before a bill and on the due date when bill alerts are enabled.')); ?></small>
+                    </span>
+                    <span class="switch">
+                        <input type="checkbox" name="notify_bill_email" <?= $preferencesData['notify_bill_email'] === 1 ? 'checked' : ''; ?>>
+                        <span class="switch-slider"></span>
+                    </span>
+                </label>
                 <label class="settings-switch-row">
                     <span>
                         <strong><?= e(t('Monthly summary email')); ?></strong>

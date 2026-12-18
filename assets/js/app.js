@@ -1164,6 +1164,10 @@ document.addEventListener('DOMContentLoaded', function () {
             return payload;
         };
 
+        window.addEventListener('expense:offline-synced', function () {
+            refreshExpenses(lastQuery).catch(function () { /* The saved entry will appear on the next refresh. */ });
+        });
+
         if (moreButton) {
             moreButton.addEventListener('click', async function () {
                 moreButton.disabled = true;

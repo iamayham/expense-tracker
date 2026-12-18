@@ -50,7 +50,7 @@ The screenshots use the built-in demo account and its sample data.
 - **Export:** monthly report as Excel (.xlsx) or a printable PDF.
 - **English and Arabic:** full right-to-left layout for Arabic.
 - **Light and dark mode:** follows the phone's setting by default, or pick one in Settings.
-- **Installable app (PWA):** add it to the home screen, with an opening splash and an offline page.
+- **Installable app (PWA):** add it to the home screen. After signing in online once, add expenses without a connection; new entries are saved on that device and automatically sync to the same account when it reconnects. Offline entries do not include receipt photos. Existing history, analytics, editing, and bill actions require a connection.
 - **Demo account:** try everything with sample data, no sign-up. Demo accounts are removed after a day.
 - **Accounts:** register, login, remember me and password reset by email code.
 

@@ -112,7 +112,7 @@ $recentTransactions = array_slice($summary['recent_transactions'], 0, 5);
                 <p class="muted"><?= $billsSummary['month_count'] > 0 ? e(t('{amount} due in the next 30 days', ['amount' => formatCurrency($billsSummary['month_total'])])) : t('Nothing due in the next 30 days'); ?></p>
                 <?php if ($billsSummary['overdue_count'] > 0): ?><p class="bill-due is-overdue"><?= e(t('{n} overdue', ['n' => $billsSummary['overdue_count']])); ?> · <?= e(formatCurrency($billsSummary['overdue_total'])); ?></p><?php endif; ?>
             </div>
-            <a class="text-link" href="<?= e(url('pages/bills.php')); ?>"><?= $upcomingBills ? t('See all') : t('Add a bill'); ?></a>
+            <a class="button secondary" href="<?= e(url('pages/bills.php#bill-form')); ?>"><?= e(t('Add bill')); ?></a>
         </div>
         <?php if ($upcomingBills): ?>
             <ul class="tx-list">
@@ -128,6 +128,7 @@ $recentTransactions = array_slice($summary['recent_transactions'], 0, 5);
                     </li>
                 <?php endforeach; ?>
             </ul>
+            <a class="text-link" href="<?= e(url('pages/bills.php')); ?>"><?= e(t('See all')); ?></a>
         <?php else: ?>
             <p class="muted bills-dash-empty"><?= e(t('Add rent, a loan payment or a subscription and get a reminder before it is due.')); ?></p>
         <?php endif; ?>

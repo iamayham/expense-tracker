@@ -471,6 +471,7 @@ return [
     'The receipt photo could not be uploaded.' => 'تعذر رفع صورة الإيصال.',
     'The receipt must be a photo (JPG, PNG or WebP).' => 'الإيصال لازم يكون صورة (JPG أو PNG أو WebP).',
     'Receipt not found.' => 'الإيصال غير موجود.',
+    'Could not load the receipt. Please try again.' => 'ما قدرنا نفتح الإيصال. حاول مرة ثانية.',
     'Add receipt photo (optional)' => 'أضف صورة الإيصال (اختياري)',
     'Remove photo' => 'إزالة الصورة',
     'Receipt' => 'الإيصال',

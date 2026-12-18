@@ -2559,3 +2559,113 @@ document.addEventListener('DOMContentLoaded', () => {
     choose.hidden = cancel.hidden = false;
     renderSelection();
 });
+
+// Receipts open in a viewer inside the app. A new tab would leave an app
+// added to the home screen and open a browser that isn't signed in.
+document.addEventListener('DOMContentLoaded', function () {
+    let viewer = null;
+    let lastFocus = null;
+
+    const close = function () {
+        if (!viewer || viewer.hidden) {
+            return;
+        }
+        viewer.hidden = true;
+        viewer.querySelector('img').removeAttribute('src');
+        document.documentElement.classList.remove('receipt-viewer-open');
+        if (lastFocus && typeof lastFocus.focus === 'function') {
+            lastFocus.focus();
+        }
+    };
+
+    const build = function () {
+        viewer = document.createElement('div');
+        viewer.className = 'receipt-viewer';
+        viewer.hidden = true;
+        viewer.setAttribute('role', 'dialog');
+        viewer.setAttribute('aria-modal', 'true');
+        viewer.setAttribute('aria-label', T('Receipt'));
+
+        const bar = document.createElement('div');
+        bar.className = 'receipt-viewer-bar';
+        const title = document.createElement('strong');
+        title.textContent = T('Receipt');
+        const closeButton = document.createElement('button');
+        closeButton.type = 'button';
+        closeButton.className = 'receipt-viewer-close';
+        closeButton.setAttribute('aria-label', T('Close'));
+        closeButton.textContent = '\u00d7';
+        closeButton.addEventListener('click', close);
+        bar.appendChild(title);
+        bar.appendChild(closeButton);
+
+        const stage = document.createElement('div');
+        stage.className = 'receipt-viewer-stage';
+        const img = document.createElement('img');
+        img.alt = T('Receipt');
+        const message = document.createElement('p');
+        message.className = 'receipt-viewer-message';
+        message.hidden = true;
+        img.addEventListener('load', function () {
+            viewer.classList.remove('is-loading');
+        });
+        img.addEventListener('error', function () {
+            if (!img.getAttribute('src')) {
+                return;
+            }
+            viewer.classList.remove('is-loading');
+            img.hidden = true;
+            message.textContent = T('Could not load the receipt. Please try again.');
+            message.hidden = false;
+        });
+        stage.appendChild(img);
+        stage.appendChild(message);
+        stage.addEventListener('click', function (event) {
+            if (event.target === stage) {
+                close();
+            }
+        });
+
+        viewer.appendChild(bar);
+        viewer.appendChild(stage);
+        document.body.appendChild(viewer);
+    };
+
+    const open = function (href, opener) {
+        if (!viewer) {
+            build();
+        }
+        lastFocus = opener;
+        const img = viewer.querySelector('img');
+        const message = viewer.querySelector('.receipt-viewer-message');
+        img.hidden = false;
+        message.hidden = true;
+        viewer.classList.add('is-loading');
+        img.src = href;
+        viewer.hidden = false;
+        document.documentElement.classList.add('receipt-viewer-open');
+        viewer.querySelector('.receipt-viewer-close').focus();
+    };
+
+    document.addEventListener('click', function (event) {
+        const link = event.target.closest ? event.target.closest('a.receipt-link') : null;
+        if (!link) {
+            return;
+        }
+        const href = link.getAttribute('href') || '';
+        if (!href || href === '#') {
+            event.preventDefault();
+            return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        open(link.href, link);
+    }, true);
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && viewer && !viewer.hidden) {
+            event.stopPropagation();
+            close();
+        }
+    }, true);
+});

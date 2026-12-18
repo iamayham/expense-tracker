@@ -263,7 +263,7 @@ require_once __DIR__ . '/../includes/header.php';
                 </div>
                 <div class="field full">
                     <div class="receipt-current" data-edit-receipt-current hidden>
-                        <a class="receipt-link" href="#" target="_blank" rel="noopener" data-edit-receipt-link><?= e(t('View receipt')); ?></a>
+                        <a class="receipt-link" href="#" data-edit-receipt-link><?= e(t('View receipt')); ?></a>
                         <label class="checkbox-inline"><input type="checkbox" name="remove_receipt" value="1" data-edit-receipt-remove> <?= e(t('Remove receipt')); ?></label>
                     </div>
                     <?= receiptPicker('edit_expense_receipt'); ?>

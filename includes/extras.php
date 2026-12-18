@@ -431,7 +431,7 @@ function expenseExtrasHtml(array $expense): string
     }
 
     if (!empty($expense['has_receipt'])) {
-        $parts[] = '<a class="receipt-link" href="' . e(receiptUrl((int) $expense['id'])) . '" target="_blank" rel="noopener">' . e(t('Receipt')) . '</a>';
+        $parts[] = '<a class="receipt-link" href="' . e(receiptUrl((int) $expense['id'])) . '">' . e(t('Receipt')) . '</a>';
     }
 
     return $parts ? '<div class="expense-extras">' . implode('', $parts) . '</div>' : '';

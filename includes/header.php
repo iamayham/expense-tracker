@@ -229,7 +229,7 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                         <?= $pageActions; ?>
                     <?php endif; ?>
                     <?= $bellButton('topbar-bell'); ?>
-                    <div class="profile-chip">
+                    <a class="profile-chip profile-settings-link" href="<?= e(url('pages/settings.php#profile-photo')); ?>" aria-label="<?= e(t('Profile photo settings')); ?>">
                         <?php if ($avatarUrl !== ''): ?>
                             <img class="profile-avatar" src="<?= e($avatarUrl); ?>" alt="<?= e(currentUserName()); ?>" loading="lazy" decoding="async">
                         <?php else: ?>
@@ -239,7 +239,7 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                             <strong><?= e(currentUserName()); ?></strong>
                             <small><?= e(t('Personal')); ?></small>
                         </div>
-                    </div>
+                    </a>
                 </div>
             </header>
         <?php endif; ?>
@@ -253,13 +253,13 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                     </div>
                     <div class="mobile-header-actions">
                     <?= $bellButton('mobile-bell'); ?>
-                    <div class="mobile-profile-avatar">
+                    <a class="mobile-profile-avatar profile-settings-link" href="<?= e(url('pages/settings.php#profile-photo')); ?>" aria-label="<?= e(t('Profile photo settings')); ?>">
                         <?php if ($avatarUrl !== ''): ?>
                             <img class="profile-avatar" src="<?= e($avatarUrl); ?>" alt="<?= e(currentUserName()); ?>" loading="lazy" decoding="async">
                         <?php else: ?>
                             <span class="profile-avatar"><?= e(mb_strtoupper(mb_substr(currentUserName(), 0, 1))); ?></span>
                         <?php endif; ?>
-                    </div>
+                    </a>
                     </div>
                 </div>
             </header>

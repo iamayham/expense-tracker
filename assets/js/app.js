@@ -28,9 +28,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const deleteCategoryName = document.getElementById('deleteCategoryName');
     const settingsForms = document.querySelectorAll('[data-settings-form]');
     const themeOptions = document.querySelectorAll('[data-theme-option]');
-    const avatarChoiceButtons = document.querySelectorAll('[data-avatar-choice]');
-    const avatarModeInput = document.getElementById('avatarMode');
-    const avatarUploadPanel = document.getElementById('avatarUploadPanel');
     const openDeleteAccountModalButton = document.getElementById('openDeleteAccountModal');
     const confirmDeleteAccountButton = document.getElementById('confirmDeleteAccount');
     const deleteAccountModal = document.getElementById('deleteAccountModal');
@@ -1302,24 +1299,6 @@ document.addEventListener('DOMContentLoaded', function () {
         option.addEventListener('change', function () {
             setTheme(['dark', 'light'].includes(option.value) ? option.value : 'system');
             showToast(T('Theme preview updated'), 'success');
-        });
-    });
-
-    avatarChoiceButtons.forEach(function (button) {
-        button.addEventListener('click', function () {
-            const nextMode = button.dataset.avatarChoice || 'generated';
-
-            if (avatarModeInput) {
-                avatarModeInput.value = nextMode;
-            }
-
-            avatarChoiceButtons.forEach(function (choiceButton) {
-                choiceButton.classList.toggle('is-active', choiceButton === button);
-            });
-
-            if (avatarUploadPanel) {
-                avatarUploadPanel.classList.toggle('is-visible', nextMode === 'uploaded');
-            }
         });
     });
 

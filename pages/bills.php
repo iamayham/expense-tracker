@@ -3,6 +3,11 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/functions.php';
 
+$billTarget = billReminderTarget($_GET);
+$reminderView = array_key_exists('bill', $_GET) || array_key_exists('due', $_GET);
+if ($billTarget && !isLoggedIn()) {
+    redirect('auth/login.php?bill=' . $billTarget['id'] . '&due=' . $billTarget['due']);
+}
 requireLogin();
 
 $userId = currentUserId();
@@ -18,8 +23,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = (string) ($_POST['action'] ?? 'save');
     $billId = (int) ($_POST['bill_id'] ?? 0);
 
+    if ($reminderView && ($action !== 'paid' || !$billTarget || $billId !== $billTarget['id'])) {
+        setFlash('info', t('This bill is no longer available to pay.'));
+        redirect('pages/bills.php');
+    }
+
     if ($action === 'paid') {
-        $result = markBillPaidForUser($userId, $billId);
+        $result = markBillPaidForUser($userId, $billId, null, $billTarget['due'] ?? null);
         setFlash($result['success'] ? 'success' : 'error', $result['message'] ?? implode(' ', $result['errors'] ?? ['Could not mark the bill as paid.']));
         redirect('pages/bills.php');
     } elseif ($action === 'delete') {
@@ -37,6 +47,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors = $result['errors'] ?? [];
         $editingBill = array_merge(['id' => $billId], $result['data'] ?? []);
     }
+}
+
+if ($reminderView) {
+    $bill = $billTarget ? getBillForUser($userId, $billTarget['id']) : null;
+    $canPay = $bill && $bill['status'] === 'upcoming' && (string) $bill['due_date'] === $billTarget['due'];
+    $pageTitle = t('View bill');
+    $pageActions = '<a class="button secondary" href="' . e(url('pages/bills.php')) . '">' . e(t('All bills')) . '</a>';
+    require_once __DIR__ . '/../includes/header.php';
+    ?>
+    <section class="card bills-list-card">
+        <?php if ($canPay): ?>
+            <div class="section-header"><div>
+                <h2><?= e((string) $bill['title']); ?></h2>
+                <p class="muted"><?= e(t('Due date')); ?>: <?= e(formatDate((string) $bill['due_date'])); ?></p>
+            </div></div>
+            <p><strong><?= e(formatCurrency((float) $bill['amount'])); ?></strong>
+                <span class="bill-due <?= e(billTone((string) $bill['due_date'])); ?>"><?= e(billDueLabel((string) $bill['due_date'])); ?></span></p>
+            <div class="bill-actions">
+                <form method="post" class="inline-form">
+                    <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
+                    <input type="hidden" name="action" value="paid">
+                    <input type="hidden" name="bill_id" value="<?= (int) $bill['id']; ?>">
+                    <button class="button bill-paid-button" type="submit" data-loading-button data-loading-text="<?= e(t('Saving...')); ?>"><?= e(t('Paid [button]')); ?></button>
+                </form>
+            </div>
+        <?php else: ?>
+            <p class="muted"><?= e(t('This bill is no longer available to pay.')); ?></p>
+        <?php endif; ?>
+    </section>
+    <?php
+    require_once __DIR__ . '/../includes/footer.php';
+    return;
 }
 
 $bills = listBillsForUser($userId);

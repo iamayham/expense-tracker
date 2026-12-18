@@ -4648,3 +4648,65 @@ body[class] .field select { box-sizing: border-box; height: 3rem; min-height: 3r
     body[class] .field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
     body[class] .field select { height: 3rem; min-height: 3rem; }
 }
+
+/* ---------- Date fields on iPhone ----------
+   iPhone Safari draws date boxes taller than the other fields and with a wide minimum
+   width, so two of them side by side ran past the card. Keep them the same size as the rest. */
+body[class] .form-grid > .field { min-width: 0; }
+body[class] input[type="date"] {
+    display: block; width: 100%; max-width: 100%; min-width: 0;
+    box-sizing: border-box; height: 3rem; min-height: 3rem; line-height: 1.25;
+}
+body[class] input[type="date"]::-webkit-date-and-time-value { margin: 0; text-align: start; min-height: 1.25em; line-height: 1.25; }
+@supports (-webkit-touch-callout: none) {
+    body[class] input[type="date"] {
+        -webkit-appearance: none; appearance: none;
+        padding-top: 0; padding-bottom: 0; display: flex; align-items: center;
+    }
+}
+/* Download and other header buttons stay on one line. */
+body[class] .card-header-row { gap: 0.75rem; }
+body[class] .card-header-row > div { min-width: 0; }
+body[class] .card-header-row > .button,
+body[class] .card-header-row > button { flex: none; white-space: nowrap; }
+
+/* ---------- Same look on every phone and browser ---------- */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body[class] input, body[class] select, body[class] textarea, body[class] button { font-family: inherit; box-sizing: border-box; max-width: 100%; }
+body[class] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+body[class] select, body[class] textarea { font-size: 16px; min-width: 0; }
+body[class] .field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+body[class] .field select,
+body[class] .quick-line-input, body[class] #quickLine { height: 3rem; min-height: 3rem; line-height: 1.25; }
+body[class] input[type="text"], body[class] input[type="email"], body[class] input[type="password"],
+body[class] input[type="number"], body[class] input[type="search"], body[class] input[type="tel"],
+body[class] input[type="url"], body[class] textarea { -webkit-appearance: none; appearance: none; }
+body[class] select {
+    -webkit-appearance: none; appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%2394a3b8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-size: 12px 8px;
+    background-position: right 0.9rem center;
+    padding-right: 2.4rem; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
+}
+html[dir="rtl"] body[class] select { background-position: left 0.9rem center; padding-right: 0.9rem; padding-left: 2.4rem; }
+body[class] select::-ms-expand { display: none; }
+body[class] input[type="date"]::-webkit-calendar-picker-indicator { margin: 0; padding: 0; opacity: 0.6; cursor: pointer; }
+body[class] .card, body[class] .form-grid > *, body[class] .dash-grid > *, body[class] .actions > * { min-width: 0; }
+body[class] button, body[class] .button { line-height: 1.2; }
+@media (max-width: 900px) {
+    body[class] .dash-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 380px) {
+    body[class] .filter-actions, body[class] .actions.filter-actions { flex-wrap: wrap; }
+    body[class] .filter-actions > button, body[class] .filter-actions > .button { flex: 1 1 auto; white-space: nowrap; }
+}
+body[class] .topbar { min-width: 0; max-width: 100%; }
+body[class] .topbar-left, body[class] .topbar-left > div { min-width: 0; flex: 1 1 auto; }
+body[class] .topbar-left p { overflow-wrap: anywhere; }
+body[class] .topbar-actions { flex: none; min-width: 0; }
+@media (min-width: 901px) and (max-width: 1180px) {
+    body[class] .profile-chip > :not(:first-child) { display: none; }
+    body[class] .profile-chip { padding-inline: 0.35rem; }
+}
+body[class] .recurring-row .tx-main { flex: 1 1 8rem; min-width: 0; }
+body[class] .recurring-row .tx-main strong { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }

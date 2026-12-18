@@ -562,6 +562,8 @@ return [
     'Unknown action.' => 'طلب غير معروف.',
     'Type it in one line' => 'اكتبه بسطر واحد',
     'Coffee 15' => 'قهوة 15',
+    'Coffee 20' => 'قهوة 20',
+    'Fill the name and amount, then choose a due date.' => 'اكتب الاسم والمبلغ، ثم اختر تاريخ الاستحقاق.',
     'Write what it was and the amount. The rest fills in by itself.' => 'اكتب وش المصروف والمبلغ، والباقي يتعبى لحاله.',
     'Add again with one tap' => 'أضفه مرة ثانية بلمسة',
     'Read the amount from the photo' => 'اقرأ المبلغ من الصورة',

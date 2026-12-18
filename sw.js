@@ -1,4 +1,4 @@
-const STATIC_CACHE = 'expense-tracker-static-v8';
+const STATIC_CACHE = 'expense-tracker-static-v9';
 const DYNAMIC_CACHE = 'expense-tracker-dynamic-v7';
 
 // Only static files are cached. PHP pages are never cached, so a stale
@@ -6,7 +6,7 @@ const DYNAMIC_CACHE = 'expense-tracker-dynamic-v7';
 const STATIC_ASSETS = [
   './assets/css/style.css',
   './assets/js/app.js',
-  './assets/js/offline-expenses.js?v=1',
+  './assets/js/offline-expenses.js?v=2',
   './assets/icons/app-icon-192.png?v=2',
   './assets/icons/app-icon-512.png?v=2',
   './offline.html',
@@ -36,9 +36,10 @@ const isDynamicRequest = (url) => {
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(STATIC_CACHE).then((cache) => cache.addAll(STATIC_ASSETS))
+    caches.open(STATIC_CACHE).then((cache) =>
+      cache.addAll(STATIC_ASSETS.map((path) => new Request(new URL(path, self.registration.scope), { cache: 'reload' })))
+    ).then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -46,12 +47,11 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== STATIC_CACHE && key !== DYNAMIC_CACHE)
+          .filter((key) => /^expense-tracker-(static|dynamic)-/.test(key) && key !== STATIC_CACHE && key !== DYNAMIC_CACHE)
           .map((key) => caches.delete(key))
       )
-    )
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {

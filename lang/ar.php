@@ -138,6 +138,7 @@ return [
     'Paid' => 'مدفوع',
     'Not Paid' => 'غير مدفوع',
     'Not paid' => 'غير مدفوع',
+    'Will be saved as not paid.' => 'سيُحفظ المصروف كغير مدفوع.',
     'Mark as paid' => 'تسجيل كمدفوع',
     'Mark as unpaid' => 'تسجيل كغير مدفوع',
     'Edit' => 'تعديل',

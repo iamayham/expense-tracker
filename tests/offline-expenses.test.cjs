@@ -8,6 +8,7 @@ function browser() {
     const handlers = {};
     const results = [];
     const sent = [];
+    const statuses = [];
     const navigator = {onLine: false};
     const localStorage = {
         get length() { return files.size; },
@@ -42,6 +43,7 @@ function browser() {
             if (method === 'GET') return {ok: true, json: async () => ({data:{scope:currentScope,csrf:'fake-csrf'}})};
             const id = body.get('client_id');
             sent.push(id);
+            statuses.push(body.get('payment_status'));
             if (dropFirstResponse) { dropFirstResponse = false; throw new Error('Connection lost after commit'); }
             return {status:200, json:async () => ({success:true})};
         },
@@ -65,6 +67,7 @@ function browser() {
             await new Promise((done) => setImmediate(done));
         },
         sent,
+        statuses,
     };
 }
 
@@ -109,4 +112,21 @@ test('an offline navigation redirects to the cached offline expenses screen', as
     const result = await response;
     assert.equal(result.status,302);
     assert.equal(result.headers.get('Location'),scope+'offline.html');
+});
+
+test('future expenses are saved and synced as not paid', async () => {
+    const app = browser();
+    assert.match(app.submit({expense_date:'2099-01-15'}), /Saved on this device/);
+    assert.equal(app.entries()[0].payment_status, 'pending');
+    await app.online();
+    await app.online();
+    assert.deepEqual(app.statuses, ['pending', 'pending']);
+});
+
+test('past expense keeps its selected payment state', () => {
+    for (const payment_status of ['paid', 'pending']) {
+        const app = browser();
+        app.submit({expense_date:'2020-01-01',payment_status});
+        assert.equal(app.entries()[0].payment_status, payment_status);
+    }
 });

@@ -125,6 +125,11 @@
         });
     }
 
+    function today() {
+        const now = new Date();
+        return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    }
+
     function record(form) {
         if (!isActiveAccount()) return 'account';
         const data = new FormData(form);
@@ -134,7 +139,7 @@
         const currency = String(data.get('currency') || config.currency);
         const expense_date = String(data.get('expense_date') || '');
         const category_id = String(data.get('category_id') || '');
-        const payment_status = data.get('payment_status') === 'pending' ? 'pending' : 'paid';
+        const payment_status = expense_date > today() || data.get('payment_status') !== 'paid' ? 'pending' : 'paid';
         if (!title || [...title].length > 150 || !Number.isFinite(amount) || amount < .01 || amount > 99999999.99
             || Math.abs(amount * 100 - Math.round(amount * 100)) > 0.00001
             || !config.currencies.includes(currency) || !config.categories.some((c) => c.id === category_id)
@@ -211,13 +216,21 @@
             const el = form.elements.namedItem(name);
             values.forEach(([id, label]) => el.add(new Option(label, id, false, id === selected)));
         };
-        const today = () => {
-            const now = new Date();
-            return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-        };
         populate('category_id', config.categories.map(({id, label}) => [id, label]));
         populate('currency', config.currencies.map((id) => [id, id]), config.currency);
-        form.elements.expense_date.value = today();
+        const date = form.elements.expense_date;
+        const payment = form.elements.payment_status;
+        const paidOption = payment.querySelector('option[value="paid"]');
+        const updatePaymentDefault = () => {
+            const wasFuture = paidOption.disabled;
+            paidOption.disabled = date.value > today();
+            if (paidOption.disabled) payment.value = 'pending';
+            else if (wasFuture) payment.value = 'paid';
+        };
+        date.value = today();
+        date.addEventListener('input', updatePaymentDefault);
+        date.addEventListener('change', updatePaymentDefault);
+        updatePaymentDefault();
         form.addEventListener('submit', (event) => {
             event.preventDefault();
             const error = record(form);

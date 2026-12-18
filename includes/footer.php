@@ -47,7 +47,7 @@
     }
     ?>
     <div id="offlineConfig" data-config="<?= e(json_encode($offlineConfig, JSON_INVALID_UTF8_SUBSTITUTE)); ?>" hidden></div>
-    <script src="<?= e(url('assets/js/offline-expenses.js?v=2')); ?>" defer></script>
+    <script src="<?= e(url('assets/js/offline-expenses.js?v=3')); ?>" defer></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () {

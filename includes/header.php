@@ -319,7 +319,8 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                             </div>
                             <div class="field">
                                 <label for="quickAddDate"><?= e(t('Date')); ?></label>
-                                <input id="quickAddDate" type="date" name="expense_date" value="<?= e(date('Y-m-d')); ?>" required>
+                                <input id="quickAddDate" type="date" name="expense_date" value="<?= e(date('Y-m-d')); ?>" aria-describedby="quickAddPaymentHint" required>
+                                <small class="muted" role="status" id="quickAddPaymentHint" hidden><?= e(t('Will be saved as not paid.')); ?></small>
                             </div>
                             <div class="field full">
                                 <label for="quickAddCategory"><?= e(t('Category')); ?></label>

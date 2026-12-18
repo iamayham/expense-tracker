@@ -2190,6 +2190,23 @@ document.addEventListener('DOMContentLoaded', function () {
     const titleInput = form.querySelector('#quickAddTitle');
     const amountInput = form.querySelector('#quickAddAmount');
     const dateInput = form.querySelector('#quickAddDate');
+    const paymentInput = form.querySelector('[name="payment_status"]');
+    const paymentHint = form.querySelector('#quickAddPaymentHint');
+    const updatePaymentDefault = function () {
+        if (!dateInput || !paymentInput) return;
+        const now = new Date();
+        const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+        const future = dateInput.value > today;
+        paymentInput.value = future ? 'pending' : 'paid';
+        if (paymentHint) paymentHint.hidden = !future;
+    };
+    if (dateInput) {
+        dateInput.addEventListener('input', updatePaymentDefault);
+        dateInput.addEventListener('change', updatePaymentDefault);
+        form.addEventListener('submit', updatePaymentDefault);
+        modal.addEventListener('quickadd:open', updatePaymentDefault);
+        updatePaymentDefault();
+    }
     const categorySelect = form.querySelector('#quickAddCategory');
     const currencySelect = form.querySelector('#quickAddCurrency');
     const chipsBox = form.querySelector('[data-quick-chips]');
@@ -2316,6 +2333,7 @@ document.addEventListener('DOMContentLoaded', function () {
     };
 
     const submit = function () {
+        updatePaymentDefault();
         if (typeof form.requestSubmit === 'function') {
             form.requestSubmit();
         } else {

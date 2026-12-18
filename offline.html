@@ -6,55 +6,82 @@
   <meta name="color-scheme" content="light dark">
   <title>Offline Expenses | Expense Tracker</title>
   <style>
-    :root { color-scheme: light dark; --bg:#edf5f1; --surface:#fff; --text:#153029; --muted:#49675d; --line:#c9ddd4; --accent:#066846; --warning:#9b3d06; }
-    :root[data-theme="dark"] { color-scheme:dark; --bg:#091713; --surface:#10211c; --text:#e9f2ee; --muted:#a3b9af; --line:#28493d; --accent:#0b7352; --warning:#ffbc80; }
-    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme:dark; --bg:#091713; --surface:#10211c; --text:#e9f2ee; --muted:#a3b9af; --line:#28493d; --accent:#0b7352; --warning:#ffbc80; } }
-    @media (prefers-color-scheme: dark) { :root[data-theme="light"] { color-scheme:light; } }
-    * { box-sizing:border-box; }
+    :root { color-scheme:light dark; --bg:#f1f6f3; --surface:#fff; --field:#f7faf8; --text:#152c24; --sub:#4b6358; --line:#b5c8bf; --accent:#08654b; --brand:#08654b; --soft:#e4f0ea; --warn:#973e12; }
+    :root[data-theme="dark"] { color-scheme:dark; --bg:#0c1713; --surface:#14221d; --field:#0f1c17; --text:#edf5f0; --sub:#b0c5ba; --line:#527065; --accent:#086b50; --brand:#9ae1c5; --soft:#213a30; --warn:#ffbc96; }
+    @media(prefers-color-scheme:dark) { :root:not([data-theme="light"]) { color-scheme:dark; --bg:#0c1713; --surface:#14221d; --field:#0f1c17; --text:#edf5f0; --sub:#b0c5ba; --line:#527065; --accent:#086b50; --brand:#9ae1c5; --soft:#213a30; --warn:#ffbc96; } }
+    :root[data-theme="light"] { color-scheme:light; }
+    *,*::before,*::after { box-sizing:border-box; }
     [hidden] { display:none !important; }
-    body { margin:0; background:var(--bg); color:var(--text); font:1rem/1.45 system-ui,sans-serif; padding: max(1rem,env(safe-area-inset-top)) 1rem max(1rem,env(safe-area-inset-bottom)); }
-    main { max-width:35rem; margin-inline:auto; }
-    header,section { margin-block:0 1rem; }
-    .card { border:1px solid var(--line); background:var(--surface); padding:clamp(1rem,4vw,1.5rem); border-radius:.85rem; }
-    h1,h2,p { margin:0 0 .6rem; }
-    h1 { font-size:clamp(1.4rem,6vw,1.9rem); } h2 { font-size:1.16rem; }
-    p,small { color:var(--muted); } a { color:var(--text); text-underline-offset:.2em; }
-    form { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:.8rem; }
-    label { display:grid; align-content:start; gap:.25rem; font-weight:600; min-width:0; }
-    input,select,button { font:inherit; min-height:2.75rem; border-radius:.55rem; }
-    input,select { width:100%; min-width:0; color:var(--text); padding:.4rem .55rem; border:1px solid var(--line); background:var(--surface); }
-    input[type="date"] { font-size:1rem; }
-    button { border:0; color:#fff; background:var(--accent); padding:.5rem .8rem; font-weight:650; cursor:pointer; }
-    button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible { outline:2px solid #3b84ff; outline-offset:2px; }
+    body { margin:0; background:var(--bg); color:var(--text); font:1rem/1.5 system-ui,sans-serif; padding:max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) max(1.25rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left)); }
+    main { max-inline-size:34rem; margin-inline:auto; }
+    h1,h2,p { margin:0; }
+    h1 { font-size:clamp(1.55rem,6vw,2rem); line-height:1.2; letter-spacing:-.025em; }
+    h2 { font-size:1.25rem; line-height:1.25; }
+    .top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.55rem 1rem; padding-block:.45rem 1rem; }
+    .brand,.mode { display:inline-flex; align-items:center; gap:.5rem; }
+    .brand { font-size:.95rem; font-weight:750; }
+    .logo { inline-size:2rem; block-size:2rem; display:grid; place-items:center; border-radius:.55rem; background:var(--soft); color:var(--brand); }
+    .mode { font-size:.78rem; font-weight:680; color:var(--sub); border:1px solid var(--line); padding:.2rem .55rem; border-radius:999px; }
+    .mode svg { inline-size:.85rem; block-size:.85rem; }
+    .card { background:var(--surface); border:1px solid var(--line); border-radius:.9rem; padding:clamp(1rem,4vw,1.5rem); margin-block-end:.8rem; }
+    .intro { color:var(--sub); font-size:.9rem; margin-block:.4rem 1.1rem; max-inline-size:35ch; }
+    .unavailable { color:var(--sub); margin-block-start:.5rem; }
+    .form-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:.85rem .7rem; }
+    .amount { grid-column:1; } .currency { grid-column:2; }
+    .date,.payment { grid-column:1/-1; }
+    @media(min-width:460px) { .date { grid-column:1; } .payment { grid-column:2; } }
+    label { min-inline-size:0; display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:.3rem; font-size:.88rem; font-weight:650; }
+    input,select,button,.app-link { font:inherit; min-block-size:2.8rem; border-radius:.55rem; }
+    input,select { display:block; inline-size:100%; min-inline-size:0; max-inline-size:100%; block-size:2.8rem; font-size:1rem; color:var(--text); padding:.4rem .65rem; border:1px solid var(--line); background:var(--field); }
+    input[type="date"]::-webkit-date-and-time-value { min-inline-size:0; margin:0; text-align:start; }
+    button { background:var(--accent); color:#fff; border:0; padding:.55rem .8rem; font-weight:700; cursor:pointer; }
+    .submit { margin-block-start:.2rem; }
     .full { grid-column:1/-1; }
-    ul { list-style:none; padding:0; margin:0; }
+    :where(button,input,select,a):focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
+    .actions { display:flex; justify-content:center; }
+    .app-link { display:inline-flex; align-items:center; gap:.45rem; color:var(--brand); border:1px solid var(--line); background:var(--surface); text-decoration:none; padding:.45rem .85rem; font-size:.875rem; font-weight:650; }
+    .app-link:hover { background:var(--soft); }
+    [dir="rtl"] .app-link svg { transform:scaleX(-1); }
+    ul { list-style:none; padding:0; margin:.6rem 0 0; }
     li { border-block-start:1px solid var(--line); padding:.65rem 0; overflow-wrap:anywhere; }
+    li:last-child { padding-block-end:0; }
     li strong,li small { display:block; }
-    .problem { color:var(--warning); margin-block:.25rem; }
+    small { color:var(--sub); }
+    .problem { color:var(--warn); margin-block:.25rem; }
     [role="status"]:empty { display:none; }
-    [role="status"] { margin-block-start:.75rem; }
+    [role="status"] { color:var(--text); background:var(--soft); padding:.6rem .75rem; border-radius:.55rem; margin-block-start:.75rem; font-size:.9rem; }
   </style>
-  <script src="./assets/js/offline-expenses.js?v=1" defer></script>
+  <script src="./assets/js/offline-expenses.js?v=2" defer></script>
 </head>
 <body>
 <main id="offlineExpenses">
-  <header><h1>Expense Tracker</h1><p data-copy="offlineText">Add an expense even without internet.</p><a href="./pages/expenses.php" data-copy="back">Open Expense Tracker</a></header>
-  <section class="card" id="offlineUnavailable"><p data-copy="first">Open the app and sign in once while online to use offline expenses on this device.</p><noscript>JavaScript is needed for offline saving.</noscript></section>
+  <header class="top">
+    <div class="brand"><span class="logo"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6m-6 4h6"/></svg></span>Expense Tracker</div>
+    <div class="mode" id="offlineMode"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8a14 14 0 0 1 18 0M6 12a9 9 0 0 1 12 0m-9 4a4.5 4.5 0 0 1 6 0m-3 4h0"/></svg><span data-copy="mode">Offline workspace</span></div>
+  </header>
+  <section class="card" id="offlineUnavailable">
+    <h1 data-copy="setup">Offline setup needed</h1>
+    <p class="unavailable" data-copy="first">Open the app and sign in once while online to use offline expenses on this device.</p>
+    <noscript>JavaScript is needed for offline saving.</noscript>
+  </section>
   <section class="card" id="offlineAdd" hidden>
-    <h2 data-copy="add">Add expense</h2>
-    <p data-copy="notice">Saved on this device first and synced when you reconnect to the same account. Receipts and balances require internet.</p>
-    <form id="offlineForm">
+    <h1 data-copy="add">Add expense</h1>
+    <p class="intro" data-copy="notice">Save now. It syncs automatically when you’re back online in the app.</p>
+    <form class="form-grid" id="offlineForm">
       <label class="full"><span data-copy="title">Name</span><input name="title" required maxlength="150" autocomplete="off"></label>
-      <label><span data-copy="amount">Amount</span><input name="amount" type="number" inputmode="decimal" min=".01" max="99999999.99" step=".01" required></label>
-      <label><span data-copy="currency">Currency</span><select name="currency" required></select></label>
+      <label class="amount"><span data-copy="amount">Amount</span><input name="amount" type="number" inputmode="decimal" min=".01" max="99999999.99" step=".01" required></label>
+      <label class="currency"><span data-copy="currency">Currency</span><select name="currency" required></select></label>
       <label class="full"><span data-copy="category">Category</span><select name="category_id" required></select></label>
-      <label><span data-copy="date">Date</span><input name="expense_date" type="date" required></label>
-      <label><span data-copy="payment">Payment status</span><select name="payment_status"><option value="paid" data-copy="paid">Paid</option><option value="pending" data-copy="unpaid">Not paid</option></select></label>
-      <button class="full" type="submit" data-copy="save">Save expense</button>
+      <label class="date"><span data-copy="date">Date</span><input name="expense_date" type="date" required></label>
+      <label class="payment"><span data-copy="payment">Payment status</span><select name="payment_status"><option value="paid" data-copy="paid">Paid</option><option value="pending" data-copy="unpaid">Not paid</option></select></label>
+      <button class="full submit" type="submit" data-copy="save">Save expense</button>
     </form>
     <p role="status" id="offlineStatus"></p>
   </section>
-  <section class="card" id="offlinePending" hidden><h2 data-copy="waiting">Waiting to sync</h2><ul id="offlineList"></ul></section>
+  <section class="card" id="offlinePending" hidden><h2 data-copy="waiting">Saved on this device</h2><ul id="offlineList"></ul></section>
+  <nav class="actions" aria-label="Expense Tracker">
+    <a class="app-link" id="offlineAppLink" href="./pages/expenses.php" hidden><span data-copy="back">Back to expenses</span><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
+  </nav>
 </main>
 </body>
 </html>

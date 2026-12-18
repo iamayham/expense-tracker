@@ -102,6 +102,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verifyCsrf();
     $action = $_POST['action'] ?? 'save';
 
+    if ($action === 'category_budget') {
+        $valid = saveCategoryBudget($userId, (int) ($_POST['category_id'] ?? 0), (string) ($_POST['amount'] ?? ''));
+        setFlash($valid ? 'success' : 'error', t($valid ? 'Category budget saved.' : 'Select a category and enter a valid budget.'));
+        redirect('pages/categories.php#category-budgets');
+    }
+
     if ($action === 'delete') {
         $result = deleteCategoryForUser($userId, (int) ($_POST['category_id'] ?? 0));
         setFlash($result['success'] ? 'success' : 'error', $result['message'] ?? implode(' ', $result['errors'] ?? ['Unable to delete category.']));
@@ -120,6 +126,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $categories = getUserCategories($userId);
+$categoryBudgets = categoryBudgetsForUser($userId);
+$budgetCurrency = currentUserCurrency();
 $categoryNames = array_map(
     static fn (array $category): string => strtolower((string) $category['name']),
     $categories
@@ -295,4 +303,45 @@ require_once __DIR__ . '/../includes/header.php';
         </div>
     </div>
 </div>
+<section class="card category-budgets" id="category-budgets" aria-labelledby="category-budgets-title">
+    <h2 id="category-budgets-title"><?= e(t('Monthly budgets by category')); ?></h2>
+    <p class="muted"><?= e(t('Set one monthly limit per category. Enter 0 to remove a limit.')); ?></p>
+    <?php if ($categories): ?>
+    <form method="post" class="category-budget-form">
+        <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
+        <input type="hidden" name="action" value="category_budget">
+        <label><?= e(t('Category')); ?>
+            <select name="category_id" required>
+                <option value=""><?= e(t('Select category')); ?></option>
+                <?php foreach ($categories as $category): ?>
+                <option value="<?= (int) $category['id']; ?>"><?= e(categoryLabel($category['name'])); ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <label><?= e(t('Monthly limit')); ?> (<?= e($budgetCurrency); ?>)
+            <input type="number" min="0" max="99999999.99" step="0.01" name="amount" required inputmode="decimal">
+        </label>
+        <button class="button" type="submit"><?= e(t('Save budget')); ?></button>
+    </form>
+    <?php endif; ?>
+    <?php if ($categoryBudgets): ?>
+    <ul class="category-budget-list">
+        <?php foreach ($categoryBudgets as $budget): $percent = categoryBudgetProgress($budget, $budgetCurrency); ?>
+        <li>
+            <strong><?= e(categoryLabel($budget['name'])); ?></strong>
+            <span class="muted"><?= e(t('{spent} spent · {limit} limit', [
+                'spent' => formatCurrency((float) $budget['spent']),
+                'limit' => formatCurrencyFor((float) $budget['amount'], $budget['currency']),
+            ])); ?></span>
+            <?php if ($percent !== null): ?>
+                <progress class="<?= $percent >= 80 ? 'near-limit' : ''; ?>" max="100" value="<?= min(100, $percent); ?>" aria-label="<?= e(t('Budget used')); ?>"></progress>
+                <span><?= e($percent . '%'); ?></span>
+            <?php else: ?>
+                <small class="muted"><?= e(t('Budget percentage unavailable.')); ?></small>
+            <?php endif; ?>
+        </li>
+        <?php endforeach; ?>
+    </ul>
+    <?php endif; ?>
+</section>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

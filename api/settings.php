@@ -70,7 +70,8 @@ if ($action === 'notifications') {
     $result = updateNotificationPreferencesForUser(
         $userId,
         isset($_POST['notify_reminders']),
-        isset($_POST['notify_updates'])
+        isset($_POST['notify_updates']),
+        isset($_POST['notify_bill_email'])
     );
 
     jsonResponse(true, $result['message'] ?? 'Notification preferences saved');

@@ -8,6 +8,9 @@ requireLogin();
 $userId = currentUserId();
 $categories = getUserCategories($userId);
 $errors = [];
+$filterStatus = $_GET['payment_status'] ?? '';
+$filterStatus = in_array($filterStatus, ['paid', 'pending'], true) ? $filterStatus : '';
+$statusReturn = 'pages/expenses.php' . ($filterStatus !== '' ? '?payment_status=' . $filterStatus : '');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verifyCsrf();
@@ -17,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $result = toggleExpenseStatusForUser($userId, (int) ($_POST['expense_id'] ?? 0));
         setFlash($result['success'] ? 'success' : 'error', $result['message'] ?? implode(' ', $result['errors'] ?? ['Unable to update expense.']));
 
-        redirect('pages/expenses.php');
+        redirect($statusReturn);
     }
 
     if ($action === 'delete') {
@@ -43,6 +46,7 @@ $filterFrom = $_GET['from_date'] ?? '';
 $filterTo = $_GET['to_date'] ?? '';
 $filterSearch = trim((string) ($_GET['search'] ?? ''));
 $expenses = listExpensesForUser($userId, [
+    'payment_status' => $filterStatus,
     'category_id' => $filterCategory,
     'from_date' => $filterFrom,
     'to_date' => $filterTo,
@@ -69,7 +73,20 @@ require_once __DIR__ . '/../includes/header.php';
 >
 <div class="expenses-filters">
     <section class="card filter-card">
+        <nav class="expense-status-filters" aria-label="<?= e(t('Payment status')); ?>">
+            <?php foreach (['' => 'All', 'paid' => 'Paid', 'pending' => 'Not Paid'] as $key => $label):
+                $selected = (string) $key === $filterStatus;
+                $filterQuery = http_build_query(array_filter([
+                    'search' => $filterSearch, 'category_id' => $filterCategory,
+                    'from_date' => $filterFrom, 'to_date' => $filterTo, 'payment_status' => $key,
+                ]));
+            ?>
+                <a class="button button-sm <?= $selected ? '' : 'secondary'; ?>" <?= $selected ? 'aria-current="true"' : ''; ?>
+                   href="<?= e(url('pages/expenses.php' . ($filterQuery !== '' ? '?' . $filterQuery : ''))); ?>"><?= e(t($label)); ?></a>
+            <?php endforeach; ?>
+        </nav>
         <form method="get" data-expense-filter-form>
+            <input type="hidden" name="payment_status" value="<?= e($filterStatus); ?>">
             <div class="form-grid">
                 <div class="field full">
                     <label for="search"><?= e(t('Search')); ?></label>
@@ -88,11 +105,11 @@ require_once __DIR__ . '/../includes/header.php';
                 </div>
                 <div class="field">
                     <label for="from_date"><?= e(t('From')); ?></label>
-                    <input id="from_date" type="date" name="from_date" value="<?= e($filterFrom); ?>">
+                    <input id="from_date" type="date" name="from_date" title="YYYY-MM-DD" value="<?= e($filterFrom); ?>">
                 </div>
                 <div class="field">
                     <label for="to_date"><?= e(t('To')); ?></label>
-                    <input id="to_date" type="date" name="to_date" value="<?= e($filterTo); ?>">
+                    <input id="to_date" type="date" name="to_date" title="YYYY-MM-DD" value="<?= e($filterTo); ?>">
                 </div>
             </div>
             <div class="actions" style="margin-top: 1rem;">
@@ -128,11 +145,15 @@ require_once __DIR__ . '/../includes/header.php';
                         <td data-label="Title">
                             <strong><?= e($expense['title']); ?></strong>
                             <div class="table-meta">
-                                <?php if (($expense['payment_status'] ?? 'pending') === 'paid'): ?>
-                                    <span class="badge badge-success"><?= e(t('Paid')); ?></span>
-                                <?php else: ?>
-                                    <span class="badge badge-warning"><?= e(t('Not Paid')); ?></span>
-                                <?php endif; ?>
+                                <form method="post" class="inline-form" data-expense-toggle-form>
+                            <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
+                            <input type="hidden" name="action" value="toggle_status">
+                            <input type="hidden" name="expense_id" value="<?= (int) $expense['id']; ?>">
+                            <?php $paid = ($expense['payment_status'] ?? '') === 'paid'; ?>
+                            <button type="submit" class="button button-sm secondary expense-status-button <?= $paid ? 'is-paid' : ''; ?>"
+                                    aria-pressed="<?= $paid ? 'true' : 'false'; ?>" data-loading-button
+                                    data-loading-text="<?= e(t('Saving...')); ?>"><?= e(t($paid ? 'Paid' : 'Not Paid')); ?></button>
+                        </form>
                             </div>
                         </td>
                         <td data-label="Category"><?= e(categoryLabel($expense['category_name'] ?? 'Uncategorized')); ?></td>
@@ -180,6 +201,15 @@ require_once __DIR__ . '/../includes/header.php';
                         <?= e(formatCurrency((float) $expense['amount'])); ?>
                     </div>
                     <?= expenseExtrasHtml($expense); ?>
+                    <form method="post" class="inline-form" data-expense-toggle-form>
+                            <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
+                            <input type="hidden" name="action" value="toggle_status">
+                            <input type="hidden" name="expense_id" value="<?= (int) $expense['id']; ?>">
+                            <?php $paid = ($expense['payment_status'] ?? '') === 'paid'; ?>
+                            <button type="submit" class="button button-sm secondary expense-status-button <?= $paid ? 'is-paid' : ''; ?>"
+                                    aria-pressed="<?= $paid ? 'true' : 'false'; ?>" data-loading-button
+                                    data-loading-text="<?= e(t('Saving...')); ?>"><?= e(t($paid ? 'Paid' : 'Not Paid')); ?></button>
+                        </form>
                 </div>
                 <div class="expense-mobile-actions">
                     <button

@@ -31,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (!$errors) {
-        $statement = db()->prepare('SELECT id, name, email FROM users WHERE email = :email LIMIT 1');
+        $statement = db()->prepare('SELECT id, name, email, language FROM users WHERE email = :email LIMIT 1');
         $statement->execute(['email' => $email]);
         $user = $statement->fetch();
         $userId = (int) ($user['id'] ?? 0);
@@ -78,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'otp_hash' => $otpHash,
             ]);
 
-            if (!sendPasswordResetOtpEmail((string) $user['email'], (string) ($user['name'] ?? ''), $otpCodeToSend)) {
+            if (!sendPasswordResetOtpEmail((string) $user['email'], (string) ($user['name'] ?? ''), $otpCodeToSend, (string) ($user['language'] ?? 'en'))) {
                 $rollbackOtp = db()->prepare('DELETE FROM password_reset_otps WHERE user_id = :user_id AND used_at IS NULL');
                 $rollbackOtp->execute(['user_id' => $userId]);
                 $errors[] = t('Unable to send OTP email right now. Please check Brevo API settings and try again.');

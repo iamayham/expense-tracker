@@ -4445,3 +4445,20 @@ body.theme-dark .otp-resend-button {
 .expenses-more [hidden] {
     display: none;
 }
+
+.expense-status-filters { display:flex; flex-wrap:wrap; gap:.5rem; margin-block-end:1rem; }
+.expense-status-button { margin-block-start:.25rem; }
+.expense-status-button.is-paid { border-color:currentColor; color:var(--accent, #0d805e); }
+
+.first-steps { margin-block:1rem; }
+.first-steps ol { margin-block:.75rem 0; padding-inline-start:1.5rem; }
+.first-steps li + li { margin-block-start:.45rem; }
+
+.category-budgets { margin-block:1rem; scroll-margin-top:5rem; }
+.category-budget-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) auto; gap:.75rem; align-items:end; }
+.category-budget-form label { display:grid; gap:.4rem; }
+.category-budget-list { display:grid; gap:.75rem; list-style:none; margin-block:1rem 0; padding:0; }
+.category-budget-list li { display:grid; grid-template-columns:1fr auto; gap:.35rem .75rem; }
+.category-budget-list progress { width:100%; accent-color:#08785c; }
+.category-budget-list progress.near-limit { accent-color:#b66a14; }
+@media(max-width:600px){ .category-budget-form{ grid-template-columns:1fr; } }

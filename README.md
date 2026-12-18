@@ -40,8 +40,10 @@ The screenshots use the built-in demo account and its sample data.
 
 - **Dashboard:** total balance, this month's income and spending, monthly budget and upcoming bills at a glance.
 - **Expenses and income:** add, edit and delete entries, filter by category and date, mark expenses paid or not paid.
+- **Monthly category budgets:** optional limits, progress bars, and a notification when spending reaches 80%.
+- **First-use guide:** three short steps to log the first expense and income.
 - **Bills with due dates:** monthly repeating bills, overdue and due-soon states, one tap to mark paid.
-- **Reminders:** in-app and push notifications 3 days before a bill is due and on the day, plus a monthly summary. A GitHub Actions schedule triggers them twice a day.
+- **Reminders:** in-app and push notifications, plus optional bill-reminder email 3 days before a bill is due and on the day. Monthly summary email has its own setting. A GitHub Actions schedule triggers them twice a day.
 - **Receipts:** attach a photo of a receipt to any expense.
 - **Multiple currencies:** each entry keeps its own currency and is converted with live exchange rates.
 - **Analytics:** spending by category and income vs spending for the last six months.

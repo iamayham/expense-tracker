@@ -433,5 +433,5 @@ function sendBillReminder(array $bill): void
         $lang
     );
 
-    notifyUser($user, $title, $body, $link, $email);
+    notifyUser($user, $title, $body, $link, (int) $user['notify_bill_email'] === 1 ? $email : null);
 }

@@ -213,14 +213,25 @@ function weekdayNameLocal(int $timestamp): string
 /** English / العربية switch. $back is the route to come back to. */
 function languageSwitch(string $back, string $extraClass = ''): string
 {
-    $html = '<div class="lang-switch ' . e($extraClass) . '" role="group" aria-label="' . e(t('Language')) . '">';
+    if ($back === currentRoute() && $_GET !== []) {
+        $params = $_GET;
+        unset($params['add']);
+        if ($params !== []) {
+            $back .= '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+        }
+    }
+
+    $html = '<form class="lang-switch ' . e($extraClass) . '" method="post" action="' . e(url('auth/lang.php'))
+        . '" aria-label="' . e(t('Language')) . '" dir="ltr">'
+        . '<input type="hidden" name="csrf_token" value="' . e(csrfToken()) . '">'
+        . '<input type="hidden" name="back" value="' . e($back) . '">';
 
     foreach (APP_LANGUAGES as $code => $label) {
         $active = $code === appLang();
-        $html .= '<a class="lang-switch-option' . ($active ? ' is-active' : '') . '" href="'
-            . e(url('auth/lang.php?to=' . $code . '&back=' . rawurlencode($back))) . '" lang="' . e($code) . '"'
-            . ($active ? ' aria-current="true"' : '') . '>' . e($label) . '</a>';
+        $html .= '<button class="lang-switch-option' . ($active ? ' is-active' : '')
+            . '" type="submit" name="to" value="' . e($code) . '" lang="' . e($code)
+            . '" aria-pressed="' . ($active ? 'true' : 'false') . '">' . e($label) . '</button>';
     }
 
-    return $html . '</div>';
+    return $html . '</form>';
 }

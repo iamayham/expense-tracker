@@ -14,7 +14,7 @@ $themePreference = $loggedIn ? currentUserThemePreference() : 'system';
 $bodyThemeClass = $themePreference === 'dark' ? 'theme-dark' : 'theme-light';
 $bodyCurrency = $loggedIn ? currentUserCurrency() : 'USD';
 $avatarUrl = $loggedIn ? currentUserAvatarUrl() : '';
-$mobileGreeting = $loggedIn ? t('Hi, {name}', ['name' => currentUserName()]) : '';
+$mobileGreeting = $loggedIn ? t('Hi, {name}', ['name' => (isRtl() ? "\u{2068}" . currentUserName() . "\u{2069}" : currentUserName())]) : '';
 $mobileDateLabel = weekdayNameLocal(time()) . (isRtl() ? '، ' : ', ') . date('d');
 $mobileMonthLabel = monthNameLocal((int) date('n')) . ' ' . date('Y');
 $quickAddCategories = $loggedIn ? getUserCategories(currentUserId()) : [];
@@ -56,6 +56,23 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
         @keyframes splash-pop{0%{transform:scale(.4) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}
         @keyframes splash-rise{0%{transform:translateY(10px);opacity:0}100%{transform:none;opacity:1}}
         @media (prefers-reduced-motion:reduce){.app-splash img,.app-splash span{animation:none}}
+    
+        form.lang-switch{direction:ltr;max-inline-size:100%;margin-block-start:0}
+        form.lang-switch>button.lang-switch-option{
+            appearance:none;-webkit-appearance:none;min-block-size:44px;min-inline-size:0;
+            border:1px solid transparent;background:transparent;color:var(--ui-text-2,#475569);
+            padding:.35rem .65rem;font:inherit;font-size:.875rem;font-weight:700;line-height:1.15;
+            cursor:pointer;text-decoration:none;white-space:nowrap;user-select:none;-webkit-touch-callout:none
+        }
+        form.lang-switch>button.lang-switch-option:lang(ar){font-family:Tajawal,Tahoma,system-ui,sans-serif}
+        form.sidebar-lang-switch>button.lang-switch-option{color:#cbd5e1}
+        form.lang-switch>button.lang-switch-option.is-active{background:#08745b;color:#fff}
+        form.lang-switch>button.lang-switch-option:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+        :is(a[href^="/"]:not([href^="//"]),a[href^="#"],.mobile-tab,.nav-item,.dash-hero-button,.profile-settings-link,.analytics-month-bar .icon-button,a.button){
+            -webkit-touch-callout:none;-webkit-user-select:none;user-select:none
+        }
+        html[dir="rtl"] body .dash-hero-amount{direction:ltr;unicode-bidi:isolate;text-align:right;overflow-wrap:anywhere}
+        html[dir="rtl"] body .analytics-tile-value{direction:ltr;unicode-bidi:isolate;text-align:right}
     </style>
     <script>
         (function () {

@@ -187,6 +187,19 @@ try {
     redirect('auth/login.php');
 }
 
+// A few category limits so the Budgets card has something to show.
+try {
+    ensureBudgetTables();
+    $insertBudget = $pdo->prepare('INSERT IGNORE INTO category_budgets (user_id, category_id, amount) VALUES (:user_id, :category_id, :amount)');
+    foreach (['Food' => 600, 'Shopping' => 150, 'Entertainment' => 100] as $budgetCategory => $budgetAmount) {
+        if (isset($defaultCategories[$budgetCategory])) {
+            $insertBudget->execute(['user_id' => $userId, 'category_id' => $defaultCategories[$budgetCategory], 'amount' => $budgetAmount]);
+        }
+    }
+} catch (Throwable $exception) {
+    error_log('Demo budgets failed: ' . $exception->getMessage());
+}
+
 // A few upcoming bills so the Bills page and its reminders have something to show.
 try {
     ensureBillsTable();

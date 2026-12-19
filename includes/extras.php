@@ -437,6 +437,30 @@ function expenseExtrasHtml(array $expense): string
     return $parts ? '<div class="expense-extras">' . implode('', $parts) . '</div>' : '';
 }
 
+/** One-tap Paid / Not paid button on an expense in the list, so nobody has to open Edit for it. */
+function expenseStatusFormHtml(array $expense, bool $small = false): string
+{
+    $isPaid = ($expense['payment_status'] ?? 'pending') === 'paid';
+    $classes = ($isPaid ? 'button secondary' : 'button') . ' expense-status-button' . ($small ? ' button-sm' : '');
+
+    return '<form method="post" class="inline-form" data-expense-status-form>'
+        . '<input type="hidden" name="csrf_token" value="' . e(csrfToken()) . '">'
+        . '<input type="hidden" name="action" value="toggle_status">'
+        . '<input type="hidden" name="expense_id" value="' . e((string) $expense['id']) . '">'
+        . '<button class="' . $classes . '" type="submit" data-status-toggle>'
+        . e($isPaid ? t('Mark as not paid') : t('Mark as paid'))
+        . '</button></form>';
+}
+
+/** The small Paid / Not paid label shown on each expense. */
+function expenseStatusBadgeHtml(array $expense): string
+{
+    $isPaid = ($expense['payment_status'] ?? 'pending') === 'paid';
+
+    return '<span class="badge ' . ($isPaid ? 'badge-success' : 'badge-warning') . '" data-status-badge>'
+        . e($isPaid ? t('Paid') : t('Not Paid')) . '</span>';
+}
+
 /** Data attributes the edit form reads: the amount and currency as the user typed them. */
 function expenseEditAttributes(array $expense): string
 {

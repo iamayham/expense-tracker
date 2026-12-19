@@ -26,7 +26,12 @@ $input['payment_status'] = in_array($input['payment_status'] ?? '', ['paid', 'pe
 $result = saveExpenseForUser($userId, $input, 0, $_FILES);
 
 if ($result['success']) {
-    setFlash('success', trim(t('Expense added successfully.') . ' ' . ($result['note'] ?? '')));
+    $added = trim(t('Expense added successfully.') . ' ' . ($result['note'] ?? ''));
+    if (!empty($result['budget_warning'])) {
+        setFlash('warning', $added . ' ' . $result['budget_warning']);
+    } else {
+        setFlash('success', $added);
+    }
 } else {
     setFlash('error', implode(' ', $result['errors'] ?? ['The expense could not be saved. Please try again.']));
 }

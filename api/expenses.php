@@ -23,6 +23,9 @@ if ($method === 'GET') {
         $expense['display_date'] = formatDate((string) $expense['expense_date']);
         $expense['extras_html'] = expenseExtrasHtml($expense);
         $expense['edit_attrs'] = expenseEditAttributes($expense);
+        $expense['status_form_html'] = expenseStatusFormHtml($expense);
+        $expense['status_form_html_sm'] = expenseStatusFormHtml($expense, true);
+        $expense['status_badge_html'] = expenseStatusBadgeHtml($expense);
 
         return $expense;
     }, $rows);

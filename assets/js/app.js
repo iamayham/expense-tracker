@@ -420,6 +420,13 @@ document.addEventListener('DOMContentLoaded', function () {
             throw new Error(payload.message || T('Request failed.'));
         }
 
+        if (payload.data && payload.data.budget_warning) {
+            const warning = payload.data.budget_warning;
+            window.setTimeout(function () {
+                showToast(warning, 'warning');
+            }, 600);
+        }
+
         return payload;
     };
 
@@ -998,16 +1005,15 @@ document.addEventListener('DOMContentLoaded', function () {
             const safeDate = escapeHtml(expense.expense_date);
             const safeId = escapeHtml(expense.id);
 
-            return '<tr>'
-                + '<td data-label="Title"><strong>' + safeTitle + '</strong><div class="table-meta">' + (isPaid
-                    ? '<span class="badge badge-success">' + T('Paid') + '</span>'
-                    : '<span class="badge badge-warning">' + T('Not Paid') + '</span>') + '</div></td>'
+            return '<tr data-expense-row="' + safeId + '">'
+                + '<td data-label="Title"><strong>' + safeTitle + '</strong><div class="table-meta">' + (expense.status_badge_html || '') + '</div></td>'
                 + '<td data-label="Category">' + safeCategory + '</td>'
                 + '<td data-label="Date">' + escapeHtml(expense.display_date || expense.expense_date) + '</td>'
-                + '<td data-label="Amount" class="' + (isPaid ? 'amount-positive' : 'amount-negative') + '">'
+                + '<td data-label="Amount" data-status-amount class="' + (isPaid ? 'amount-positive' : 'amount-negative') + '">'
                 + formatCurrency(expense.amount || 0)
                 + (expense.extras_html || '')
                 + '<div class="table-actions-inline">'
+                + (expense.status_form_html || '')
                 + '<button class="button secondary" type="button" data-expense-edit data-expense-id="' + safeId + '" data-expense-title="' + safeTitle + '"' + (expense.edit_attrs || (' data-expense-amount="' + escapeHtml(expense.amount || 0) + '"')) + ' data-expense-date="' + safeDate + '" data-expense-category-id="' + escapeHtml(expense.category_id || '') + '" data-expense-payment-status="' + escapeHtml(expense.payment_status || 'pending') + '">' + T('Edit') + '</button>'
                 + '<form method="post" class="inline-form" data-expense-delete-form><input type="hidden" name="csrf_token" value="' + escapeHtml(document.querySelector('input[name="csrf_token"]').value) + '"><input type="hidden" name="action" value="delete"><input type="hidden" name="expense_id" value="' + safeId + '"><button class="danger" type="submit" data-loading-button data-loading-text="' + T('Deleting...') + '">' + T('Delete') + '</button></form>'
                 + '</div></td></tr>';
@@ -1029,14 +1035,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 const safeId = escapeHtml(expense.id);
                 const isPaid = String(expense.payment_status) === 'paid';
 
-                return '<article class="expense-mobile-card" data-swipe-card>'
+                return '<article class="expense-mobile-card" data-swipe-card data-expense-row="' + safeId + '">'
                     + '<div class="expense-mobile-main">'
                     + '<strong>' + safeTitle + '</strong>'
                     + '<span class="muted">' + safeCategory + ' • ' + escapeHtml(expense.display_date || expense.expense_date) + '</span>'
-                    + '<div class="' + (isPaid ? 'amount-positive' : 'amount-negative') + '">' + formatCurrency(expense.amount || 0) + '</div>'
+                    + '<div class="expense-amount-line"><div data-status-amount class="' + (isPaid ? 'amount-positive' : 'amount-negative') + '">' + formatCurrency(expense.amount || 0) + '</div>' + (expense.status_badge_html || '') + '</div>'
                     + (expense.extras_html || '')
                     + '</div>'
                     + '<div class="expense-mobile-actions">'
+                    + (expense.status_form_html_sm || '')
                     + '<button class="button secondary button-sm" type="button" data-expense-edit data-expense-id="' + safeId + '" data-expense-title="' + safeTitle + '"' + (expense.edit_attrs || (' data-expense-amount="' + escapeHtml(expense.amount || 0) + '"')) + ' data-expense-date="' + safeDate + '" data-expense-category-id="' + escapeHtml(expense.category_id || '') + '" data-expense-payment-status="' + escapeHtml(expense.payment_status || 'pending') + '">' + T('Edit') + '</button>'
                     + '<form method="post" class="inline-form" data-expense-delete-form>'
                     + '<input type="hidden" name="csrf_token" value="' + escapeHtml(document.querySelector('input[name="csrf_token"]').value) + '">'
@@ -1236,6 +1243,100 @@ document.addEventListener('DOMContentLoaded', function () {
                 showToast(error.message, 'error');
             } finally {
                 clearLoadingSubmitButtons(form);
+            }
+        });
+
+        // All / Paid / Not paid above the list.
+        document.addEventListener('click', async function (event) {
+            const chip = event.target instanceof Element ? event.target.closest('[data-status-chip]') : null;
+            const statusInput = document.querySelector('[data-status-filter-input]');
+            if (!chip || !statusInput || !expenseFilterForm) {
+                return;
+            }
+            event.preventDefault();
+            statusInput.value = chip.dataset.statusChip || '';
+            document.querySelectorAll('[data-status-chip]').forEach(function (other) {
+                const active = other === chip;
+                other.classList.toggle('is-active', active);
+                other.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+            try {
+                await refreshExpenses(new URLSearchParams(new FormData(expenseFilterForm)).toString());
+                window.history.replaceState(null, '', chip.getAttribute('href'));
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        });
+
+        if (expenseFilterForm) {
+            expenseFilterForm.addEventListener('reset', function () {
+                window.setTimeout(function () {
+                    const statusInput = document.querySelector('[data-status-filter-input]');
+                    if (statusInput) {
+                        statusInput.value = '';
+                    }
+                    document.querySelectorAll('[data-status-chip]').forEach(function (chip) {
+                        const active = (chip.dataset.statusChip || '') === '';
+                        chip.classList.toggle('is-active', active);
+                        chip.setAttribute('aria-pressed', active ? 'true' : 'false');
+                    });
+                }, 0);
+            });
+        }
+
+        // One tap marks an expense paid or not paid, right in the list.
+        const showExpenseStatus = function (expenseId, status) {
+            const isPaid = status === 'paid';
+            document.querySelectorAll('[data-expense-row="' + expenseId + '"]').forEach(function (row) {
+                row.querySelectorAll('[data-status-badge]').forEach(function (badge) {
+                    badge.classList.toggle('badge-success', isPaid);
+                    badge.classList.toggle('badge-warning', !isPaid);
+                    badge.textContent = isPaid ? T('Paid') : T('Not Paid');
+                });
+                row.querySelectorAll('[data-status-amount]').forEach(function (amount) {
+                    amount.classList.toggle('amount-positive', isPaid);
+                    amount.classList.toggle('amount-negative', !isPaid);
+                });
+                row.querySelectorAll('[data-status-toggle]').forEach(function (button) {
+                    button.classList.toggle('secondary', isPaid);
+                    button.textContent = isPaid ? T('Mark as not paid') : T('Mark as paid');
+                });
+                row.querySelectorAll('[data-expense-edit]').forEach(function (button) {
+                    button.dataset.expensePaymentStatus = isPaid ? 'paid' : 'pending';
+                });
+            });
+        };
+
+        document.addEventListener('submit', async function (event) {
+            const form = event.target;
+
+            if (!(form instanceof HTMLFormElement) || !form.matches('[data-expense-status-form]')) {
+                return;
+            }
+
+            event.preventDefault();
+            const button = form.querySelector('[data-status-toggle]');
+            if (!button || button.disabled) {
+                return;
+            }
+            button.disabled = true;
+
+            try {
+                const payload = await submitApiForm(expensesApiUrl, form);
+                const status = payload && payload.data ? payload.data.status : null;
+                const expenseId = (form.querySelector('input[name="expense_id"]') || {}).value || '';
+                const statusFilter = document.querySelector('[data-status-filter-input]');
+                if (statusFilter && statusFilter.value) {
+                    // A "Paid" or "Not paid" view: the expense now belongs to the other one.
+                    await refreshExpenses(expenseFilterForm ? new URLSearchParams(new FormData(expenseFilterForm)).toString() : '');
+                } else if (status && expenseId) {
+                    showExpenseStatus(expenseId, status);
+                }
+                showToast(status === 'paid' ? T('Marked as paid.') : T('Marked as not paid.'), 'success');
+            } catch (error) {
+                showToast(error.message, 'error');
+            } finally {
+                button.disabled = false;
             }
         });
 
@@ -2668,4 +2769,93 @@ document.addEventListener('DOMContentLoaded', function () {
             close();
         }
     }, true);
+});
+
+
+// Date boxes: a calendar icon and a light "Select date" hint while empty, the same on
+// every phone and computer (iPhone shows an empty box otherwise).
+document.addEventListener('DOMContentLoaded', function () {
+    const T = function (text) {
+        return (window.APP_I18N && window.APP_I18N[text]) || text;
+    };
+
+    document.querySelectorAll('input[type="date"]').forEach(function (input) {
+        if (input.closest('.date-field')) {
+            return;
+        }
+        const wrap = document.createElement('span');
+        wrap.className = 'date-field';
+        input.parentNode.insertBefore(wrap, input);
+        wrap.appendChild(input);
+
+        const hint = document.createElement('span');
+        hint.className = 'date-field-hint';
+        hint.setAttribute('aria-hidden', 'true');
+        hint.textContent = input.getAttribute('placeholder') || T('Select date');
+        wrap.appendChild(hint);
+
+        const icon = document.createElement('span');
+        icon.className = 'date-field-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        wrap.appendChild(icon);
+
+        const sync = function () {
+            wrap.classList.toggle('is-empty', !input.value);
+        };
+        ['input', 'change', 'blur'].forEach(function (name) {
+            input.addEventListener(name, sync);
+        });
+        if (input.form) {
+            input.form.addEventListener('reset', function () {
+                setTimeout(sync, 0);
+            });
+        }
+        // Scripts that fill the date (edit form, quick add) update the hint too.
+        const valueProp = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+        if (valueProp && valueProp.get && valueProp.set) {
+            Object.defineProperty(input, 'value', {
+                configurable: true,
+                get: function () { return valueProp.get.call(this); },
+                set: function (next) { valueProp.set.call(this, next); sync(); }
+            });
+        }
+        sync();
+    });
+});
+
+// The short welcome for a new account: any button or link closes it for good.
+document.addEventListener('DOMContentLoaded', function () {
+    const sheet = document.querySelector('[data-welcome]');
+    if (!sheet) {
+        return;
+    }
+    let sent = false;
+    const markSeen = function () {
+        if (sent) {
+            return;
+        }
+        sent = true;
+        const body = new FormData();
+        const token = sheet.querySelector('input[name="csrf_token"]');
+        body.append('csrf_token', token ? token.value : '');
+        try {
+            fetch(sheet.dataset.welcomeUrl, { method: 'POST', body: body, credentials: 'same-origin', keepalive: true, headers: { 'X-Requested-With': 'fetch' } });
+        } catch (error) {
+            // Shown again next time; nothing else to do.
+        }
+    };
+    const close = function () {
+        markSeen();
+        sheet.hidden = true;
+        document.documentElement.classList.remove('welcome-open');
+    };
+    document.documentElement.classList.add('welcome-open');
+    sheet.querySelectorAll('[data-welcome-done]').forEach(function (control) {
+        control.addEventListener('click', close);
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !sheet.hidden) {
+            close();
+        }
+    });
 });

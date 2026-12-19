@@ -14,6 +14,9 @@ $isNegativeBalance = (float) $summary['total_balance'] < 0;
 $upcomingBills = listBillsForUser(currentUserId(), 'upcoming', 3);
 $billsSummary = billsSummaryForUser(currentUserId());
 $insights = buildMonthlyInsights(currentUserId());
+$categoryBudgets = array_values(array_filter(listCategoryBudgets(currentUserId()), static fn (array $row): bool => $row['budget'] !== null));
+usort($categoryBudgets, static fn (array $a, array $b): int => $b['percent'] <=> $a['percent']);
+$showWelcome = shouldShowWelcome(currentUserId());
 
 $pageTitle = t('Dashboard');
 $pageSubtitle = t('Here is how your month looks.');
@@ -88,6 +91,33 @@ $recentTransactions = array_slice($summary['recent_transactions'], 0, 5);
         </dl>
     </section>
 
+    <section class="card category-budgets-card">
+        <div class="section-header">
+            <div>
+                <h2><?= e(t('Category budgets')); ?></h2>
+                <p class="muted"><?= e(t('This month, for each category')); ?></p>
+            </div>
+            <a class="text-link" href="<?= e(url('pages/budgets.php')); ?>"><?= $categoryBudgets ? t('Edit') : t('Set budgets'); ?></a>
+        </div>
+        <?php if ($categoryBudgets): ?>
+            <ul class="mini-budget-list">
+                <?php foreach (array_slice($categoryBudgets, 0, 4) as $row): ?>
+                    <li>
+                        <div class="mini-budget-head">
+                            <strong><?= e(categoryLabel($row['name'])); ?></strong>
+                            <span class="budget-item-note <?= e($row['tone']); ?>"><?= e(formatCurrency($row['spent'])); ?> / <?= e(formatCurrency((float) $row['budget'])); ?></span>
+                        </div>
+                        <div class="budget-bar <?= e($row['tone']); ?>" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= e((string) min(100, $row['percent'])); ?>" aria-label="<?= e(categoryLabel($row['name'])); ?>">
+                            <span style="width: <?= e((string) min(100, $row['percent'])); ?>%;"></span>
+                        </div>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php else: ?>
+            <p class="muted bills-dash-empty"><?= e(t('Set a monthly limit for food, shopping or anything else, and get a warning at 80%.')); ?></p>
+        <?php endif; ?>
+    </section>
+
     <section class="card bills-dash-card">
         <div class="section-header">
             <div>
@@ -146,4 +176,34 @@ $recentTransactions = array_slice($summary['recent_transactions'], 0, 5);
         <?php endif; ?>
     </section>
 </div>
+<?php if ($showWelcome): ?>
+<div class="welcome-sheet" data-welcome data-welcome-url="<?= e(url('api/welcome.php')); ?>">
+    <div class="welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+        <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
+        <img class="welcome-logo" src="<?= e(url('assets/icons/app-icon-192.png')); ?>" alt="" width="56" height="56">
+        <h2 id="welcomeTitle"><?= e(t('Welcome to ExpenseTracker')); ?></h2>
+        <p class="muted"><?= e(t('Three quick steps to get started.')); ?></p>
+        <ol class="welcome-steps">
+            <li>
+                <span class="welcome-num" aria-hidden="true">1</span>
+                <div><strong><?= e(t('Add your first expense')); ?></strong><span class="muted"><?= e(t('Coffee, groceries, a bill. Anything you paid.')); ?></span></div>
+            </li>
+            <li>
+                <span class="welcome-num" aria-hidden="true">2</span>
+                <div><strong><?= e(t('Add your income')); ?></strong><span class="muted"><?= e(t('Your salary or any money that comes in.')); ?></span></div>
+                <a class="text-link" href="<?= e(url('pages/income.php')); ?>" data-welcome-done><?= e(t('Add')); ?></a>
+            </li>
+            <li>
+                <span class="welcome-num" aria-hidden="true">3</span>
+                <div><strong><?= e(t('Set a budget')); ?></strong><span class="muted"><?= e(t('A monthly limit for a category, like food.')); ?></span></div>
+                <a class="text-link" href="<?= e(url('pages/budgets.php')); ?>" data-welcome-done><?= e(t('Set')); ?></a>
+            </li>
+        </ol>
+        <div class="welcome-actions">
+            <button type="button" data-open-quick-add-modal data-welcome-done><?= e(t('Add first expense')); ?></button>
+            <button class="button secondary" type="button" data-welcome-done><?= e(t('Skip')); ?></button>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

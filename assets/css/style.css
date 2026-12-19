@@ -3380,11 +3380,6 @@ body[class] .install-banner {
         color: var(--ui-warn);
     }
 
-    body[class] .expense-mobile-main .amount-negative::after {
-        content: " · Not paid";
-        font-size: 0.78em;
-        font-weight: 600;
-    }
 
     body[class] .install-banner {
         right: 0.75rem;
@@ -3866,7 +3861,7 @@ body[class] a.stat-tile-link { text-decoration: none; color: inherit; transition
 body[class] a.stat-tile-link:hover { border-color: var(--ui-accent); }
 body[class] .expenses-filters .filter-card { padding: 1rem 1.1rem; }
 body[class] .expenses-filters form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
-body[class] .expenses-filters .form-grid { flex: 1 1 520px; grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; }
+body[class] .expenses-filters .form-grid { flex: 1 1 520px; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(0, 1.15fr) minmax(0, 1.15fr); gap: 0.75rem; }
 body[class] .expenses-filters .form-grid .field.full { grid-column: auto; }
 body[class] .expenses-filters .actions { margin-top: 0 !important; display: flex; gap: 0.5rem; }
 @media (max-width: 900px) {
@@ -4814,3 +4809,101 @@ body[class] .receipt-viewer-close {
 @keyframes receipt-spin { to { transform: rotate(360deg); } }
 .receipt-viewer-message { color: #f8fafc; text-align: center; }
 html.receipt-viewer-open, html.receipt-viewer-open body { overflow: hidden; }
+
+
+/* ---------- Paid / Not paid in one tap ---------- */
+body[class] .expense-amount-line { display: flex; align-items: center; flex-wrap: wrap; gap: 0.45rem; }
+body[class] .expense-amount-line .badge { font-size: 0.72rem; padding: 0.15rem 0.5rem; line-height: 1.3; }
+body[class] .expense-status-button { white-space: nowrap; }
+body[class] .table-actions-inline .inline-form,
+body[class] .expense-mobile-actions .inline-form { display: inline-flex; }
+
+/* All / Paid / Not paid above the list */
+body[class] .status-chips { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0 0 0.85rem; }
+body[class] .status-chip {
+    display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0.35rem 0.95rem;
+    border-radius: 999px; border: 1px solid var(--ui-border); background: var(--ui-surface-2);
+    color: var(--ui-text-2); font-size: 0.88rem; font-weight: 600; text-decoration: none; white-space: nowrap;
+}
+body[class] .status-chip.is-active { background: var(--ui-accent); border-color: var(--ui-accent); color: #ffffff; }
+body.theme-dark .status-chip.is-active { color: #04130d; }
+
+/* ---------- Date boxes: icon and hint while empty ---------- */
+body[class] .date-field { position: relative; display: block; width: 100%; min-width: 0; }
+body[class] .date-field input[type="date"] { position: relative; padding-inline-end: 2.6rem; }
+body[class] .date-field-icon {
+    position: absolute; inset-inline-end: 0.9rem; top: 50%; width: 1.1rem; height: 1.1rem;
+    transform: translateY(-50%); pointer-events: none; opacity: 0.75;
+    background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='5' width='16' height='15' rx='2.5'/%3E%3Cpath d='M8 3v4M16 3v4M4 10h16'/%3E%3C/svg%3E");
+}
+body[class] .date-field-hint {
+    position: absolute; inset-inline-start: 0.95rem; top: 50%; transform: translateY(-50%);
+    display: none; max-width: calc(100% - 3.3rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    pointer-events: none; color: var(--ui-text-3, #8a94a6); font-size: 16px; line-height: 1.25;
+}
+body[class] .date-field.is-empty .date-field-hint { display: block; }
+body[class] .date-field.is-empty:focus-within .date-field-hint { display: none; }
+body[class] .date-field.is-empty input[type="date"]:not(:focus) { color: transparent; }
+body[class] .date-field.is-empty input[type="date"]:not(:focus)::-webkit-datetime-edit { color: transparent; }
+/* The browser's own picker button covers the whole box: a tap anywhere opens the calendar. */
+body[class] .date-field input[type="date"]::-webkit-calendar-picker-indicator {
+    position: absolute; inset: 0; width: auto; height: auto; margin: 0; padding: 0; opacity: 0; cursor: pointer;
+}
+@supports (-moz-appearance: none) {
+    body[class] .date-field-icon { display: none; }
+    body[class] .date-field input[type="date"] { padding-inline-end: 0.9rem; }
+}
+
+/* ---------- Category budgets ---------- */
+body[class] .budget-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
+body[class] .budget-item { display: grid; gap: 0.45rem; padding-bottom: 0.9rem; border-bottom: 1px solid var(--ui-border); }
+body[class] .budget-item:last-child { border-bottom: 0; padding-bottom: 0; }
+body[class] .budget-item-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+body[class] .budget-item-head label { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body[class] .budget-input { position: relative; flex: 0 0 9.5rem; max-width: 55%; }
+body[class] .budget-input input { width: 100%; height: 2.75rem; min-height: 2.75rem; padding-inline-end: 3.2rem; text-align: start; }
+body[class] .budget-currency {
+    position: absolute; inset-inline-end: 0.8rem; top: 50%; transform: translateY(-50%);
+    font-size: 0.78rem; font-weight: 600; color: var(--ui-text-3); pointer-events: none;
+}
+body[class] .budget-item-note { margin: 0; font-size: 0.82rem; color: var(--ui-text-2); }
+body[class] .budget-item-note.is-warning { color: var(--ui-warn); }
+body[class] .budget-item-note.is-danger { color: var(--ui-danger); }
+body[class] .budgets-form .actions { margin-top: 1.1rem; }
+body[class] .mini-budget-list { list-style: none; margin: 0.25rem 0 0; padding: 0; display: grid; gap: 0.8rem; }
+body[class] .mini-budget-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; margin-bottom: 0.35rem; }
+body[class] .mini-budget-head strong { font-size: 0.92rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body[class] .mini-budget-head .budget-item-note { flex: none; font-size: 0.78rem; direction: ltr; unicode-bidi: isolate; }
+body[class] .mini-budget-list .budget-bar { height: 8px; }
+
+/* ---------- Welcome for a new account ---------- */
+html.welcome-open { overflow: hidden; }
+body[class] .welcome-sheet {
+    position: fixed; inset: 0; z-index: 1050; display: flex; align-items: center; justify-content: center;
+    padding: 1rem calc(1rem + env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left));
+    background: rgba(2, 6, 23, 0.55);
+}
+body[class] .welcome-sheet[hidden] { display: none; }
+body[class] .welcome-card {
+    width: 100%; max-width: 26rem; max-height: 100%; overflow: auto; background: var(--ui-surface); color: var(--ui-text);
+    border: 1px solid var(--ui-border); border-radius: 20px; padding: 1.4rem 1.25rem 1.25rem; text-align: center;
+    box-shadow: 0 20px 50px rgba(2, 6, 23, 0.25);
+}
+body[class] .welcome-logo { display: block; width: 56px; height: 56px; margin: 0 auto 0.75rem; border-radius: 14px; }
+body[class] .welcome-card h2 { margin: 0 0 0.25rem; font-size: 1.2rem; }
+body[class] .welcome-card > p { margin: 0 0 1rem; }
+body[class] .welcome-steps { list-style: none; margin: 0 0 1.1rem; padding: 0; display: grid; gap: 0.55rem; text-align: start; }
+body[class] .welcome-steps li {
+    display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0.8rem;
+    background: var(--ui-surface-2); border: 1px solid var(--ui-border); border-radius: 14px;
+}
+body[class] .welcome-steps li > div { flex: 1; min-width: 0; display: grid; gap: 0.1rem; }
+body[class] .welcome-steps li strong { font-size: 0.92rem; }
+body[class] .welcome-steps li .muted { font-size: 0.8rem; line-height: 1.35; }
+body[class] .welcome-steps .text-link { flex: none; font-weight: 600; }
+body[class] .welcome-num {
+    flex: none; width: 1.75rem; height: 1.75rem; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+    background: var(--ui-accent-soft); color: var(--ui-accent-strong); font-weight: 700; font-size: 0.85rem;
+}
+body[class] .welcome-actions { display: grid; gap: 0.5rem; }
+body[class] .welcome-actions > * { width: 100%; }

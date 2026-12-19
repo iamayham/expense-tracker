@@ -42,7 +42,9 @@ $filterCategory = (int) ($_GET['category_id'] ?? 0);
 $filterFrom = $_GET['from_date'] ?? '';
 $filterTo = $_GET['to_date'] ?? '';
 $filterSearch = trim((string) ($_GET['search'] ?? ''));
+$filterStatus = in_array($_GET['status'] ?? '', ['paid', 'pending'], true) ? (string) $_GET['status'] : '';
 $expenses = listExpensesForUser($userId, [
+    'status' => $filterStatus,
     'category_id' => $filterCategory,
     'from_date' => $filterFrom,
     'to_date' => $filterTo,
@@ -70,6 +72,7 @@ require_once __DIR__ . '/../includes/header.php';
 <div class="expenses-filters">
     <section class="card filter-card">
         <form method="get" data-expense-filter-form>
+            <input type="hidden" name="status" value="<?= e($filterStatus); ?>" data-status-filter-input>
             <div class="form-grid">
                 <div class="field full">
                     <label for="search"><?= e(t('Search')); ?></label>
@@ -111,6 +114,24 @@ require_once __DIR__ . '/../includes/header.php';
         </div>
         <button class="button secondary" type="button" data-open-export-modal><?= e(t('Download')); ?></button>
     </div>
+    <?php
+    $statusQuery = static function (string $status) use ($filterCategory, $filterFrom, $filterTo, $filterSearch): string {
+        $params = array_filter([
+            'search' => $filterSearch,
+            'category_id' => $filterCategory > 0 ? (string) $filterCategory : '',
+            'from_date' => (string) $filterFrom,
+            'to_date' => (string) $filterTo,
+            'status' => $status,
+        ], static fn (string $value): bool => $value !== '');
+
+        return url('pages/expenses.php' . ($params ? '?' . http_build_query($params) : ''));
+    };
+    ?>
+    <div class="status-chips" role="group" aria-label="<?= e(t('Show')); ?>">
+        <?php foreach (['' => t('All'), 'paid' => t('Paid'), 'pending' => t('Not Paid')] as $value => $label): ?>
+            <a class="status-chip <?= $filterStatus === $value ? 'is-active' : ''; ?>" href="<?= e($statusQuery($value)); ?>" data-status-chip="<?= e($value); ?>" aria-pressed="<?= $filterStatus === $value ? 'true' : 'false'; ?>"><?= e($label); ?></a>
+        <?php endforeach; ?>
+    </div>
     <div class="table-wrap">
         <table>
             <thead>
@@ -124,23 +145,18 @@ require_once __DIR__ . '/../includes/header.php';
             <tbody data-expenses-tbody>
             <?php if ($expenses): ?>
                 <?php foreach ($expenses as $expense): ?>
-                    <tr>
+                    <tr data-expense-row="<?= e((string) $expense['id']); ?>">
                         <td data-label="Title">
                             <strong><?= e($expense['title']); ?></strong>
-                            <div class="table-meta">
-                                <?php if (($expense['payment_status'] ?? 'pending') === 'paid'): ?>
-                                    <span class="badge badge-success"><?= e(t('Paid')); ?></span>
-                                <?php else: ?>
-                                    <span class="badge badge-warning"><?= e(t('Not Paid')); ?></span>
-                                <?php endif; ?>
-                            </div>
+                            <div class="table-meta"><?= expenseStatusBadgeHtml($expense); ?></div>
                         </td>
                         <td data-label="Category"><?= e(categoryLabel($expense['category_name'] ?? 'Uncategorized')); ?></td>
                         <td data-label="Date"><?= e(formatDate($expense['expense_date'])); ?></td>
-                        <td data-label="Amount" class="<?= ($expense['payment_status'] ?? 'pending') === 'paid' ? 'amount-positive' : 'amount-negative'; ?>">
+                        <td data-label="Amount" data-status-amount class="<?= ($expense['payment_status'] ?? 'pending') === 'paid' ? 'amount-positive' : 'amount-negative'; ?>">
                             <?= e(formatCurrency((float) $expense['amount'])); ?>
                             <?= expenseExtrasHtml($expense); ?>
                             <div class="table-actions-inline">
+                                <?= expenseStatusFormHtml($expense); ?>
                                 <button
                                     class="button secondary"
                                     type="button"
@@ -172,16 +188,18 @@ require_once __DIR__ . '/../includes/header.php';
     </div>
     <div class="expense-mobile-list" data-expense-mobile-list>
         <?php foreach ($expenses as $expense): ?>
-            <article class="expense-mobile-card" data-swipe-card>
+            <article class="expense-mobile-card" data-swipe-card data-expense-row="<?= e((string) $expense['id']); ?>">
                 <div class="expense-mobile-main">
                     <strong><?= e($expense['title']); ?></strong>
                     <span class="muted"><?= e(categoryLabel($expense['category_name'] ?? 'Uncategorized')); ?> • <?= e(formatDate($expense['expense_date'])); ?></span>
-                    <div class="<?= ($expense['payment_status'] ?? 'pending') === 'paid' ? 'amount-positive' : 'amount-negative'; ?>">
-                        <?= e(formatCurrency((float) $expense['amount'])); ?>
+                    <div class="expense-amount-line">
+                        <div data-status-amount class="<?= ($expense['payment_status'] ?? 'pending') === 'paid' ? 'amount-positive' : 'amount-negative'; ?>"><?= e(formatCurrency((float) $expense['amount'])); ?></div>
+                        <?= expenseStatusBadgeHtml($expense); ?>
                     </div>
                     <?= expenseExtrasHtml($expense); ?>
                 </div>
                 <div class="expense-mobile-actions">
+                    <?= expenseStatusFormHtml($expense, true); ?>
                     <button
                         class="button secondary button-sm"
                         type="button"

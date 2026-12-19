@@ -184,6 +184,15 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                     </span>
                     <span><?= e(t('Income')); ?></span>
                 </a>
+                <a class="nav-item <?= routeIs('pages/budgets.php') ? 'active' : ''; ?>" href="<?= e(url('pages/budgets.php')); ?>">
+                    <span class="nav-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none">
+                            <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8"/>
+                            <path d="M12 4v8l5.5 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </span>
+                    <span><?= e(t('Budgets')); ?></span>
+                </a>
                 <a class="nav-item <?= routeIs('pages/categories.php') ? 'active' : ''; ?>" href="<?= e(url('pages/categories.php')); ?>">
                     <span class="nav-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none">
@@ -279,7 +288,7 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                     <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18h16M7 14l3-3 3 2 4-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     <span class="mobile-tab-label"><?= e(t('Analytics')); ?></span>
                 </a>
-                <button class="mobile-tab <?= routeIs('pages/settings.php') || routeIs('pages/income.php') || routeIs('pages/categories.php') || routeIs('pages/bills.php') ? 'active' : ''; ?>" type="button" data-open-sidebar aria-label="<?= e(t('More pages')); ?>">
+                <button class="mobile-tab <?= routeIs('pages/settings.php') || routeIs('pages/income.php') || routeIs('pages/budgets.php') || routeIs('pages/categories.php') || routeIs('pages/bills.php') ? 'active' : ''; ?>" type="button" data-open-sidebar aria-label="<?= e(t('More pages')); ?>">
                     <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
                     <span class="mobile-tab-label"><?= e(t('More')); ?></span>
                 </button>

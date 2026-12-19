@@ -932,8 +932,9 @@ function saveExpenseForUser(int $userId, array $input, int $expenseId = 0, array
         syncUserBalance($userId);
 
         checkBudgetAlerts($userId);
+        $budgetWarning = checkCategoryBudgetAlert($userId, (int) $data['category_id'], (string) $data['expense_date']);
 
-        return ['success' => true, 'message' => t('Expense updated successfully.') . $savedMessage, 'note' => trim($savedMessage), 'data' => $data];
+        return ['success' => true, 'message' => t('Expense updated successfully.') . $savedMessage, 'note' => trim($savedMessage), 'budget_warning' => $budgetWarning, 'data' => $data + ['budget_warning' => $budgetWarning]];
     }
 
     $statement = db()->prepare(
@@ -959,8 +960,9 @@ function saveExpenseForUser(int $userId, array $input, int $expenseId = 0, array
     syncUserBalance($userId);
 
     checkBudgetAlerts($userId);
+    $budgetWarning = checkCategoryBudgetAlert($userId, (int) $data['category_id'], (string) $data['expense_date']);
 
-    return ['success' => true, 'message' => t('Expense added successfully.') . $savedMessage, 'note' => trim($savedMessage), 'data' => $data + ['id' => $newExpenseId]];
+    return ['success' => true, 'message' => t('Expense added successfully.') . $savedMessage, 'note' => trim($savedMessage), 'budget_warning' => $budgetWarning, 'data' => $data + ['id' => $newExpenseId, 'budget_warning' => $budgetWarning]];
 }
 
 function toggleExpenseStatusForUser(int $userId, int $expenseId): array
@@ -1039,6 +1041,12 @@ function listExpensesForUser(int $userId, array $filters = []): array
     if ($filterTo !== '' && validateDate($filterTo)) {
         $query .= ' AND e.expense_date <= :to_date';
         $params['to_date'] = $filterTo;
+    }
+
+    $filterStatus = (string) ($filters['status'] ?? '');
+    if (in_array($filterStatus, ['paid', 'pending'], true)) {
+        $query .= ' AND e.payment_status = :payment_status';
+        $params['payment_status'] = $filterStatus;
     }
 
     if ($filterSearch !== '') {
@@ -1550,5 +1558,6 @@ require_once __DIR__ . '/bills.php';
 require_once __DIR__ . '/recurring-income.php';
 require_once __DIR__ . '/insights.php';
 require_once __DIR__ . '/extras.php';
+require_once __DIR__ . '/budgets.php';
 
 require_once __DIR__ . '/profile-photo.php';

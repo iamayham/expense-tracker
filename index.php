@@ -25,8 +25,8 @@ $monthlyIncome = (float) ($incomeSummary['monthly_income'] ?? 0);
 $monthlyExpenses = (float) ($summary['monthly_total'] ?? 0);
 $budgetProgress = $monthlyIncome > 0 ? min(100, ($monthlyExpenses / $monthlyIncome) * 100) : 0;
 $isNegativeBalance = (float) $summary['total_balance'] < 0;
-$upcomingBills = listBillsForUser(currentUserId(), 'upcoming', 3);
-$billsSummary = billsSummaryForUser(currentUserId());
+$billOverview = dashboardBillsForUser($userId);
+$upcomingBills = $billOverview['upcoming'];
 
 $pageTitle = t('Dashboard');
 $pageSubtitle = t('Here is how your month looks.');
@@ -46,7 +46,10 @@ $recentTransactions = array_slice($summary['recent_transactions'], 0, 5);
     </div>
     <div class="dash-hero-actions">
         <a class="dash-hero-button is-primary" href="<?= e(url('?add=1')); ?>" data-open-quick-add-modal>
-            <span aria-hidden="true">+</span> <?= e(t('Add expense')); ?>
+            <span aria-hidden="true">+</span> <span style="font-size:inherit;line-height:1.25"><strong><?= e(t('Add expense')); ?></strong><small style="display:block;font-weight:500"><?= e(t('Already paid')); ?></small></span>
+        </a>
+        <a class="dash-hero-button" href="<?= e(url('pages/bills.php#bill-form')); ?>">
+            <span aria-hidden="true">+</span> <span style="font-size:inherit;line-height:1.25"><strong><?= e(t('Add bill')); ?></strong><small style="display:block;font-weight:500"><?= e(t('Still to pay')); ?></small></span>
         </a>
         <a class="dash-hero-button" href="<?= e(url('pages/income.php#income-form')); ?>">
             <span aria-hidden="true">+</span> <?= e(t('Add income')); ?>
@@ -108,32 +111,35 @@ $recentTransactions = array_slice($summary['recent_transactions'], 0, 5);
     <section class="card bills-dash-card">
         <div class="section-header">
             <div>
-                <h2><?= e(t('Upcoming bills')); ?></h2>
-                <p class="muted"><?= $billsSummary['month_count'] > 0 ? e(t('{amount} due in the next 30 days', ['amount' => formatCurrency($billsSummary['month_total'])])) : t('Nothing due in the next 30 days'); ?></p>
-                <?php if ($billsSummary['overdue_count'] > 0): ?><p class="bill-due is-overdue"><?= e(t('{n} overdue', ['n' => $billsSummary['overdue_count']])); ?> · <?= e(formatCurrency($billsSummary['overdue_total'])); ?></p><?php endif; ?>
+                <h2><?= e(t('Unpaid this month')); ?></h2>
+                <?php if ($billOverview['month_count'] > 0): ?>
+                    <p><strong><?= e(formatCurrency($billOverview['month_total'])); ?></strong> <span class="muted">· <?= e(tn($billOverview['month_count'], '{n} bill', '{n} bills')); ?></span></p>
+                <?php else: ?>
+                    <p class="muted"><?= e(t('No unpaid bills due this month.')); ?></p>
+                <?php endif; ?>
+                <?php if ($billOverview['overdue_count'] > 0): ?>
+                    <p class="bill-due is-overdue"><?= e(t('{n} overdue', ['n' => $billOverview['overdue_count']])); ?></p>
+                <?php endif; ?>
             </div>
-            <a class="text-link" href="<?= e(url('pages/bills.php#bill-form')); ?>" style="display:inline-flex;align-items:center;gap:.3rem;flex:none;min-height:44px;white-space:nowrap">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
-                <span><?= e(t('Add bill')); ?></span>
-            </a>
+            <a class="text-link" href="<?= e(url('pages/bills.php')); ?>" style="flex:none;white-space:nowrap"><?= e(t('See all')); ?></a>
         </div>
         <?php if ($upcomingBills): ?>
+            <h3 class="muted" style="font-size:.875rem"><?= e(t('Upcoming bills')); ?></h3>
             <ul class="tx-list">
                 <?php foreach ($upcomingBills as $bill):
                     $tone = billTone((string) $bill['due_date']); ?>
                     <li class="tx-row">
                         <span class="tx-avatar bill-avatar <?= e($tone); ?>" aria-hidden="true"><?= e(date('j', (int) strtotime((string) $bill['due_date']))); ?></span>
                         <div class="tx-main">
-                            <strong><?= e((string) $bill['title']); ?></strong>
+                            <a href="<?= e(url(billReminderPath((int) $bill['id'], (string) $bill['due_date']))); ?>"><strong><?= e((string) $bill['title']); ?></strong></a>
                             <small class="bill-due <?= e($tone); ?>"><?= e(billDueLabel((string) $bill['due_date'])); ?></small>
                         </div>
                         <span class="tx-amount"><?= e(formatCurrency((float) $bill['amount'])); ?></span>
                     </li>
                 <?php endforeach; ?>
             </ul>
-            <a class="text-link" href="<?= e(url('pages/bills.php')); ?>"><?= e(t('See all')); ?></a>
         <?php else: ?>
-            <p class="muted bills-dash-empty"><?= e(t('Add rent, a loan payment or a subscription and get a reminder before it is due.')); ?></p>
+            <p class="muted bills-dash-empty"><?= e(t('No upcoming bills.')); ?></p>
         <?php endif; ?>
     </section>
 

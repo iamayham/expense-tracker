@@ -114,6 +114,30 @@ function listBillsForUser(int $userId, string $status = 'upcoming', int $limit =
     return $statement->fetchAll();
 }
 
+/** Calendar-month amount and up to three upcoming dates; not counted as spending. */
+function dashboardBillsForUser(int $userId, ?DateTimeImmutable $today = null): array
+{
+    $today ??= new DateTimeImmutable('today');
+    $start = $today->modify('first day of this month')->format('Y-m-d');
+    $end = $today->modify('first day of next month')->format('Y-m-d');
+    $date = $today->format('Y-m-d');
+    $total = $count = $overdue = 0;
+    $upcoming = [];
+    foreach (listBillsForUser($userId) as $bill) {
+        $due = (string) $bill['due_date'];
+        if ($due >= $start && $due < $end) {
+            $total += (int) round((float) $bill['amount'] * 100);
+            $count++;
+        }
+        if ($due < $date) {
+            $overdue++;
+        } elseif (count($upcoming) < 3) {
+            $upcoming[] = $bill;
+        }
+    }
+    return ['month_total' => $total / 100, 'month_count' => $count, 'overdue_count' => $overdue, 'upcoming' => $upcoming];
+}
+
 function getBillForUser(int $userId, int $billId): ?array
 {
     ensureBillsTable();
@@ -265,44 +289,75 @@ function billExpenseCategoryId(int $userId, ?int $categoryId): int
     return $categories ? (int) $categories[0]['id'] : 0;
 }
 
-/** Record the payment as an expense dated today; a repeating bill moves to next month. */
+/** Record the payment and advance the bill together, once per due date. */
 function markBillPaidForUser(int $userId, int $billId, ?string $expenseDate = null, ?string $expectedDueDate = null): array
 {
-    $bill = getBillForUser($userId, $billId);
+    ensureBillsTable();
+    $pdo = db();
+    $next = null;
 
-    if (!$bill || $bill['status'] !== 'upcoming') {
-        return ['success' => false, 'errors' => [t('Bill not found.')]];
+    try {
+        $pdo->beginTransaction();
+        $statement = $pdo->prepare('SELECT * FROM bills WHERE id = :id AND user_id = :user_id FOR UPDATE');
+        $statement->execute(['id' => $billId, 'user_id' => $userId]);
+        $bill = $statement->fetch();
+        if (!$bill || $bill['status'] !== 'upcoming'
+            || ($expectedDueDate !== null && (string) $bill['due_date'] !== $expectedDueDate)) {
+            $pdo->rollBack();
+            return ['success' => false, 'errors' => [t('This bill is no longer available to pay.')]];
+        }
+
+        $categoryId = billExpenseCategoryId($userId, $bill['category_id'] !== null ? (int) $bill['category_id'] : null);
+        $date = $expenseDate ?? date('Y-m-d');
+        $validated = validateExpenseInput($userId, [
+            'title' => (string) $bill['title'],
+            'amount' => (string) $bill['amount'],
+            'category_id' => $categoryId,
+            'expense_date' => $date,
+            'payment_status' => 'paid',
+        ]);
+        if ($validated['errors'] || $validated['data']['payment_status'] !== 'paid') {
+            $pdo->rollBack();
+            return ['success' => false, 'errors' => $validated['errors'] ?: [t('The payment could not be recorded.')]];
+        }
+        $insert = $pdo->prepare(
+            "INSERT INTO expenses (user_id, category_id, title, amount, expense_date, payment_status, created_at, updated_at)
+             VALUES (:user_id, :category_id, :title, :amount, :expense_date, 'paid', NOW(), NOW())"
+        );
+        $insert->execute([
+            'user_id' => $userId, 'category_id' => $categoryId, 'title' => $validated['data']['title'],
+            'amount' => $bill['amount'], 'expense_date' => $date,
+        ]);
+
+        if ((int) $bill['repeat_monthly'] === 1) {
+            $next = nextMonthlyDueDate((string) $bill['due_date'], (int) $bill['due_day']);
+            $update = $pdo->prepare('UPDATE bills SET due_date = :due_date, paid_at = NOW() WHERE id = :id AND user_id = :user_id');
+            $update->execute(['due_date' => $next, 'id' => $billId, 'user_id' => $userId]);
+        } else {
+            $update = $pdo->prepare("UPDATE bills SET status = 'paid', paid_at = NOW() WHERE id = :id AND user_id = :user_id");
+            $update->execute(['id' => $billId, 'user_id' => $userId]);
+        }
+        syncUserBalance($userId);
+        $pdo->commit();
+    } catch (Throwable $exception) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        error_log('Bill payment could not be recorded.');
+        return ['success' => false, 'errors' => [t('The payment could not be recorded.')]];
     }
 
-    if ($expectedDueDate !== null && (string) $bill['due_date'] !== $expectedDueDate) {
-        return ['success' => false, 'errors' => [t('This bill is no longer available to pay.')]];
+    // Alerts are ancillary; never tell the user to retry a committed payment.
+    try {
+        checkBudgetAlerts($userId);
+        checkCategoryBudgetAlert($userId, $categoryId);
+    } catch (Throwable $exception) {
+        error_log('Bill payment budget alert could not be checked.');
     }
 
-    $categoryId = billExpenseCategoryId($userId, $bill['category_id'] !== null ? (int) $bill['category_id'] : null);
-    $expense = saveExpenseForUser($userId, [
-        'title' => (string) $bill['title'],
-        'amount' => (string) $bill['amount'],
-        'category_id' => $categoryId,
-        'expense_date' => $expenseDate ?? date('Y-m-d'),
-        'payment_status' => 'paid',
-    ]);
-
-    if (empty($expense['success'])) {
-        return ['success' => false, 'errors' => $expense['errors'] ?? ['The payment could not be recorded.']];
-    }
-
-    if ((int) $bill['repeat_monthly'] === 1) {
-        $next = nextMonthlyDueDate((string) $bill['due_date'], (int) $bill['due_day']);
-        $statement = db()->prepare('UPDATE bills SET due_date = :due_date, paid_at = NOW() WHERE id = :id AND user_id = :user_id');
-        $statement->execute(['due_date' => $next, 'id' => $billId, 'user_id' => $userId]);
-
-        return ['success' => true, 'message' => t('Paid and added to your expenses. Next one is due {date}.', ['date' => formatDate($next)])];
-    }
-
-    $statement = db()->prepare('UPDATE bills SET status = "paid", paid_at = NOW() WHERE id = :id AND user_id = :user_id');
-    $statement->execute(['id' => $billId, 'user_id' => $userId]);
-
-    return ['success' => true, 'message' => t('Paid and added to your expenses.')];
+    return ['success' => true, 'message' => $next !== null
+        ? t('Paid and added to your expenses. Next one is due {date}.', ['date' => formatDate($next)])
+        : t('Paid and added to your expenses.')];
 }
 
 
@@ -340,7 +395,7 @@ function runAutoBills(?int $userId = null): int
                     if (!$bill || $bill['status'] !== 'upcoming' || (int) ($bill['auto_add'] ?? 0) !== 1 || (string) $bill['due_date'] > date('Y-m-d')) {
                         break;
                     }
-                    $result = markBillPaidForUser((int) $row['user_id'], (int) $row['id'], (string) $bill['due_date']);
+                    $result = markBillPaidForUser((int) $row['user_id'], (int) $row['id'], (string) $bill['due_date'], (string) $bill['due_date']);
                     if (empty($result['success'])) {
                         break;
                     }
@@ -445,7 +500,7 @@ function sendBillReminder(array $bill): void
     $title = $days === 0
         ? tl($lang, '{name} is due today', $vars)
         : ($days === 1 ? tl($lang, '{name} is due tomorrow', $vars) : tln($lang, $days, '{name} is due in {n} days', '{name} is due in {n} days', ['name' => (string) $bill['title']]));
-    $body = tl($lang, '{amount} due on {date}. Tap Paid on the Bills page once you have paid it.', ['amount' => $amount, 'date' => $dateLabel]);
+    $body = tl($lang, '{amount} due on {date}. Once you have paid it, mark it as paid on the Bills page.', ['amount' => $amount, 'date' => $dateLabel]);
     $path = billReminderPath((int) $bill['id'], (string) $bill['due_date']);
     $link = url($path);
     $email = emailLayout(

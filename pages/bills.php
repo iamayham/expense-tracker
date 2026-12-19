@@ -11,6 +11,8 @@ if ($billTarget && !isLoggedIn()) {
 requireLogin();
 
 $userId = currentUserId();
+$recurringOnly = ($_GET['filter'] ?? null) === 'recurring';
+$listPath = $recurringOnly ? 'pages/bills.php?filter=recurring' : 'pages/bills.php';
 $editingBill = null;
 $errors = [];
 
@@ -29,19 +31,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($action === 'paid') {
-        $result = markBillPaidForUser($userId, $billId, null, $billTarget['due'] ?? null);
+        $expectedDue = $billTarget['due'] ?? ($_POST['expected_due'] ?? null);
+        $result = is_string($expectedDue) && validateDate($expectedDue)
+            ? markBillPaidForUser($userId, $billId, null, $expectedDue)
+            : ['success' => false, 'errors' => [t('This bill is no longer available to pay.')]];
         setFlash($result['success'] ? 'success' : 'error', $result['message'] ?? implode(' ', $result['errors'] ?? ['Could not mark the bill as paid.']));
-        redirect('pages/bills.php');
+        redirect($listPath);
     } elseif ($action === 'delete') {
         $result = deleteBillForUser($userId, $billId);
         setFlash($result['success'] ? 'success' : 'error', $result['message'] ?? implode(' ', $result['errors'] ?? ['Could not delete the bill.']));
-        redirect('pages/bills.php');
+        redirect($listPath);
     } elseif ($action === 'save') {
         $result = saveBillForUser($userId, $_POST, $billId);
 
         if ($result['success']) {
             setFlash('success', $result['message'] ?? t('Bill saved.'));
-            redirect('pages/bills.php');
+            redirect($listPath);
         }
 
         $errors = $result['errors'] ?? [];
@@ -60,6 +65,7 @@ if ($reminderView) {
         <?php if ($canPay): ?>
             <div class="section-header"><div>
                 <h2><?= e((string) $bill['title']); ?></h2>
+                <p class="muted"><?= e(t('Only mark paid after paying outside the app.')); ?></p>
                 <p class="muted"><?= e(t('Due date')); ?>: <?= e(formatDate((string) $bill['due_date'])); ?></p>
             </div></div>
             <p><strong><?= e(formatCurrency((float) $bill['amount'])); ?></strong>
@@ -69,6 +75,7 @@ if ($reminderView) {
                     <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
                     <input type="hidden" name="action" value="paid">
                     <input type="hidden" name="bill_id" value="<?= (int) $bill['id']; ?>">
+                    <input type="hidden" name="expected_due" value="<?= e((string) $bill['due_date']); ?>">
                     <button class="button bill-paid-button" type="submit" data-loading-button data-loading-text="<?= e(t('Saving...')); ?>"><?= e(t('Mark as paid')); ?></button>
                 </form>
             </div>
@@ -81,8 +88,9 @@ if ($reminderView) {
     return;
 }
 
-$bills = listBillsForUser($userId);
-$paidBills = listBillsForUser($userId, 'paid', 5);
+$allBills = listBillsForUser($userId);
+$bills = $recurringOnly ? array_values(array_filter($allBills, static fn(array $bill): bool => (int) $bill['repeat_monthly'] === 1)) : $allBills;
+$paidBills = $recurringOnly ? [] : listBillsForUser($userId, 'paid', 5);
 $billsSummary = billsSummaryForUser($userId);
 $categories = getUserCategories($userId);
 $selectedCategory = (int) ($editingBill['category_id'] ?? 0);
@@ -95,7 +103,7 @@ if ($selectedCategory === 0 && !$editingBill) {
     }
 }
 
-$nextBill = $bills[0] ?? null;
+$nextBill = $allBills[0] ?? null;
 
 $pageTitle = t('Bills');
 $pageSubtitle = t('What you need to pay and when');
@@ -129,9 +137,13 @@ require_once __DIR__ . '/../includes/header.php';
         <div class="section-header">
             <div>
                 <h2><?= e(t('Upcoming')); ?></h2>
-                <p class="muted"><?= e(t('You get a reminder 3 days before and on the due date.')); ?></p>
+                <p class="muted"><?= e(t('Only mark paid after paying outside the app.')); ?></p>
             </div>
         </div>
+        <nav class="actions" style="gap:.5rem;flex-wrap:wrap;margin:.75rem 0" aria-label="<?= e(t('Bill filters')); ?>">
+            <a class="button button-sm<?= $recurringOnly ? ' secondary' : ''; ?>" href="<?= e(url('pages/bills.php')); ?>"<?= !$recurringOnly ? ' aria-current="page"' : ''; ?>><?= e(t('All bills')); ?></a>
+            <a class="button button-sm<?= !$recurringOnly ? ' secondary' : ''; ?>" href="<?= e(url('pages/bills.php?filter=recurring')); ?>"<?= $recurringOnly ? ' aria-current="page"' : ''; ?>><?= e(t('Subscriptions & recurring')); ?></a>
+        </nav>
         <?php if ($bills): ?>
             <ul class="bill-list">
                 <?php foreach ($bills as $bill):
@@ -155,6 +167,7 @@ require_once __DIR__ . '/../includes/header.php';
                                 <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
                                 <input type="hidden" name="action" value="paid">
                                 <input type="hidden" name="bill_id" value="<?= (int) $bill['id']; ?>">
+                                <input type="hidden" name="expected_due" value="<?= e((string) $bill['due_date']); ?>">
                                 <button class="button bill-paid-button" type="submit" data-loading-button data-loading-text="<?= e(t('Saving...')); ?>"><?= e(t('Mark as paid')); ?></button>
                             </form>
                             <a class="button secondary" href="<?= e(url('pages/bills.php?edit=' . (int) $bill['id'] . '#bill-form')); ?>"><?= e(t('Edit')); ?></a>
@@ -170,7 +183,7 @@ require_once __DIR__ . '/../includes/header.php';
             </ul>
         <?php else: ?>
             <div class="empty-state">
-                <p class="muted"><?= e(t('No bills yet. Add rent, a loan payment or a subscription and you will get a reminder before it is due.')); ?></p>
+                <p class="muted"><?= e($recurringOnly ? t('No recurring bills yet.') : t('No bills yet. Add rent, a loan payment or a subscription and you will get a reminder before it is due.')); ?></p>
             </div>
         <?php endif; ?>
 
@@ -226,7 +239,7 @@ require_once __DIR__ . '/../includes/header.php';
                 </div>
                 <label class="field full bill-repeat">
                     <input type="checkbox" name="repeat_monthly" value="1" <?= !empty($editingBill['repeat_monthly']) || !$editingBill ? 'checked' : ''; ?>>
-                    <span><strong><?= e(t('Repeats every month')); ?></strong><small class="muted"><?= e(t('After you tap Paid, it moves to the same day next month.')); ?></small></span>
+                    <span><strong><?= e(t('Repeats every month')); ?></strong><small class="muted"><?= e(t('After you mark it as paid, it moves to the same day next month.')); ?></small></span>
                 </label>
                 <label class="field full bill-repeat">
                     <input type="checkbox" name="auto_add" value="1" <?= !empty($editingBill['auto_add']) ? 'checked' : ''; ?>>

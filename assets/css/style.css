@@ -4494,7 +4494,10 @@ body.theme-dark .otp-resend-button {
 
     body[class] .bill-list .bill-actions {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: minmax(0, 1.65fr) repeat(2, minmax(0, 1fr));
+        inline-size: 100%;
+        max-inline-size: 18rem;
+        justify-self: start;
         align-items: stretch;
         gap: var(--action-mobile-gap);
     }
@@ -4507,7 +4510,13 @@ body.theme-dark .otp-resend-button {
 
     body[class] .bill-list .bill-actions .button {
         width: 100%;
-        padding-inline: 5px;
+        min-block-size: var(--action-mobile-size);
+        padding-inline: 4px;
+        justify-content: center;
+        font-size: 0.8125rem;
+        white-space: nowrap;
+        text-wrap: nowrap;
+        box-shadow: none;
     }
 
     body[class] .bills-list-card nav.actions {

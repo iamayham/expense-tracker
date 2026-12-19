@@ -282,6 +282,7 @@
             queueLink = document.createElement('a');
             queueLink.className = 'button secondary';
             queueLink.href = config.page;
+            queueLink.textContent = t('openQueue');
             show(queueLink, false);
             reviewLink = document.createElement('a');
             reviewLink.href = config.page;

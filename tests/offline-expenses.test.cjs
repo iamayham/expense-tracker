@@ -138,6 +138,7 @@ test('past expense keeps its selected payment state', () => {
 test('online hides the offline action even while an expense is queued', async () => {
     const app = browser();
     assert.equal(app.queueLink().hidden, false);
+    assert.equal(app.queueLink().textContent, "Offline expenses");
     assert.match(app.submit(), /Waiting to sync/);
     await app.online();
     assert.equal(app.entries().length, 1);

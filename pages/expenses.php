@@ -121,6 +121,22 @@ require_once __DIR__ . '/../includes/header.php';
                 <button class="button secondary expense-filter-button" type="submit" form="reset-expense-filters"><?= e(t('Reset')); ?></button>
             </div>
         </form>
+        <script>
+            (() => {
+                const card = document.currentScript.closest('.filter-card');
+                const statusForm = card.querySelector('.expense-status-filters');
+                const searchForm = card.querySelector('[data-expense-filter-form]');
+                // Search updates results without reloading, so read its latest values.
+                statusForm.addEventListener('formdata', ({ formData }) => {
+                    const search = new FormData(searchForm);
+                    for (const name of ['search', 'category_id', 'from_date', 'to_date']) {
+                        const value = search.get(name);
+                        if (value) formData.set(name, value);
+                        else formData.delete(name);
+                    }
+                });
+            })();
+        </script>
     </section>
 </div>
 

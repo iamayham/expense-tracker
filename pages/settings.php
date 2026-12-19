@@ -395,6 +395,16 @@ require_once __DIR__ . '/../includes/header.php';
         </div>
     </div>
 </div>
+<section class="card settings-card" id="legal" style="margin-block-start:1rem">
+    <div class="settings-card-header">
+        <h2><?= e(appLang() === 'ar' ? 'الخصوصية والشروط' : 'Privacy and terms'); ?></h2>
+    </div>
+    <p style="line-height:1.75">
+        <a href="<?= e(url('legal.php')); ?>"><?= e(appLang() === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy'); ?></a>
+            <span aria-hidden="true"> · </span>
+            <a href="<?= e(url('legal.php?doc=terms')); ?>"><?= e(appLang() === 'ar' ? 'شروط الاستخدام' : 'Terms of Use'); ?></a>
+    </p>
+</section>
 <p class="muted" style="margin-block: 1rem 0;" data-app-version>
     <?= e(appLang() === 'ar' ? 'إصدار التطبيق' : 'App version'); ?> <bdi>1.0.3</bdi>
 </p>

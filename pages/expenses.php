@@ -74,7 +74,7 @@ require_once __DIR__ . '/../includes/header.php';
 <div class="expenses-filters">
     <section class="card filter-card">
         <nav class="expense-status-filters" aria-label="<?= e(t('Payment status')); ?>">
-            <?php foreach (['' => 'All', 'paid' => 'Paid', 'pending' => 'Not Paid'] as $key => $label):
+            <?php foreach (['' => 'All', 'paid' => 'Paid', 'pending' => 'Not paid'] as $key => $label):
                 $selected = (string) $key === $filterStatus;
                 $filterQuery = http_build_query(array_filter([
                     'search' => $filterSearch, 'category_id' => $filterCategory,
@@ -287,7 +287,7 @@ require_once __DIR__ . '/../includes/header.php';
                         </label>
                         <label class="radio-pill">
                             <input type="radio" name="payment_status" value="pending" checked>
-                            <span><?= e(t('Not Paid')); ?></span>
+                            <span><?= e(t('Not paid')); ?></span>
                         </label>
                     </div>
                 </div>

@@ -15,7 +15,7 @@ $sections = $terms ? [
 ] : [
     ['Account and app data', 'بيانات الحساب والتطبيق', 'We use your name, email address, password hash and settings to manage your account. We store the expenses, income, bills, categories and receipts you enter so you can view and manage them. We use session cookies to keep you signed in and remember settings.', 'نستخدم اسمك وبريدك الإلكتروني وبصمة كلمة المرور وإعداداتك لإدارة حسابك. نحفظ المصاريف والدخل والفواتير والفئات والإيصالات التي تضيفها حتى تقدر تعرضها وتديرها. نستخدم ملفات تعريف الارتباط لإبقاء جلسة الدخول وحفظ التفضيلات.'],
     ['Reminders and offline entries', 'التذكيرات والمصاريف بدون اتصال', 'We send account emails such as password reset codes when needed. Bill reminder emails and push notifications are optional and can be turned off in Settings. If you add an expense offline, it is stored on that device until it can sync to your account.', 'نرسل رسائل الحساب عند الحاجة، مثل رمز إعادة تعيين كلمة المرور. رسائل تذكير الفواتير والإشعارات اختيارية وتقدر توقفها من الإعدادات. إذا أضفت مصروفًا بدون إنترنت، يُحفظ على جهازك حتى تتم مزامنته مع حسابك.'],
-    ['Service providers', 'مزوّدو الخدمة', 'Hostinger hosts the app and its database. Brevo processes email delivery, including the recipient address and email content. If you enable push notifications, your browser’s push service delivers them. The browser also connects to Google Fonts when loading the Arabic typeface. We may disclose data when legally required.', 'تستضيف Hostinger التطبيق وقاعدة بياناته. تعالج Brevo إرسال البريد الإلكتروني، بما يشمل عنوان المستلم ومحتوى الرسالة. إذا فعّلت الإشعارات، توصلها خدمة الإشعارات الخاصة بمتصفحك. يتصل المتصفح أيضًا بخدمة Google Fonts لتحميل الخط العربي. قد نفصح عن البيانات إذا طلب القانون ذلك.'],
+    ['Service providers', 'مزوّدو الخدمة', 'Hostinger hosts the app and its database. Brevo sends account emails and optional bill reminders, using the recipient address and message content.', 'تستضيف Hostinger التطبيق وبياناته. وترسل Brevo رسائل الحساب وتذكيرات الفواتير الاختيارية، باستخدام عنوان المستلم ومحتوى الرسالة.', 'Your browser’s push service delivers notifications if enabled, and Google Fonts loads the Arabic typeface. We may disclose data when legally required.', 'إذا فعّلت الإشعارات، توصلها خدمة متصفحك. ويُحمّل الخط العربي من Google Fonts. قد نفصح عن البيانات إذا طلب القانون ذلك.'],
     ['Retention and your choices', 'الاحتفاظ بالبيانات وخياراتك', 'We keep the records in your account while you use the service unless you delete them. In Settings you can correct account details or delete your account. Backups may retain copies until they expire. You can contact us to ask for a copy, correction or deletion of your data, or to ask how your information is handled.', 'نحتفظ بالسجلات في حسابك ما دمت تستخدم الخدمة ما لم تحذفها. تقدر تصحّح بياناتك أو تحذف حسابك من الإعدادات. قد تبقى نسخ من البيانات في النسخ الاحتياطية حتى انتهاء فترة الاحتفاظ بها. تقدر تتواصل معنا لطلب نسخة من بياناتك أو تصحيحها أو حذفها، أو للاستفسار عن طريقة استخدامها.'],
 ];
 require_once __DIR__ . '/includes/header.php';
@@ -29,6 +29,9 @@ require_once __DIR__ . '/includes/header.php';
         <section style="margin-block-start:1.5rem">
             <h2><?= e($row[$ar ? 1 : 0]); ?></h2>
             <p><?= e($row[$ar ? 3 : 2]); ?></p>
+            <?php if (isset($row[4], $row[5])): ?>
+                <p><?= e($row[$ar ? 5 : 4]); ?></p>
+            <?php endif; ?>
         </section>
     <?php endforeach; ?>
     <section style="margin-block-start:1.5rem">

@@ -4560,3 +4560,17 @@ body[class] a.bill-window-button {
         display: none;
     }
 }
+
+/* Keep compact table actions aligned with buttons elsewhere. */
+body[class] .table-card td .table-actions-inline :is(.button, button) {
+    min-block-size: 44px;
+    padding: 5px 10px;
+    border-radius: 10px;
+    font-size: 0.875rem;
+    line-height: 1.2;
+}
+body[class] .table-card .table-actions-inline {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}

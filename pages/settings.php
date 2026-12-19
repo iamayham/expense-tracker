@@ -19,8 +19,6 @@ if (!$user) {
 $profileData = [
     'name' => (string) $user['name'],
     'email' => (string) $user['email'],
-    'avatar_url' => (string) ($user['avatar_url'] ?? ''),
-    'avatar_mode' => ((string) ($user['avatar_url'] ?? '')) !== '' ? 'uploaded' : 'generated',
 ];
 
 $preferencesData = [
@@ -39,10 +37,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $profileData = [
             'name' => normalizeText($_POST['name'] ?? ''),
             'email' => strtolower(trim($_POST['email'] ?? '')),
-            'avatar_url' => trim($_POST['avatar_url'] ?? ''),
-            'avatar_mode' => $_POST['avatar_mode'] ?? 'generated',
         ];
-        $result = updateProfileForUser($userId, $_POST, $_FILES);
+        $result = updateProfileForUser($userId, $profileData);
 
         if ($result['success']) {
             setFlash('success', $result['message'] ?? t('Profile updated successfully'));
@@ -131,13 +127,12 @@ require_once __DIR__ . '/../includes/header.php';
                 <h2><?= e(t('Personal Information')); ?></h2>
                 <p class="muted"><?= e(t('Keep your account details current and personalize your profile.')); ?></p>
             </div>
-            <?= profileAvatar((string) $profileData['name'], (string) $profileData['avatar_url'], 'settings-avatar-preview'); ?>
+            <?= profileAvatar((string) $profileData['name'], '', 'settings-avatar-preview'); ?>
         </div>
 
-        <form method="post" enctype="multipart/form-data" class="settings-form" data-settings-form>
+        <form method="post" class="settings-form" data-settings-form>
             <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
             <input type="hidden" name="action" value="profile">
-            <input type="hidden" name="avatar_mode" id="avatarMode" value="<?= e($profileData['avatar_mode']); ?>">
 
             <div class="form-grid">
                 <div class="field">
@@ -147,18 +142,6 @@ require_once __DIR__ . '/../includes/header.php';
                 <div class="field">
                     <label for="settings-email"><?= e(t('Email')); ?></label>
                     <input id="settings-email" type="email" name="email" value="<?= e($profileData['email']); ?>" required>
-                </div>
-                <div class="field full">
-                    <label><?= e(t('Avatar')); ?></label>
-                    <div class="avatar-choice-row">
-                        <button class="button secondary avatar-choice-button <?= $profileData['avatar_mode'] === 'generated' ? 'is-active' : ''; ?>" type="button" data-avatar-choice="generated"><?= e(t('Auto-generated')); ?></button>
-                        <button class="button secondary avatar-choice-button <?= $profileData['avatar_mode'] === 'uploaded' ? 'is-active' : ''; ?>" type="button" data-avatar-choice="uploaded"><?= e(t('Upload / URL')); ?></button>
-                    </div>
-                    <div class="avatar-upload-panel <?= $profileData['avatar_mode'] === 'uploaded' ? 'is-visible' : ''; ?>" id="avatarUploadPanel">
-                        <input id="settings-avatar-url" type="url" name="avatar_url" value="<?= e($profileData['avatar_url']); ?>" placeholder="https://example.com/avatar.jpg">
-                        <input id="settings-avatar-file" type="file" name="avatar_file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
-                    </div>
-                    <small class="field-note"><?= e(t('Leave it on auto-generated to use initials, or upload an image up to 2MB.')); ?></small>
                 </div>
             </div>
 
@@ -413,6 +396,6 @@ require_once __DIR__ . '/../includes/header.php';
     </div>
 </div>
 <p class="muted" style="margin-block: 1rem 0;" data-app-version>
-    <?= e(appLang() === 'ar' ? 'إصدار التطبيق' : 'App version'); ?> <bdi>1.0.1</bdi>
+    <?= e(appLang() === 'ar' ? 'إصدار التطبيق' : 'App version'); ?> <bdi>1.0.2</bdi>
 </p>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

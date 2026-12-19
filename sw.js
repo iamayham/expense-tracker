@@ -1,4 +1,4 @@
-const STATIC_CACHE = 'expense-tracker-static-v12';
+const STATIC_CACHE = 'expense-tracker-static-v13';
 const DYNAMIC_CACHE = 'expense-tracker-dynamic-v7';
 
 // Only static files are cached. PHP pages are never cached, so a stale
@@ -38,8 +38,15 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(STATIC_CACHE).then((cache) =>
       cache.addAll(STATIC_ASSETS.map((path) => new Request(new URL(path, self.registration.scope), { cache: 'reload' })))
-    ).then(() => self.skipWaiting())
+    )
   );
+});
+
+// Activate updates only on request (or normally once the older tabs close).
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'ACTIVATE_EXPENSE_TRACKER_UPDATE') {
+    event.waitUntil(self.skipWaiting());
+  }
 });
 
 self.addEventListener('activate', (event) => {

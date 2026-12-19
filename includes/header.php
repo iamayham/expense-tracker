@@ -71,6 +71,11 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
         :is(a[href^="/"]:not([href^="//"]),a[href^="#"],.mobile-tab,.nav-item,.dash-hero-button,.profile-settings-link,.analytics-month-bar .icon-button,a.button){
             -webkit-touch-callout:none;-webkit-user-select:none;user-select:none
         }
+        .app-nav-form{display:contents}
+        .app-nav-form>button{appearance:none;-webkit-appearance:none;background-color:transparent;border:0;font-family:inherit;cursor:pointer;min-inline-size:0}
+        .app-nav-form>button.nav-item{text-align:start;font-size:inherit}
+        .app-nav-form>button.mobile-profile-avatar{padding:0}
+        .app-nav-form>button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
         html[dir="rtl"] body .dash-hero-amount{direction:ltr;unicode-bidi:isolate;text-align:right;overflow-wrap:anywhere}
         html[dir="rtl"] body .analytics-tile-value{direction:ltr;unicode-bidi:isolate;text-align:right}
     </style>
@@ -183,64 +188,78 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                             </div>
 
             <nav class="sidebar-nav">
-                <a class="nav-item <?= routeIs('') || routeIs('index.php') ? 'active' : ''; ?>" href="<?= e(url('')); ?>">
-                    <span class="nav-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none">
-                            <path d="M4 13.5h6.5V20H4v-6.5Zm9.5-9.5H20V20h-6.5V4ZM4 4h6.5v6.5H4V4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-                        </svg>
-                    </span>
-                    <span><?= e(t('Dashboard')); ?></span>
-                </a>
-                <a class="nav-item <?= routeIs('pages/expenses.php') ? 'active' : ''; ?>" href="<?= e(url('pages/expenses.php')); ?>">
-                    <span class="nav-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none">
-                            <path d="M7 4h10l3 3v13H4V4h3Zm0 0v4h10V4M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                    </span>
-                    <span><?= e(t('Expenses')); ?></span>
-                </a>
-                <a class="nav-item <?= routeIs('pages/bills.php') ? 'active' : ''; ?>" href="<?= e(url('pages/bills.php')); ?>">
-                    <span class="nav-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none">
-                            <rect x="4" y="5" width="16" height="15" rx="2.5" stroke="currentColor" stroke-width="1.8"/>
-                            <path d="M8 3v4M16 3v4M4 10h16M9 14.5l2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                    </span>
-                    <span><?= e(t('Bills')); ?></span>
-                </a>
-                <a class="nav-item <?= routeIs('pages/analytics.php') ? 'active' : ''; ?>" href="<?= e(url('pages/analytics.php')); ?>">
-                    <span class="nav-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none">
-                            <path d="M4 18h16M7 14l3-3 3 2 4-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                    </span>
-                    <span><?= e(t('Analytics')); ?></span>
-                </a>
-                <a class="nav-item <?= routeIs('pages/income.php') ? 'active' : ''; ?>" href="<?= e(url('pages/income.php')); ?>">
-                    <span class="nav-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none">
-                            <path d="M12 19V5m0 0-4 4m4-4 4 4M5 19h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                    </span>
-                    <span><?= e(t('Income')); ?></span>
-                </a>
-                <a class="nav-item <?= routeIs('pages/categories.php') ? 'active' : ''; ?>" href="<?= e(url('pages/categories.php')); ?>">
-                    <span class="nav-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none">
-                            <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6H12l8 8-6 6-8-8V8.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-                            <circle cx="8.5" cy="9.5" r="1" fill="currentColor"/>
-                        </svg>
-                    </span>
-                    <span><?= e(t('Categories')); ?></span>
-                </a>
-                <a class="nav-item <?= routeIs('pages/settings.php') ? 'active' : ''; ?>" href="<?= e(url('pages/settings.php')); ?>">
-                    <span class="nav-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none">
-                            <path d="M12 4v3m0 10v3m8-8h-3M7 12H4m13.657 5.657-2.121-2.121M8.464 8.464 6.343 6.343m11.314 0-2.121 2.121M8.464 15.536l-2.121 2.121M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                    </span>
-                    <span><?= e(t('Settings')); ?></span>
-                </a>
+                <form class="app-nav-form" method="get" action="<?= e(url('')); ?>">
+                    <button type="submit" class="nav-item <?= routeIs('') || routeIs('index.php') ? 'active' : ''; ?>"<?= (routeIs('') || routeIs('index.php')) ? ' aria-current="page"' : ''; ?>>
+                        <span class="nav-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none">
+                                <path d="M4 13.5h6.5V20H4v-6.5Zm9.5-9.5H20V20h-6.5V4ZM4 4h6.5v6.5H4V4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                        <span><?= e(t('Dashboard')); ?></span>
+                    </button>
+                </form>
+                <form class="app-nav-form" method="get" action="<?= e(url('pages/expenses.php')); ?>">
+                    <button type="submit" class="nav-item <?= routeIs('pages/expenses.php') ? 'active' : ''; ?>"<?= (routeIs('pages/expenses.php')) ? ' aria-current="page"' : ''; ?>>
+                        <span class="nav-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none">
+                                <path d="M7 4h10l3 3v13H4V4h3Zm0 0v4h10V4M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                        <span><?= e(t('Expenses')); ?></span>
+                    </button>
+                </form>
+                <form class="app-nav-form" method="get" action="<?= e(url('pages/bills.php')); ?>">
+                    <button type="submit" class="nav-item <?= routeIs('pages/bills.php') ? 'active' : ''; ?>"<?= (routeIs('pages/bills.php')) ? ' aria-current="page"' : ''; ?>>
+                        <span class="nav-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none">
+                                <rect x="4" y="5" width="16" height="15" rx="2.5" stroke="currentColor" stroke-width="1.8"/>
+                                <path d="M8 3v4M16 3v4M4 10h16M9 14.5l2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                        <span><?= e(t('Bills')); ?></span>
+                    </button>
+                </form>
+                <form class="app-nav-form" method="get" action="<?= e(url('pages/analytics.php')); ?>">
+                    <button type="submit" class="nav-item <?= routeIs('pages/analytics.php') ? 'active' : ''; ?>"<?= (routeIs('pages/analytics.php')) ? ' aria-current="page"' : ''; ?>>
+                        <span class="nav-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none">
+                                <path d="M4 18h16M7 14l3-3 3 2 4-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                        <span><?= e(t('Analytics')); ?></span>
+                    </button>
+                </form>
+                <form class="app-nav-form" method="get" action="<?= e(url('pages/income.php')); ?>">
+                    <button type="submit" class="nav-item <?= routeIs('pages/income.php') ? 'active' : ''; ?>"<?= (routeIs('pages/income.php')) ? ' aria-current="page"' : ''; ?>>
+                        <span class="nav-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none">
+                                <path d="M12 19V5m0 0-4 4m4-4 4 4M5 19h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                        <span><?= e(t('Income')); ?></span>
+                    </button>
+                </form>
+                <form class="app-nav-form" method="get" action="<?= e(url('pages/categories.php')); ?>">
+                    <button type="submit" class="nav-item <?= routeIs('pages/categories.php') ? 'active' : ''; ?>"<?= (routeIs('pages/categories.php')) ? ' aria-current="page"' : ''; ?>>
+                        <span class="nav-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none">
+                                <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6H12l8 8-6 6-8-8V8.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                                <circle cx="8.5" cy="9.5" r="1" fill="currentColor"/>
+                            </svg>
+                        </span>
+                        <span><?= e(t('Categories')); ?></span>
+                    </button>
+                </form>
+                <form class="app-nav-form" method="get" action="<?= e(url('pages/settings.php')); ?>">
+                    <button type="submit" class="nav-item <?= routeIs('pages/settings.php') ? 'active' : ''; ?>"<?= (routeIs('pages/settings.php')) ? ' aria-current="page"' : ''; ?>>
+                        <span class="nav-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none">
+                                <path d="M12 4v3m0 10v3m8-8h-3M7 12H4m13.657 5.657-2.121-2.121M8.464 8.464 6.343 6.343m11.314 0-2.121 2.121M8.464 15.536l-2.121 2.121M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                        <span><?= e(t('Settings')); ?></span>
+                    </button>
+                </form>
             </nav>
 
             <div class="sidebar-footer">
@@ -289,28 +308,36 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                     </div>
                     <div class="mobile-header-actions">
                     <?= $bellButton('mobile-bell'); ?>
-                    <a class="mobile-profile-avatar profile-settings-link" href="<?= e(url('pages/settings.php')); ?>" aria-label="<?= e(t('Profile Settings')); ?>">
-                        <?= profileAvatar(currentUserName(), $avatarUrl, 'profile-avatar'); ?>
-                    </a>
+                    <form class="app-nav-form" method="get" action="<?= e(url('pages/settings.php')); ?>">
+                        <button type="submit" class="mobile-profile-avatar profile-settings-link" aria-label="<?= e(t('Profile Settings')); ?>">
+                            <?= profileAvatar(currentUserName(), $avatarUrl, 'profile-avatar'); ?>
+                        </button>
+                    </form>
                     </div>
                 </div>
             </header>
             <nav class="mobile-bottom-nav" aria-label="<?= e(t('Bottom navigation')); ?>">
-                <a class="mobile-tab <?= routeIs('') || routeIs('index.php') ? 'active' : ''; ?>" href="<?= e(url('')); ?>">
-                    <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 13.5h6.5V20H4v-6.5Zm9.5-9.5H20V20h-6.5V4ZM4 4h6.5v6.5H4V4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
-                    <span class="mobile-tab-label"><?= e(t('Home')); ?></span>
-                </a>
-                <a class="mobile-tab <?= routeIs('pages/expenses.php') ? 'active' : ''; ?>" href="<?= e(url('pages/expenses.php')); ?>">
-                    <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M7 4h10l3 3v13H4V4h3Zm0 0v4h10V4M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                    <span class="mobile-tab-label"><?= e(t('Expenses')); ?></span>
-                </a>
+                <form class="app-nav-form" method="get" action="<?= e(url('')); ?>">
+                    <button type="submit" class="mobile-tab <?= routeIs('') || routeIs('index.php') ? 'active' : ''; ?>"<?= (routeIs('') || routeIs('index.php')) ? ' aria-current="page"' : ''; ?>>
+                        <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 13.5h6.5V20H4v-6.5Zm9.5-9.5H20V20h-6.5V4ZM4 4h6.5v6.5H4V4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+                        <span class="mobile-tab-label"><?= e(t('Home')); ?></span>
+                    </button>
+                </form>
+                <form class="app-nav-form" method="get" action="<?= e(url('pages/expenses.php')); ?>">
+                    <button type="submit" class="mobile-tab <?= routeIs('pages/expenses.php') ? 'active' : ''; ?>"<?= (routeIs('pages/expenses.php')) ? ' aria-current="page"' : ''; ?>>
+                        <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M7 4h10l3 3v13H4V4h3Zm0 0v4h10V4M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                        <span class="mobile-tab-label"><?= e(t('Expenses')); ?></span>
+                    </button>
+                </form>
                 <button class="mobile-tab mobile-tab-add" type="button" data-open-quick-add-modal aria-label="<?= e(t('Add expense')); ?>">
                     <span class="mobile-tab-add-circle" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>
                 </button>
-                <a class="mobile-tab <?= routeIs('pages/analytics.php') ? 'active' : ''; ?>" href="<?= e(url('pages/analytics.php')); ?>">
-                    <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18h16M7 14l3-3 3 2 4-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                    <span class="mobile-tab-label"><?= e(t('Analytics')); ?></span>
-                </a>
+                <form class="app-nav-form" method="get" action="<?= e(url('pages/analytics.php')); ?>">
+                    <button type="submit" class="mobile-tab <?= routeIs('pages/analytics.php') ? 'active' : ''; ?>"<?= (routeIs('pages/analytics.php')) ? ' aria-current="page"' : ''; ?>>
+                        <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18h16M7 14l3-3 3 2 4-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                        <span class="mobile-tab-label"><?= e(t('Analytics')); ?></span>
+                    </button>
+                </form>
                 <button class="mobile-tab <?= routeIs('pages/settings.php') || routeIs('pages/income.php') || routeIs('pages/categories.php') || routeIs('pages/bills.php') ? 'active' : ''; ?>" type="button" data-open-sidebar aria-label="<?= e(t('More pages')); ?>">
                     <span class="mobile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
                     <span class="mobile-tab-label"><?= e(t('More')); ?></span>

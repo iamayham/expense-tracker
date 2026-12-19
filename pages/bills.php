@@ -11,8 +11,11 @@ if ($billTarget && !isLoggedIn()) {
 requireLogin();
 
 $userId = currentUserId();
-$recurringOnly = ($_GET['filter'] ?? null) === 'recurring';
-$listPath = $recurringOnly ? 'pages/bills.php?filter=recurring' : 'pages/bills.php';
+$filter = $_GET['filter'] ?? null;
+$recurringOnly = $filter === 'recurring';
+$dueWindowOnly = $filter === 'next-30-days';
+$dueWindowPath = 'pages/bills.php?filter=next-30-days';
+$listPath = $dueWindowOnly ? $dueWindowPath : ($recurringOnly ? 'pages/bills.php?filter=recurring' : 'pages/bills.php');
 $detailRequested = array_key_exists('detail', $_GET) && !$reminderView;
 $detailId = filter_var($_GET['detail'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $editingBill = null;
@@ -125,9 +128,18 @@ if ($reminderView || $detailRequested) {
 }
 
 $allBills = listBillsForUser($userId);
-$bills = $recurringOnly ? array_values(array_filter($allBills, static fn(array $bill): bool => (int) $bill['repeat_monthly'] === 1)) : $allBills;
-$paidBills = $recurringOnly ? [] : listBillsForUser($userId, 'paid', 5);
-$billsSummary = billsSummaryForUser($userId);
+$billsSummary = billsWindowSummary($allBills);
+$bills = $dueWindowOnly ? $billsSummary['due_bills']
+    : ($recurringOnly ? array_values(array_filter($allBills, static fn(array $bill): bool => (int) $bill['repeat_monthly'] === 1)) : $allBills);
+$paidBills = $recurringOnly || $dueWindowOnly ? [] : listBillsForUser($userId, 'paid', 5);
+$shortBillDate = static function (string $date): string {
+    $day = new DateTimeImmutable($date);
+    return $day->format('j') . ' ' . monthNameLocal((int) $day->format('n'), true);
+};
+$dueWindowLabel = t('{from} – {through}', [
+    'from' => $shortBillDate($billsSummary['from']),
+    'through' => $shortBillDate($billsSummary['through']),
+]);
 $categories = getUserCategories($userId);
 $selectedCategory = (int) ($editingBill['category_id'] ?? 0);
 
@@ -151,11 +163,12 @@ require_once __DIR__ . '/../includes/header.php';
 <?php endif; ?>
 
 <div class="bills-tiles">
-    <section class="card analytics-tile">
+    <a class="card analytics-tile" style="color:inherit;text-decoration:none" href="<?= e(url($dueWindowPath . '#upcoming')); ?>"<?= $dueWindowOnly ? ' aria-current="true"' : ''; ?>>
         <p class="muted"><?= e(t('Due in the next 30 days')); ?></p>
         <p class="analytics-tile-value"><?= e(formatCurrency($billsSummary['month_total'])); ?></p>
-        <p class="analytics-change muted"><?= e(tn((int) $billsSummary['month_count'], '{n} bill', '{n} bills')); ?></p>
-    </section>
+        <p class="analytics-change muted"><?= e(tn($billsSummary['month_count'], '{n} bill', '{n} bills')); ?> · <bdi><?= e($dueWindowLabel); ?></bdi></p>
+        <span class="analytics-change" style="text-decoration:underline"><?= e(t('View these bills')); ?></span>
+    </a>
     <section class="card analytics-tile <?= $billsSummary['overdue_count'] > 0 ? 'is-alert' : ''; ?>">
         <p class="muted"><?= e(t('Overdue')); ?></p>
         <p class="analytics-tile-value"><?= e(formatCurrency($billsSummary['overdue_total'])); ?></p>
@@ -169,15 +182,15 @@ require_once __DIR__ . '/../includes/header.php';
 </div>
 
 <div class="bills-layout section-gap">
-    <section class="card bills-list-card">
+    <section class="card bills-list-card" id="upcoming" style="scroll-margin-top:6rem">
         <div class="section-header">
             <div>
-                <h2><?= e(t('Upcoming')); ?></h2>
+                <h2><?= e(t($dueWindowOnly ? 'Bills due in this period' : 'Upcoming')); ?></h2>
                 <p class="muted"><?= e(t('Only mark paid after paying outside the app.')); ?></p>
             </div>
         </div>
         <nav class="actions" style="gap:.5rem;flex-wrap:wrap;margin:.75rem 0" aria-label="<?= e(t('Bill filters')); ?>">
-            <a class="button button-sm<?= $recurringOnly ? ' secondary' : ''; ?>" href="<?= e(url('pages/bills.php')); ?>"<?= !$recurringOnly ? ' aria-current="page"' : ''; ?>><?= e(t('All bills')); ?></a>
+            <a class="button button-sm<?= ($recurringOnly || $dueWindowOnly) ? ' secondary' : ''; ?>" href="<?= e(url('pages/bills.php')); ?>"<?= !$recurringOnly && !$dueWindowOnly ? ' aria-current="page"' : ''; ?>><?= e(t('All bills')); ?></a>
             <a class="button button-sm<?= !$recurringOnly ? ' secondary' : ''; ?>" href="<?= e(url('pages/bills.php?filter=recurring')); ?>"<?= $recurringOnly ? ' aria-current="page"' : ''; ?>><?= e(t('Subscriptions & recurring')); ?></a>
         </nav>
         <?php if ($bills): ?>
@@ -219,7 +232,7 @@ require_once __DIR__ . '/../includes/header.php';
             </ul>
         <?php else: ?>
             <div class="empty-state">
-                <p class="muted"><?= e($recurringOnly ? t('No recurring bills yet.') : t('No bills yet. Add rent, a loan payment or a subscription and you will get a reminder before it is due.')); ?></p>
+                <p class="muted"><?= e($dueWindowOnly ? t('No unpaid bills due in this period.') : ($recurringOnly ? t('No recurring bills yet.') : t('No bills yet. Add rent, a loan payment or a subscription and you will get a reminder before it is due.'))); ?></p>
             </div>
         <?php endif; ?>
 

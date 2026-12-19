@@ -185,27 +185,46 @@ function getBillForUser(int $userId, int $billId): ?array
 }
 
 /** Totals for upcoming bills: overdue, due within the next 30 days. */
-function billsSummaryForUser(int $userId): array
+/** The cards and filtered list use the same set of upcoming bills and date boundaries. */
+function billsWindowSummary(array $upcomingBills, ?DateTimeImmutable $today = null): array
 {
-    ensureBillsTable();
-    $statement = db()->prepare(
-        'SELECT
-            COALESCE(SUM(CASE WHEN due_date < CURDATE() THEN amount END), 0) AS overdue_total,
-            COALESCE(SUM(CASE WHEN due_date < CURDATE() THEN 1 END), 0) AS overdue_count,
-            COALESCE(SUM(CASE WHEN due_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 30 DAY) THEN amount END), 0) AS month_total,
-            COALESCE(SUM(CASE WHEN due_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 30 DAY) THEN 1 END), 0) AS month_count
-         FROM bills
-         WHERE user_id = :user_id AND status = "upcoming"'
-    );
-    $statement->execute(['user_id' => $userId]);
-    $row = $statement->fetch() ?: [];
+    $today ??= new DateTimeImmutable('today');
+    $from = $today->format('Y-m-d');
+    $through = $today->modify('+30 days')->format('Y-m-d');
+    $dueBills = [];
+    $dueCents = 0;
+    $overdueCents = 0;
+    $overdueCount = 0;
+
+    foreach ($upcomingBills as $bill) {
+        if ($bill['status'] !== 'upcoming') {
+            continue;
+        }
+        $due = (string) $bill['due_date'];
+        $cents = (int) round((float) $bill['amount'] * 100);
+        if ($due < $from) {
+            $overdueCents += $cents;
+            $overdueCount++;
+        } elseif ($due <= $through) {
+            $dueBills[] = $bill;
+            $dueCents += $cents;
+        }
+    }
 
     return [
-        'overdue_total' => (float) ($row['overdue_total'] ?? 0),
-        'overdue_count' => (int) ($row['overdue_count'] ?? 0),
-        'month_total' => (float) ($row['month_total'] ?? 0),
-        'month_count' => (int) ($row['month_count'] ?? 0),
+        'from' => $from,
+        'through' => $through,
+        'month_total' => $dueCents / 100,
+        'month_count' => count($dueBills),
+        'overdue_total' => $overdueCents / 100,
+        'overdue_count' => $overdueCount,
+        'due_bills' => $dueBills,
     ];
+}
+
+function billsSummaryForUser(int $userId): array
+{
+    return billsWindowSummary(listBillsForUser($userId));
 }
 
 function validateBillInput(int $userId, array $input): array

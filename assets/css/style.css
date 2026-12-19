@@ -4441,6 +4441,15 @@ body.theme-dark .otp-resend-button {
 }
 
 .expense-status-filters { display:flex; flex-wrap:wrap; gap:.5rem; margin-block-end:1rem; }
+.expense-filter-button {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+.expense-filter-button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
 .expense-status-button { margin-block-start:.25rem; }
 .expense-payment-state { font-size: 0.78em; font-weight: 600; }
 .expense-status-button.is-paid { border-color:currentColor; color:var(--accent, #0d805e); }

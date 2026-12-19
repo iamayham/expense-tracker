@@ -68,7 +68,7 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
         form.sidebar-lang-switch>button.lang-switch-option{color:#cbd5e1}
         form.lang-switch>button.lang-switch-option.is-active{background:#08745b;color:#fff}
         form.lang-switch>button.lang-switch-option:focus-visible{outline:2px solid currentColor;outline-offset:1px}
-        :is(.mobile-tab,.nav-item,.dash-hero-button,.profile-settings-link,.analytics-month-bar .icon-button,a.button){
+        :is(a[href^="/"]:not([href^="//"]),a[href^="#"],.mobile-tab,.nav-item,.dash-hero-button,.profile-settings-link,.analytics-month-bar .icon-button,a.button){
             -webkit-touch-callout:none;-webkit-user-select:none;user-select:none
         }
         html[dir="rtl"] body .dash-hero-amount{direction:ltr;unicode-bidi:isolate;text-align:right;overflow-wrap:anywhere}

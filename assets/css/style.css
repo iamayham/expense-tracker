@@ -4457,3 +4457,97 @@ body.theme-dark .otp-resend-button {
 .category-budget-list progress { width:100%; accent-color:#08785c; }
 .category-budget-list progress.near-limit { accent-color:#b66a14; }
 @media(max-width:600px){ .category-budget-form{ grid-template-columns:1fr; } }
+
+/* Compact, consistent tap targets for phone and tablet actions. */
+@media (max-width: 900px) {
+    :root {
+        --action-mobile-size: 44px;
+        --action-mobile-gap: 0.5rem;
+    }
+
+    body[class] :is(
+        .button, .button-lg, .button-sm, .auth-submit,
+        .receipt-read, .receipt-clear, .quick-chip,
+        .dash-hero-button,
+        form button[type="submit"]:not(.icon-button, .mobile-tab, .menu-toggle, .modal-close),
+        .bill-actions .button,
+        .expense-mobile-actions .button-sm,
+        .table-card td[data-label] .table-actions-inline :is(.button, button)
+    ) {
+        box-sizing: border-box;
+        min-inline-size: 0;
+        max-inline-size: 100%;
+        min-height: var(--action-mobile-size);
+        height: auto;
+        padding: 5px 10px;
+        border-radius: 10px;
+        font-size: 0.875rem;
+        line-height: 1.2;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-wrap: pretty;
+    }
+
+    body[class] :is(.form-actions, .settings-actions, .expense-status-filters, .expense-mobile-actions) {
+        gap: var(--action-mobile-gap);
+    }
+
+    body[class] .bill-list .bill-actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        align-items: stretch;
+        gap: var(--action-mobile-gap);
+    }
+
+    body[class] .bill-list .bill-actions .inline-form {
+        display: flex;
+        min-width: 0;
+        margin: 0;
+    }
+
+    body[class] .bill-list .bill-actions .button {
+        width: 100%;
+        padding-inline: 5px;
+    }
+
+    body[class] .bills-list-card nav.actions {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: stretch;
+    }
+
+    body[class] .bills-list-card nav.actions > .button {
+        width: 100%;
+    }
+}
+
+/* Keep bill drill-downs focused and their actions recognizable. */
+body[class] .bills-layout-window {
+    grid-template-columns: minmax(0, 1fr);
+    max-inline-size: 64rem;
+    margin-inline: auto;
+}
+body[class] .bills-list-card#upcoming { scroll-margin-top: 7rem; }
+body[class] .bill-window-summary { line-height: 1.5; }
+body[class] .bill-window-tile { align-content: start; }
+body[class] a.bill-window-button {
+    inline-size: fit-content;
+    justify-self: start;
+    margin-block-start: 0.35rem;
+    min-height: 44px;
+    text-decoration: none;
+}
+@media (max-width: 900px) {
+    body[class] .bills-list-card nav.bill-window-nav {
+        display: flex;
+    }
+    body[class] .bills-list-card nav.bill-window-nav > .button {
+        width: auto;
+    }
+    body[class] .dash-hero-actions:has(> [data-open-quick-add-modal]) {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+    body[class] .dash-hero-actions > [data-open-quick-add-modal] {
+        display: none;
+    }
+}

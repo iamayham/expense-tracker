@@ -155,20 +155,21 @@ $nextBill = $allBills[0] ?? null;
 
 $pageTitle = t('Bills');
 $pageSubtitle = t('What you need to pay and when');
-$pageActions = '<a class="button button-lg" href="#bill-form">' . e(t('Add bill')) . '</a>';
+$pageActions = $dueWindowOnly ? '' : '<a class="button button-lg" href="#bill-form">' . e(t('Add bill')) . '</a>';
 require_once __DIR__ . '/../includes/header.php';
 ?>
 <?php if ($errors): ?>
     <div class="alert alert-error"><?= e(implode(' ', $errors)); ?></div>
 <?php endif; ?>
 
+<?php if (!$dueWindowOnly): ?>
 <div class="bills-tiles">
-    <a class="card analytics-tile" style="color:inherit;text-decoration:none" href="<?= e(url($dueWindowPath . '#upcoming')); ?>"<?= $dueWindowOnly ? ' aria-current="true"' : ''; ?>>
+    <section class="card analytics-tile bill-window-tile">
         <p class="muted"><?= e(t('Due in the next 30 days')); ?></p>
         <p class="analytics-tile-value"><?= e(formatCurrency($billsSummary['month_total'])); ?></p>
         <p class="analytics-change muted"><?= e(tn($billsSummary['month_count'], '{n} bill', '{n} bills')); ?> · <bdi><?= e($dueWindowLabel); ?></bdi></p>
-        <span class="analytics-change" style="text-decoration:underline"><?= e(t('View these bills')); ?></span>
-    </a>
+        <a class="button secondary bill-window-button" href="<?= e(url($dueWindowPath)); ?>"><?= e(t('View these bills')); ?></a>
+    </section>
     <section class="card analytics-tile <?= $billsSummary['overdue_count'] > 0 ? 'is-alert' : ''; ?>">
         <p class="muted"><?= e(t('Overdue')); ?></p>
         <p class="analytics-tile-value"><?= e(formatCurrency($billsSummary['overdue_total'])); ?></p>
@@ -181,17 +182,25 @@ require_once __DIR__ . '/../includes/header.php';
     </section>
 </div>
 
-<div class="bills-layout section-gap">
-    <section class="card bills-list-card" id="upcoming" style="scroll-margin-top:6rem">
+<?php endif; ?>
+
+<div class="bills-layout section-gap<?= $dueWindowOnly ? ' bills-layout-window' : ''; ?>">
+    <section class="card bills-list-card" id="upcoming">
         <div class="section-header">
             <div>
                 <h2><?= e(t($dueWindowOnly ? 'Bills due in this period' : 'Upcoming')); ?></h2>
-                <p class="muted"><?= e(t('Only mark paid after paying outside the app.')); ?></p>
+                <?php if ($dueWindowOnly): ?>
+                    <p class="muted bill-window-summary"><bdi><?= e($dueWindowLabel); ?></bdi> · <?= e(tn($billsSummary['month_count'], '{n} bill', '{n} bills')); ?> · <bdi><?= e(formatCurrency($billsSummary['month_total'])); ?></bdi></p>
+                <?php else: ?>
+                    <p class="muted"><?= e(t('Only mark paid after paying outside the app.')); ?></p>
+                <?php endif; ?>
             </div>
         </div>
-        <nav class="actions" style="gap:.5rem;flex-wrap:wrap;margin:.75rem 0" aria-label="<?= e(t('Bill filters')); ?>">
+        <nav class="actions<?= $dueWindowOnly ? ' bill-window-nav' : ''; ?>" style="gap:.5rem;flex-wrap:wrap;margin:.75rem 0" aria-label="<?= e(t('Bill filters')); ?>">
             <a class="button button-sm<?= ($recurringOnly || $dueWindowOnly) ? ' secondary' : ''; ?>" href="<?= e(url('pages/bills.php')); ?>"<?= !$recurringOnly && !$dueWindowOnly ? ' aria-current="page"' : ''; ?>><?= e(t('All bills')); ?></a>
+            <?php if (!$dueWindowOnly): ?>
             <a class="button button-sm<?= !$recurringOnly ? ' secondary' : ''; ?>" href="<?= e(url('pages/bills.php?filter=recurring')); ?>"<?= $recurringOnly ? ' aria-current="page"' : ''; ?>><?= e(t('Subscriptions & recurring')); ?></a>
+            <?php endif; ?>
         </nav>
         <?php if ($bills): ?>
             <ul class="bill-list">
@@ -248,6 +257,7 @@ require_once __DIR__ . '/../includes/header.php';
         <?php endif; ?>
     </section>
 
+    <?php if (!$dueWindowOnly): ?>
     <section class="card bills-form-card">
         <div id="bill-form"></div>
         <div class="card-header-block">
@@ -303,5 +313,6 @@ require_once __DIR__ . '/../includes/header.php';
             </div>
         </form>
     </section>
+    <?php endif; ?>
 </div>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

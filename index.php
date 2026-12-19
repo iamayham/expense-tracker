@@ -44,16 +44,18 @@ $recentTransactions = array_slice($summary['recent_transactions'], 0, 5);
         <p class="dash-hero-amount <?= $isNegativeBalance ? 'is-negative' : ''; ?>"><?= e(formatCurrency($summary['total_balance'])); ?></p>
         <p class="dash-hero-note"><?= $isNegativeBalance ? t('Your paid expenses are higher than your income.') : t('Income minus paid expenses.'); ?></p>
     </div>
-    <div class="dash-hero-actions">
-        <a class="dash-hero-button is-primary" href="<?= e(url('?add=1')); ?>" data-open-quick-add-modal>
-            <span aria-hidden="true">+</span> <span style="font-size:inherit;line-height:1.25"><strong><?= e(t('Add expense')); ?></strong><small style="display:block;font-weight:500"><?= e(t('Already paid')); ?></small></span>
+    <div class="dash-hero-actions" style="display:flex;align-items:center;flex-wrap:wrap;gap:.375rem">
+        <a class="dash-hero-button is-primary" style="box-sizing:border-box;min-height:44px;padding:0 .65rem;border-radius:9px;white-space:nowrap;font-size:.8125rem;gap:.33rem;" aria-describedby="dash-expense-help" href="<?= e(url('?add=1')); ?>" data-open-quick-add-modal>
+            <span aria-hidden="true">+</span> <?= e(t('Add expense')); ?>
         </a>
-        <a class="dash-hero-button" href="<?= e(url('pages/bills.php#bill-form')); ?>">
-            <span aria-hidden="true">+</span> <span style="font-size:inherit;line-height:1.25"><strong><?= e(t('Add bill')); ?></strong><small style="display:block;font-weight:500"><?= e(t('Still to pay')); ?></small></span>
+        <a class="dash-hero-button" style="box-sizing:border-box;min-height:44px;padding:0 .65rem;border-radius:9px;white-space:nowrap;font-size:.8125rem;gap:.33rem;" aria-describedby="dash-bill-help" href="<?= e(url('pages/bills.php#bill-form')); ?>">
+            <span aria-hidden="true">+</span> <?= e(t('Add bill')); ?>
         </a>
-        <a class="dash-hero-button" href="<?= e(url('pages/income.php#income-form')); ?>">
-            <span aria-hidden="true">+</span> <?= e(t('Add income')); ?>
+        <a class="dash-hero-button" style="box-sizing:border-box;min-height:44px;padding:0 .65rem;border-radius:9px;white-space:nowrap;font-size:.8125rem;gap:.33rem;border-color:transparent;background:transparent;text-decoration:underline;text-underline-offset:.2em" href="<?= e(url('pages/income.php#income-form')); ?>">
+            <?= e(t('Add income')); ?>
         </a>
+        <span id="dash-expense-help" hidden><?= e(t('Already paid')); ?></span>
+        <span id="dash-bill-help" hidden><?= e(t('Still to pay')); ?></span>
     </div>
 </section>
 

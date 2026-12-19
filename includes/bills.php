@@ -52,6 +52,42 @@ function ensureBillsTable(): void
     }
 }
 
+/** Install separately before starting a payment transaction (MySQL DDL implicitly commits). */
+function ensureBillPaymentsTable(): void
+{
+    static $done = false;
+    if ($done || schemaChecked('bill_payments_v1')) {
+        return;
+    }
+    db()->exec(
+        "CREATE TABLE IF NOT EXISTS bill_payments (
+            bill_id INT UNSIGNED NOT NULL,
+            due_date DATE NOT NULL,
+            payment_date DATE NOT NULL,
+            amount DECIMAL(12, 2) NOT NULL,
+            currency VARCHAR(3) NOT NULL,
+            PRIMARY KEY (bill_id, due_date),
+            CONSTRAINT fk_tracking_bill_payment FOREIGN KEY (bill_id) REFERENCES bills(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB"
+    );
+    $done = true;
+    markSchemaChecked('bill_payments_v1');
+}
+
+function billPaymentsForUser(int $userId, int $billId): array
+{
+    ensureBillsTable();
+    ensureBillPaymentsTable();
+    $statement = db()->prepare(
+        'SELECT p.due_date, p.payment_date, p.amount, p.currency FROM bill_payments p
+         INNER JOIN bills b ON b.id = p.bill_id
+         WHERE b.user_id = :user_id AND p.bill_id = :bill_id
+         ORDER BY p.payment_date DESC, p.due_date DESC LIMIT 24'
+    );
+    $statement->execute(['user_id' => $userId, 'bill_id' => $billId]);
+    return $statement->fetchAll();
+}
+
 /** The same day next month, or the last day of that month when it is shorter. */
 function nextMonthlyDueDate(string $dueDate, int $dueDay): string
 {
@@ -297,6 +333,7 @@ function markBillPaidForUser(int $userId, int $billId, ?string $expenseDate = nu
     $next = null;
 
     try {
+        ensureBillPaymentsTable();
         $pdo->beginTransaction();
         $statement = $pdo->prepare('SELECT * FROM bills WHERE id = :id AND user_id = :user_id FOR UPDATE');
         $statement->execute(['id' => $billId, 'user_id' => $userId]);
@@ -327,6 +364,16 @@ function markBillPaidForUser(int $userId, int $billId, ?string $expenseDate = nu
         $insert->execute([
             'user_id' => $userId, 'category_id' => $categoryId, 'title' => $validated['data']['title'],
             'amount' => $bill['amount'], 'expense_date' => $date,
+        ]);
+
+        $history = $pdo->prepare(
+            'INSERT INTO bill_payments (bill_id, due_date, payment_date, amount, currency)
+             SELECT :bill_id, :due_date, :payment_date, :amount, preferred_currency
+             FROM users WHERE id = :user_id'
+        );
+        $history->execute([
+            'bill_id' => $billId, 'due_date' => $bill['due_date'],
+            'payment_date' => $date, 'amount' => $bill['amount'], 'user_id' => $userId,
         ]);
 
         if ((int) $bill['repeat_monthly'] === 1) {

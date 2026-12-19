@@ -15,8 +15,11 @@
         title: ['Name', 'الاسم'], amount: ['Amount', 'المبلغ'], currency: ['Currency', 'العملة'],
         date: ['Date', 'التاريخ'], category: ['Category', 'الفئة'], payment: ['Payment status', 'حالة الدفع'],
         paid: ['Paid', 'مدفوع'], unpaid: ['Not paid', 'غير مدفوع'], save: ['Save expense', 'حفظ المصروف'],
-        waiting: ['Saved on this device', 'محفوظة على هذا الجهاز'],
-        saved: ['Saved on this device. It will sync when you reconnect.', 'انحفظ على الجهاز. بيتزامن لما يرجع الاتصال.'],
+        waiting: ['Waiting to sync', 'بانتظار المزامنة'],
+        syncing: ['Syncing expenses…', 'جاري مزامنة المصاريف…'],
+        problem: ['An expense needs attention before it can sync.', 'فيه مصروف يحتاج مراجعة قبل المزامنة.'],
+        review: ['Review', 'مراجعة'],
+        saved: ['Saved on this device · Waiting to sync', 'انحفظ على الجهاز · بانتظار المزامنة'],
         synced: ['Expenses synced to your account.', 'تمت مزامنة المصاريف مع حسابك.'],
         failed: ['Could not save on this device. Your entry is still in the form.', 'تعذّر الحفظ على الجهاز. بيانات المصروف لسه في النموذج.'],
         rejected: ['Needs attention before it can sync.', 'تعذّرت مزامنة هذا المصروف.'],
@@ -82,17 +85,42 @@
         if (target) target.textContent = message;
     };
     const list = document.getElementById('offlineList');
-    let queueLink;
+    let queueLink, reviewLink;
+    let syncing = false;
+    let feedback = '';
+    let formMessage;
+    let syncNoticeTimer;
+    const publishStatus = (key) => {
+        feedback = key;
+        window.clearTimeout(syncNoticeTimer);
+        if (key === 'synced') {
+            if (formMessage) notice('', formMessage);
+            syncNoticeTimer = window.setTimeout(() => { feedback = ''; if (shell) notice(''); render(); }, 6500);
+        }
+    };
+    function show(el, visible) {
+        el.hidden = !visible;
+        // The shared button class supplies display:inline-flex, overriding the HTML hidden default.
+        el.style.display = visible ? '' : 'none';
+    }
     function isActiveAccount() {
         try { return read(active)?.scope === config.scope; } catch (_) { return false; }
     }
     function render() {
-        const records = queue();
+        const activeNow = isActiveAccount();
+        const records = activeNow ? queue() : [];
+        const online = navigator.onLine !== false;
+        const needsReview = records.some(({value}) => value.rejected);
         if (queueLink) {
-            queueLink.hidden = navigator.onLine !== false && records.length === 0;
-            queueLink.textContent = t('openQueue') + (records.length ? ' (' + records.length + ')' : '');
+            show(queueLink, activeNow && !online);
+            show(reviewLink, activeNow && online && needsReview && !syncing);
+            const key = !activeNow ? '' : syncing ? 'syncing' : needsReview ? 'problem'
+                : records.length ? (feedback === 'account' ? 'account' : 'waiting') : feedback;
+            notice(key ? t(key) : '');
         }
         if (!shell) return;
+        if (!activeNow) notice('');
+        else if (feedback || syncing) notice(t(syncing ? 'syncing' : feedback));
         const ready = isActiveAccount() && config.categories.length > 0;
         document.getElementById('offlineUnavailable').hidden = ready;
         document.getElementById('offlineAdd').hidden = !ready;
@@ -105,7 +133,9 @@
             title.textContent = value.title + ' · ' + value.currency + ' ' + value.amount;
             const details = document.createElement('small');
             details.textContent = value.expense_date + ' · ' + t(value.payment_status === 'paid' ? 'paid' : 'unpaid');
-            row.append(title, details);
+            const state = document.createElement('small');
+            state.textContent = t(value.rejected ? 'rejected' : syncing ? 'syncing' : 'waiting');
+            row.append(title, details, state);
             if (value.rejected) {
                 const why = document.createElement('p');
                 why.className = 'problem';
@@ -155,7 +185,6 @@
         }
     }
 
-    let syncing = false;
     async function request(method, body) {
         return fetch(config.endpoint, {
             method, body, credentials: 'same-origin', cache: 'no-store', redirect: 'error',
@@ -167,20 +196,23 @@
         const records = queue().filter(({value}) => !value.rejected);
         if (!records.length) return;
         syncing = true;
+        feedback = '';
+        render();
         let acknowledged = 0;
         try {
             const initial = await request('GET');
             if (!initial.ok) {
-                if (initial.status === 401) notice(t('account'));
+                if (initial.status === 401) publishStatus('account');
                 return;
             }
             const { data: session } = await initial.json();
             if (session?.scope !== config.scope || !session.csrf) {
-                notice(t('account'));
+                publishStatus('account');
                 return;
             }
             for (const {key, value} of records) {
-                if (!isActiveAccount() || !localStorage.getItem(key)) break;
+                if (!isActiveAccount()) break;
+                if (!localStorage.getItem(key)) continue;
                 const form = new FormData();
                 for (const field of ['client_id', 'title', 'amount', 'currency', 'expense_date', 'category_id', 'payment_status']) {
                     form.set(field, value[field]);
@@ -203,7 +235,7 @@
         } finally {
             syncing = false;
             if (acknowledged) {
-                notice(t('synced'));
+                if (isActiveAccount()) publishStatus('synced');
                 window.dispatchEvent(new CustomEvent('expense:offline-synced'));
             }
             render();
@@ -233,6 +265,7 @@
         updatePaymentDefault();
         form.addEventListener('submit', (event) => {
             event.preventDefault();
+            publishStatus('');
             const error = record(form);
             notice(t(error || 'saved'));
             if (!error) {
@@ -249,11 +282,16 @@
             queueLink = document.createElement('a');
             queueLink.className = 'button secondary';
             queueLink.href = config.page;
-            queueLink.hidden = true;
+            show(queueLink, false);
+            reviewLink = document.createElement('a');
+            reviewLink.href = config.page;
+            reviewLink.textContent = t('review');
+            reviewLink.style.marginInlineStart = '.5rem';
+            show(reviewLink, false);
             statusBox = document.createElement('span');
             statusBox.className = 'muted';
             statusBox.setAttribute('role', 'status');
-            main.prepend(queueLink, statusBox);
+            main.prepend(queueLink, statusBox, reviewLink);
         }
         document.addEventListener('submit', (event) => {
             const form = event.target;
@@ -267,6 +305,8 @@
                 message.setAttribute('role', 'status');
                 form.appendChild(message);
             }
+            formMessage = message;
+            publishStatus('');
             const error = record(form);
             notice(t(error || 'saved'), message);
             if (!error) {

@@ -23,11 +23,12 @@ function browser() {
     };
     let currentScope = config.scope;
     let dropFirstResponse = true;
+    const elements = [];
     const document = {
         documentElement: {lang:'en'},
         getElementById: (id) => id === 'offlineConfig' ? {dataset:{config:JSON.stringify(config)}} : null,
-        querySelector: () => null,
-        createElement: () => ({dataset: {}, setAttribute() {}}),
+        querySelector: () => ({prepend: (...nodes) => elements.push(...nodes)}),
+        createElement: () => ({dataset: {}, style: {}, setAttribute() {}}),
         addEventListener: (type, fn) => { handlers[type] = fn; },
     };
     class FormData {
@@ -36,7 +37,7 @@ function browser() {
         get(k) { return this.fields.get(k); }
     }
     const context = {
-        window: {addEventListener: document.addEventListener, setInterval(){}, dispatchEvent(){}},
+        window: {addEventListener: document.addEventListener, setInterval(){}, setTimeout(){}, clearTimeout(){}, dispatchEvent(){}},
         document, navigator, localStorage, FormData, CustomEvent: class {},
         AbortSignal: {}, crypto: {randomUUID: () => 'a3c346ac-08f2-48f7-a8d9-c4ae3bcaf3aa'},
         fetch: async (_url, {method,body}) => {
@@ -66,6 +67,8 @@ function browser() {
             handlers.online();
             await new Promise((done) => setImmediate(done));
         },
+        queueLink: () => elements[0],
+        notice: () => elements[1].textContent,
         sent,
         statuses,
     };
@@ -129,4 +132,19 @@ test('past expense keeps its selected payment state', () => {
         app.submit({expense_date:'2020-01-01',payment_status});
         assert.equal(app.entries()[0].payment_status, payment_status);
     }
+});
+
+
+test('online hides the offline action even while an expense is queued', async () => {
+    const app = browser();
+    assert.equal(app.queueLink().hidden, false);
+    assert.match(app.submit(), /Waiting to sync/);
+    await app.online();
+    assert.equal(app.entries().length, 1);
+    assert.equal(app.queueLink().hidden, true);
+    assert.equal(app.queueLink().style.display, 'none');
+    assert.equal(app.notice(), 'Waiting to sync');
+    await app.online();
+    assert.equal(app.queueLink().hidden, true);
+    assert.equal(app.notice(), 'Expenses synced to your account.');
 });

@@ -51,7 +51,7 @@
     [role="status"]:empty { display:none; }
     [role="status"] { color:var(--text); background:var(--soft); padding:.6rem .75rem; border-radius:.55rem; margin-block-start:.75rem; font-size:.9rem; }
   </style>
-  <script src="./assets/js/offline-expenses.js?v=3" defer></script>
+  <script src="./assets/js/offline-expenses.js?v=4" defer></script>
 </head>
 <body>
 <main id="offlineExpenses">
@@ -78,7 +78,7 @@
     </form>
     <p role="status" id="offlineStatus"></p>
   </section>
-  <section class="card" id="offlinePending" hidden><h2 data-copy="waiting">Saved on this device</h2><ul id="offlineList"></ul></section>
+  <section class="card" id="offlinePending" hidden><h2 data-copy="waiting">Waiting to sync</h2><ul id="offlineList"></ul></section>
   <nav class="actions" aria-label="Expense Tracker">
     <a class="app-link" id="offlineAppLink" href="./pages/expenses.php" hidden><span data-copy="back">Back to expenses</span><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
   </nav>

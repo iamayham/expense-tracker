@@ -13,6 +13,8 @@ requireLogin();
 $userId = currentUserId();
 $recurringOnly = ($_GET['filter'] ?? null) === 'recurring';
 $listPath = $recurringOnly ? 'pages/bills.php?filter=recurring' : 'pages/bills.php';
+$detailRequested = array_key_exists('detail', $_GET) && !$reminderView;
+$detailId = filter_var($_GET['detail'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $editingBill = null;
 $errors = [];
 
@@ -36,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ? markBillPaidForUser($userId, $billId, null, $expectedDue)
             : ['success' => false, 'errors' => [t('This bill is no longer available to pay.')]];
         setFlash($result['success'] ? 'success' : 'error', $result['message'] ?? implode(' ', $result['errors'] ?? ['Could not mark the bill as paid.']));
-        redirect($listPath);
+        redirect($detailRequested && $detailId === $billId ? 'pages/bills.php?detail=' . $billId : $listPath);
     } elseif ($action === 'delete') {
         $result = deleteBillForUser($userId, $billId);
         setFlash($result['success'] ? 'success' : 'error', $result['message'] ?? implode(' ', $result['errors'] ?? ['Could not delete the bill.']));
@@ -54,22 +56,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-if ($reminderView) {
-    $bill = $billTarget ? getBillForUser($userId, $billTarget['id']) : null;
-    $canPay = $bill && $bill['status'] === 'upcoming' && (string) $bill['due_date'] === $billTarget['due'];
+if ($reminderView || $detailRequested) {
+    $viewId = $reminderView ? ($billTarget['id'] ?? false) : $detailId;
+    $bill = $viewId ? getBillForUser($userId, $viewId) : null;
+    $canPay = $bill && $bill['status'] === 'upcoming' && (!$reminderView || (string) $bill['due_date'] === $billTarget['due']);
+    $showDetails = $bill && (!$reminderView || $canPay);
+    $payments = [];
+    $historyAvailable = true;
+    if ($showDetails) {
+        try {
+            $payments = billPaymentsForUser($userId, (int) $bill['id']);
+        } catch (PDOException $exception) {
+            $historyAvailable = false;
+            error_log('Bill payment history unavailable.');
+        }
+    }
     $pageTitle = t('View bill');
     $pageActions = '<a class="button secondary" href="' . e(url('pages/bills.php')) . '">' . e(t('All bills')) . '</a>';
     require_once __DIR__ . '/../includes/header.php';
     ?>
     <section class="card bills-list-card">
-        <?php if ($canPay): ?>
+        <?php if ($showDetails): ?>
             <div class="section-header"><div>
                 <h2><?= e((string) $bill['title']); ?></h2>
-                <p class="muted"><?= e(t('Only mark paid after paying outside the app.')); ?></p>
-                <p class="muted"><?= e(t('Due date')); ?>: <?= e(formatDate((string) $bill['due_date'])); ?></p>
+                <?php if ($canPay): ?><p class="muted"><?= e(t('Only mark paid after paying outside the app.')); ?></p><?php endif; ?>
+                <p class="muted"><?= e(t($canPay && !empty($bill['repeat_monthly']) ? 'Next due date' : 'Due date')); ?>: <?= e(formatDate((string) $bill['due_date'])); ?></p>
             </div></div>
             <p><strong><?= e(formatCurrency((float) $bill['amount'])); ?></strong>
-                <span class="bill-due <?= e(billTone((string) $bill['due_date'])); ?>"><?= e(billDueLabel((string) $bill['due_date'])); ?></span></p>
+                <?php if ($canPay): ?><span class="bill-due <?= e(billTone((string) $bill['due_date'])); ?>"><?= e(billDueLabel((string) $bill['due_date'])); ?></span><?php else: ?><?= e(t('Paid')); ?><?php endif; ?></p>
+            <?php if ($canPay): ?>
             <div class="bill-actions">
                 <form method="post" class="inline-form">
                     <input type="hidden" name="csrf_token" value="<?= e(csrfToken()); ?>">
@@ -78,6 +93,27 @@ if ($reminderView) {
                     <input type="hidden" name="expected_due" value="<?= e((string) $bill['due_date']); ?>">
                     <button class="button bill-paid-button" type="submit" data-loading-button data-loading-text="<?= e(t('Saving...')); ?>"><?= e(t('Mark as paid')); ?></button>
                 </form>
+            </div>
+            <?php endif; ?>
+            <div class="bills-paid">
+                <h3><?= e(t('Payment history')); ?></h3>
+                <?php if (!$historyAvailable): ?>
+                    <p class="muted"><?= e(t('Payment history is temporarily unavailable.')); ?></p>
+                <?php elseif (!$payments): ?>
+                    <p class="muted"><?= e(t('New payments will appear here once you record them.')); ?></p>
+                <?php else: ?>
+                    <ul class="bill-list">
+                        <?php foreach ($payments as $payment): ?>
+                            <li class="bill-row">
+                                <div class="bill-main">
+                                    <strong><?= e(formatDate((string) $payment['payment_date'])); ?></strong>
+                                    <span class="bill-meta"><?= e(t('Due date')); ?>: <?= e(formatDate((string) $payment['due_date'])); ?></span>
+                                </div>
+                                <strong><?= e(formatMoneyIn((float) $payment['amount'], (string) $payment['currency'])); ?></strong>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
             </div>
         <?php else: ?>
             <p class="muted"><?= e(t('This bill is no longer available to pay.')); ?></p>
@@ -154,7 +190,7 @@ require_once __DIR__ . '/../includes/header.php';
                             <strong><?= e(date('j', (int) strtotime((string) $bill['due_date']))); ?></strong>
                         </div>
                         <div class="bill-main">
-                            <strong><?= e((string) $bill['title']); ?></strong>
+                            <strong><a href="<?= e(url('pages/bills.php?detail=' . (int) $bill['id'])); ?>"><?= e((string) $bill['title']); ?></a></strong>
                             <span class="bill-meta">
                                 <span class="bill-due <?= e($tone); ?>"><?= e(billDueLabel((string) $bill['due_date'])); ?></span>
                                 <?php if ((int) $bill['repeat_monthly'] === 1): ?><span class="bill-tag"><?= e(t('Every month')); ?></span><?php endif; ?><?php if ((int) ($bill['auto_add'] ?? 0) === 1): ?><span class="bill-tag"><?= e(t('Automatic')); ?></span><?php endif; ?>

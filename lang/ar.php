@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 // Arabic text for each English key. Keys ending in |2 and |11 are the Arabic dual and 11+ plural forms.
 return [
+    'Payment history' => 'سجل الدفعات',
+    'Payment history is temporarily unavailable.' => 'سجل الدفعات غير متاح مؤقتًا.',
+    'New payments will appear here once you record them.' => 'تظهر الدفعات الجديدة هنا بعد تسجيلها.',
+    'Next due date' => 'موعد الاستحقاق القادم',
     'All' => 'الكل',
     'Payment status' => 'حالة الدفع',
     'Select category' => 'اختر فئة',

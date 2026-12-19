@@ -1,4 +1,4 @@
-const STATIC_CACHE = 'expense-tracker-static-v10';
+const STATIC_CACHE = 'expense-tracker-static-v11';
 const DYNAMIC_CACHE = 'expense-tracker-dynamic-v7';
 
 // Only static files are cached. PHP pages are never cached, so a stale
@@ -6,7 +6,7 @@ const DYNAMIC_CACHE = 'expense-tracker-dynamic-v7';
 const STATIC_ASSETS = [
   './assets/css/style.css',
   './assets/js/app.js',
-  './assets/js/offline-expenses.js?v=3',
+  './assets/js/offline-expenses.js?v=4',
   './assets/icons/app-icon-192.png?v=2',
   './assets/icons/app-icon-512.png?v=2',
   './offline.html',

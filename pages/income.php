@@ -58,7 +58,7 @@ $latestIncomeLabel = !empty($incomeSummary['latest_income_date'])
 $pageTitle = t('Income');
 $pageSubtitle = t('Record salary, side income, and other money coming in');
 $pageActions = '<div class="topbar-action-group">'
-    . '<a class="button button-lg" href="#income-form">' . e(t('Add Income')) . '</a>'
+    . '<a class="button button-lg" href="#income-form">' . e(t('Add income')) . '</a>'
     . '</div>';
 require_once __DIR__ . '/../includes/header.php';
 ?>
@@ -97,7 +97,7 @@ require_once __DIR__ . '/../includes/header.php';
     <section class="card expense-form-card">
         <div id="income-form"></div>
         <div class="card-header-block">
-            <h2><?= $editingIncome ? t('Edit Income') : t('Add Income'); ?></h2>
+            <h2><?= $editingIncome ? t('Edit Income') : t('Add income'); ?></h2>
             <p class="muted"><?= e(t('Capture money coming in so your balance stays accurate.')); ?></p>
         </div>
         <?php if ($editingIncome): ?>
@@ -128,7 +128,7 @@ require_once __DIR__ . '/../includes/header.php';
                 </div>
             </div>
             <div class="actions" style="margin-top: 1rem;">
-                <button class="button-lg" type="submit" data-loading-button data-loading-text="<?= e($editingIncome ? t('Updating...') : t('Adding...')); ?>"><?= $editingIncome ? t('Update Income') : t('Add Income'); ?></button>
+                <button class="button-lg" type="submit" data-loading-button data-loading-text="<?= e($editingIncome ? t('Updating...') : t('Adding...')); ?>"><?= $editingIncome ? t('Update Income') : t('Add income'); ?></button>
                 <?php if ($editingIncome): ?>
                     <a class="button secondary" href="<?= e(url('pages/income.php')); ?>"><?= e(t('Cancel')); ?></a>
                 <?php endif; ?>

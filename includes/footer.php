@@ -54,11 +54,11 @@
             const service = navigator.serviceWorker;
             const arabic = <?= appLang() === 'ar' ? 'true' : 'false'; ?>;
             const labels = arabic ? {
-                ready: 'يتوفر تحديث جديد', changes: 'تظهر الأحرف الأولى من اسمك بدل الصورة، وتقدر تضغط عليها لفتح الإعدادات.', update: 'حدّث الآن', applying: 'جارٍ التحديث…',
+                ready: 'يتوفر تحديث جديد', changes: 'حسّنا أزرار تبديل اللغة وترتيب عرض المبالغ بالعربي.', update: 'حدّث الآن', applying: 'جارٍ التحديث…',
                 editing: 'احفظ أو أنهِ التعديل قبل تحديث التطبيق.', offline: 'اتصل بالإنترنت لتحديث التطبيق.',
                 retry: 'لم يكتمل التحديث. جرّب مرة ثانية.'
             } : {
-                ready: 'An app update is available', changes: 'Your initials replace your profile photo. Tap them to open Settings.', update: 'Update now', applying: 'Updating…',
+                ready: 'An app update is available', changes: 'Improved language buttons and Arabic amount alignment.', update: 'Update now', applying: 'Updating…',
                 editing: 'Finish or save your edits before updating.', offline: 'Connect to the internet to update.',
                 retry: 'The update didn’t finish. Please try again.'
             };

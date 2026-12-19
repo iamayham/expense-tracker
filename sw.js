@@ -1,4 +1,4 @@
-const STATIC_CACHE = 'expense-tracker-static-v17';
+const STATIC_CACHE = 'expense-tracker-static-v18';
 const DYNAMIC_CACHE = 'expense-tracker-dynamic-v7';
 
 // Only static files are cached. PHP pages are never cached, so a stale

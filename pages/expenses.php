@@ -73,18 +73,22 @@ require_once __DIR__ . '/../includes/header.php';
 >
 <div class="expenses-filters">
     <section class="card filter-card">
-        <nav class="expense-status-filters" aria-label="<?= e(t('Payment status')); ?>">
-            <?php foreach (['' => 'All', 'paid' => 'Paid', 'pending' => 'Not paid'] as $key => $label):
-                $selected = (string) $key === $filterStatus;
-                $filterQuery = http_build_query(array_filter([
-                    'search' => $filterSearch, 'category_id' => $filterCategory,
-                    'from_date' => $filterFrom, 'to_date' => $filterTo, 'payment_status' => $key,
-                ]));
-            ?>
-                <a class="button button-sm <?= $selected ? '' : 'secondary'; ?>" <?= $selected ? 'aria-current="true"' : ''; ?>
-                   href="<?= e(url('pages/expenses.php' . ($filterQuery !== '' ? '?' . $filterQuery : ''))); ?>"><?= e(t($label)); ?></a>
+        <form class="expense-status-filters" method="get" action="<?= e(url('pages/expenses.php')); ?>"
+              aria-label="<?= e(t('Payment status')); ?>">
+            <?php foreach (array_filter([
+                'search' => $filterSearch, 'category_id' => $filterCategory,
+                'from_date' => $filterFrom, 'to_date' => $filterTo,
+            ], static fn ($value): bool => $value !== '' && $value !== 0) as $name => $value): ?>
+                <input type="hidden" name="<?= e($name); ?>" value="<?= e((string) $value); ?>">
             <?php endforeach; ?>
-        </nav>
+            <?php foreach (['' => 'All', 'paid' => 'Paid', 'pending' => 'Not paid'] as $key => $label): ?>
+                <?php $selected = (string) $key === $filterStatus; ?>
+                <button class="button button-sm expense-filter-button <?= $selected ? '' : 'secondary'; ?>"
+                        type="submit" name="payment_status" value="<?= e((string) $key); ?>"
+                        aria-pressed="<?= $selected ? 'true' : 'false'; ?>"><?= e(t($label)); ?></button>
+            <?php endforeach; ?>
+        </form>
+        <form id="reset-expense-filters" method="get" action="<?= e(url('pages/expenses.php')); ?>"></form>
         <form method="get" data-expense-filter-form>
             <input type="hidden" name="payment_status" value="<?= e($filterStatus); ?>">
             <div class="form-grid">
@@ -114,9 +118,25 @@ require_once __DIR__ . '/../includes/header.php';
             </div>
             <div class="actions" style="margin-top: 1rem;">
                 <button type="submit" data-loading-button data-loading-text="<?= e(t('Searching...')); ?>"><?= e(t('Search')); ?></button>
-                <a class="button secondary" href="<?= e(url('pages/expenses.php')); ?>"><?= e(t('Reset')); ?></a>
+                <button class="button secondary expense-filter-button" type="submit" form="reset-expense-filters"><?= e(t('Reset')); ?></button>
             </div>
         </form>
+        <script>
+            (() => {
+                const card = document.currentScript.closest('.filter-card');
+                const statusForm = card.querySelector('.expense-status-filters');
+                const searchForm = card.querySelector('[data-expense-filter-form]');
+                // Search updates results without reloading, so read its latest values.
+                statusForm.addEventListener('formdata', ({ formData }) => {
+                    const search = new FormData(searchForm);
+                    for (const name of ['search', 'category_id', 'from_date', 'to_date']) {
+                        const value = search.get(name);
+                        if (value) formData.set(name, value);
+                        else formData.delete(name);
+                    }
+                });
+            })();
+        </script>
     </section>
 </div>
 

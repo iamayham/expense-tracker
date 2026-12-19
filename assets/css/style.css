@@ -2616,14 +2616,14 @@ body[class] .button {
     transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
 
-body[class] button:not(.secondary):not(.danger):not(.password-toggle):not(.modal-close):not(.icon-button):not(.menu-toggle):not(.mobile-tab):not(.sidebar-overlay):not(.choice-button):not(.settings-choice):not(.text-button):not(.receipt-clear):not(.quick-chip):not(.receipt-read),
+body[class] button:not(.secondary):not(.danger):not(.password-toggle):not(.modal-close):not(.icon-button):not(.menu-toggle):not(.mobile-tab):not(.sidebar-overlay):not(.choice-button):not(.settings-choice):not(.text-button):not(.receipt-clear):not(.quick-chip):not(.receipt-read):not(:where(.nav-item,.lang-switch-option,.profile-settings-link)),
 body[class] .button:not(.secondary):not(.danger) {
     background: var(--ui-accent);
     border-color: var(--ui-accent);
     color: #ffffff;
 }
 
-body[class] button:not(.secondary):not(.danger):not(.password-toggle):not(.modal-close):not(.icon-button):not(.menu-toggle):not(.mobile-tab):not(.sidebar-overlay):not(.choice-button):not(.settings-choice):not(.text-button):not(.receipt-clear):not(.quick-chip):not(.receipt-read):hover,
+body[class] button:not(.secondary):not(.danger):not(.password-toggle):not(.modal-close):not(.icon-button):not(.menu-toggle):not(.mobile-tab):not(.sidebar-overlay):not(.choice-button):not(.settings-choice):not(.text-button):not(.receipt-clear):not(.quick-chip):not(.receipt-read):not(:where(.nav-item,.lang-switch-option,.profile-settings-link)):hover,
 body[class] .button:not(.secondary):not(.danger):hover {
     background: #047857;
     text-decoration: none;
@@ -4210,14 +4210,14 @@ body[class] a.dash-hero-button.is-primary {
 }
 
 /* actions */
-body[class] button:not(.secondary):not(.danger):not(.password-toggle):not(.modal-close):not(.icon-button):not(.menu-toggle):not(.mobile-tab):not(.sidebar-overlay):not(.choice-button):not(.settings-choice):not(.text-button):not(.receipt-clear):not(.quick-chip):not(.receipt-read),
+body[class] button:not(.secondary):not(.danger):not(.password-toggle):not(.modal-close):not(.icon-button):not(.menu-toggle):not(.mobile-tab):not(.sidebar-overlay):not(.choice-button):not(.settings-choice):not(.text-button):not(.receipt-clear):not(.quick-chip):not(.receipt-read):not(:where(.nav-item,.lang-switch-option,.profile-settings-link)),
 body[class] .button:not(.secondary):not(.danger):not(.dash-hero-button) {
     background: linear-gradient(135deg, #10b981 0%, #059669 100%);
     border-color: #059669;
     box-shadow: 0 4px 12px rgba(5, 150, 105, 0.22);
 }
 
-body[class] button:not(.secondary):not(.danger):not(.password-toggle):not(.modal-close):not(.icon-button):not(.menu-toggle):not(.mobile-tab):not(.sidebar-overlay):not(.choice-button):not(.settings-choice):not(.text-button):not(.receipt-clear):not(.quick-chip):not(.receipt-read):hover,
+body[class] button:not(.secondary):not(.danger):not(.password-toggle):not(.modal-close):not(.icon-button):not(.menu-toggle):not(.mobile-tab):not(.sidebar-overlay):not(.choice-button):not(.settings-choice):not(.text-button):not(.receipt-clear):not(.quick-chip):not(.receipt-read):not(:where(.nav-item,.lang-switch-option,.profile-settings-link)):hover,
 body[class] .button:not(.secondary):not(.danger):not(.dash-hero-button):hover {
     background: linear-gradient(135deg, #059669 0%, #047857 100%);
 }
@@ -4573,4 +4573,64 @@ body[class] .table-card .table-actions-inline {
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
+}
+
+/* Navigation keeps its original quiet appearance with native buttons. */
+body[class] .sidebar-nav { gap: .25rem; }
+body[class] .sidebar-nav .app-nav-form { display: block; margin: 0; }
+body[class] .sidebar-nav button.nav-item {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    padding: .45rem .65rem;
+    gap: .65rem;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: #c5d8d2;
+    box-shadow: none;
+    text-align: start;
+    transform: none;
+    opacity: 1;
+}
+body[class] .sidebar-nav button.nav-item:hover {
+    background: rgba(255,255,255,.06);
+    color: #f0faf6;
+}
+body[class] .sidebar-nav button.nav-item[aria-current="page"] {
+    background: rgba(52,211,153,.12);
+    border-color: rgba(52,211,153,.25);
+    color: #f0faf6;
+}
+body[class] .sidebar-nav button.nav-item .nav-icon {
+    flex: 0 0 2rem;
+    width: 2rem;
+    height: 2rem;
+    color: inherit;
+    background: transparent;
+    box-shadow: none;
+}
+body[class] .sidebar-nav button.nav-item[aria-current="page"] .nav-icon {
+    color: #6ee7b7;
+}
+body[class] form.lang-switch > button.lang-switch-option {
+    border-radius: 999px;
+    box-shadow: none;
+    transform: none;
+    opacity: 1;
+}
+body[class] form.sidebar-lang-switch > button.lang-switch-option:not(.is-active) {
+    background: transparent;
+    color: #c5d8d2;
+}
+body[class] form.sidebar-lang-switch > button.lang-switch-option.is-active {
+    background: #08745b;
+    color: #fff;
+}
+body[class] button.profile-settings-link.mobile-profile-avatar {
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
 }

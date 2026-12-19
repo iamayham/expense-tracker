@@ -101,6 +101,12 @@ require_once __DIR__ . '/../includes/header.php';
             </div>
         </div>
         <p class="auth-link muted"><?= e(t('Already registered?')); ?> <a href="<?= e(url('auth/login.php')); ?>"><?= e(t('Log in here')); ?></a>.</p>
+        <p class="auth-link muted" style="line-height:1.75">
+            <?= e(appLang() === 'ar' ? 'قبل إنشاء الحساب، اقرأ:' : 'Before creating an account, read:'); ?>
+            <a href="<?= e(url('legal.php')); ?>"><?= e(appLang() === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy'); ?></a>
+            <span aria-hidden="true"> · </span>
+            <a href="<?= e(url('legal.php?doc=terms')); ?>"><?= e(appLang() === 'ar' ? 'شروط الاستخدام' : 'Terms of Use'); ?></a>
+        </p>
         <button class="auth-submit" type="submit"><?= e(t('Register')); ?></button>
     </form>
 </div>

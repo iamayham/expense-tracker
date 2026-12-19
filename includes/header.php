@@ -38,6 +38,8 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
     <meta name="theme-color" content="#06231e" media="(prefers-color-scheme: dark)">
     <meta name="color-scheme" content="light dark">
     <style>
+        .profile-settings-link:is(:link,:visited,:hover,:active){text-decoration:none}
+        .profile-settings-link:focus-visible{outline:2px solid currentColor;outline-offset:3px}
         [data-avatar]{position:relative;overflow:hidden}
         [data-avatar] > img[data-avatar-image]{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;object-fit:cover}
         [data-avatar-image][hidden]{display:none!important}
@@ -270,9 +272,9 @@ $bellButton = static function (string $extraClass) use ($unreadNotifications): s
                     </div>
                     <div class="mobile-header-actions">
                     <?= $bellButton('mobile-bell'); ?>
-                    <div class="mobile-profile-avatar">
+                    <a class="mobile-profile-avatar profile-settings-link" href="<?= e(url('pages/settings.php')); ?>" aria-label="<?= e(t('Profile Settings')); ?>">
                         <?= profileAvatar(currentUserName(), $avatarUrl, 'profile-avatar'); ?>
-                    </div>
+                    </a>
                     </div>
                 </div>
             </header>

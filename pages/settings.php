@@ -396,6 +396,6 @@ require_once __DIR__ . '/../includes/header.php';
     </div>
 </div>
 <p class="muted" style="margin-block: 1rem 0;" data-app-version>
-    <?= e(appLang() === 'ar' ? 'إصدار التطبيق' : 'App version'); ?> <bdi>1.0.2</bdi>
+    <?= e(appLang() === 'ar' ? 'إصدار التطبيق' : 'App version'); ?> <bdi>1.0.3</bdi>
 </p>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
